@@ -129,6 +129,14 @@ users/{uid}   name, email, createdAt, lists: [titleId, ...],
 
 القوائم: «أضف لقوائمي» في صفحة العنوان وفي الهيرو بتقلب الـtitleId جوه `lists`. بره الحساب بتعيش في `kader.list`؛ وعند الدخول القائمة المحلية بتتدمج في مستند العضو، وبعد كده المستند هو المصدر.
 
+### تسجيل بجوجل
+
+مسار تاني جنب فورم الإيميل، مش بديل عنه. الزرار تحت فاصل «أو» تحت الفورم، في اللغتين والثيمين.
+
+مفيش أي حاجة من جوجل بتتحمّل قبل ما تدوس الزرار: `firebase-app.js` و`firebase-auth.js` (مثبّتين على 11.6.0) بيتسحبوا من gstatic بـ`import()` جوّه معالج الضغط، و`initializeApp` بياخد نفس الـapiKey وauthDomain وprojectId اللي الموقع بيستخدمهم، و`signInWithPopup` بيحل الـOAuth client لوحده فمفيش client id تظبطه. الـid token اللي بيرجع بيدخل نفس كود الجلسة بتاع تسجيل الدخول بالإيميل، فمستند العضو ودمج القائمة المحلية وتقدم القراءة كلهم بيتصرفوا بنفس الطريقة.
+
+`signInWithPopup` محتاج أصل الموقع (origin) يكون في Authorized domains في Firebase (Authentication ← Settings ← Authorized domains). من غير كده النافذة بتفشل بـ`auth/unauthorized-domain`.
+
 ### قواعد Firestore
 
 البلوك المطلوب إضافته للقواعد موجود في `docs/firestore-rules-stage2-add.txt`، وبيتحط جوه `match /databases/{database}/documents` من غير ما يتغيّر أي قاعدة تانية. المرجع الكامل للشكل النهائي في `docs/firestore-rules-reference.txt`.
@@ -161,5 +169,6 @@ node build.js
 - [x] صفحة العنوان والقارئ (مسارات hash، نسخ لينك، استكمال القراءة)
 - [x] صفحات عنوان ثابتة لكل لغة بكارت مشاركة خاص (og/twitter) + مولّد `tools/gen-title-pages.mjs`
 - [x] الحسابات والقوائم والتقدم (Firebase Auth REST، مستند عضو واحد، مزامنة التقدم والقوائم)
+- [x] تسجيل بجوجل (Firebase SDK بيتحمّل عند الضغط بس)
 - [ ] لوحة الإدارة والمحرر داخل الموقع
 - [ ] Cloudflare R2 + Worker
