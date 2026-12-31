@@ -323,8 +323,10 @@ function renderHero() {
       '</div>' +
       (hasDesc ? '<p>' + esc(d) + '</p>' : '') +
       '<div class="acts">' +
-        '<button class="btn solid" type="button" data-act="read" data-id="' + esc(item.id) + '">' +
-          '<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>' + esc(t.readNow) + '</button>' +
+        (item.ch
+          ? '<button class="btn solid" type="button" data-act="read" data-id="' + esc(item.id) + '">' +
+              '<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>' + esc(t.readNow) + '</button>'
+          : '<span class="quiet">' + esc(t.noChapters) + '</span>') +
         '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(item.id) + '" aria-pressed="' + (inList ? 'true' : 'false') + '">' +
           (inList ? esc(t.inList) : esc(t.addList)) + '</button>' +
       '</div>' +
@@ -784,6 +786,21 @@ function copyLink(path) {
   copyText(absLink(p)).then(function () { toast(T().copied); }, function () { toast(T().copyFail); });
 }
 
+/* ---------- page title + share card ---------- */
+var META0 = { title: 'كادر / KADER', desc: 'كادر: منصة مانجا عربية. KADER: an Arabic manga library.' };
+function setMeta(title, desc) {
+  document.title = title || META0.title;
+  var put = function (sel, val) {
+    var e = document.querySelector(sel);
+    if (e) e.setAttribute('content', val);
+  };
+  put('meta[property="og:title"]', title || 'كادر — KADER');
+  put('meta[name="twitter:title"]', title || 'كادر — KADER');
+  put('meta[property="og:description"]', desc || META0.desc);
+  put('meta[name="twitter:description"]', desc || META0.desc);
+  put('meta[name="description"]', desc || META0.desc);
+}
+
 /* ---------- routing ---------- */
 function setView(name) {
   document.body.setAttribute('data-view', name);
@@ -798,6 +815,7 @@ function route() {
   renderNav();
   if (r.view === 'home') {
     if (r.genre) state.genre = r.genre;
+    setMeta(null, null);
     setView('home');
     if (!state.loaded) load(); else render();
     if (r.anchor) {
@@ -881,7 +899,7 @@ function titlePageHtml(t, chs) {
         '<div class="tacts">' +
           (target
             ? '<a class="btn solid" href="' + readHref + '"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>' + esc(resume ? tt.resumeCh : tt.readNow) + '</a>'
-            : '<span class="btn solid off">' + esc(tt.readNow) + '</span>') +
+            : '<span class="quiet">' + esc(tt.noChapters) + '</span>') +
           '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(id) + '">' + esc(inList ? tt.inList : tt.addList) + '</button>' +
           '<button class="btn ghost" type="button" data-act="copy" data-path="/' + esc(state.lang) + '/title/' + esc(encodeURIComponent(id)) + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(tt.copyLink) + '</button>' +
@@ -895,7 +913,10 @@ function viewTitle(id, keepScroll) {
   if (!keepScroll) box.innerHTML = '<div class="frame state"><span class="kick">' + esc(T().loading) + '</span></div>';
   Promise.all([getTitle(id), getChapters(id).catch(function () { return []; })])
     .then(function (res) {
-      box.innerHTML = titlePageHtml(res[0], res[1]);
+      var t = res[0];
+      box.innerHTML = titlePageHtml(t, res[1]);
+      var d = desc(t);
+      setMeta((name(t) || t.id) + ' — كادر', d && d.trim().length > 4 ? d : META0.desc);
       if (!keepScroll) window.scrollTo(0, 0);
     })
     .catch(function () {
