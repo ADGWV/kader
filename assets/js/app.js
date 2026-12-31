@@ -370,10 +370,9 @@ function rowHtml(item) {
     '</a>';
 }
 
-function visibleTitles(skipHero) {
+function visibleTitles() {
   var q = state.query.trim().toLowerCase();
   return state.titles.filter(function (t) {
-    if (skipHero && !state.genre && !q && t.id === state.heroId) return false;
     if (state.genre && (t.genres || []).indexOf(state.genre) === -1) return false;
     if (!q) return true;
     var hay = [t.ar, t.en, t.dAr, t.dEn, (t.genres || []).map(gname).join(' '), (t.genres || []).join(' ')]
@@ -383,8 +382,13 @@ function visibleTitles(skipHero) {
 }
 
 function renderLibrary() {
-  var list = visibleTitles(true);
+  var list = visibleTitles();
   var filtered = !!(state.genre || state.query.trim());
+  /* the featured title is in the list like any other, just not pinned to the first row */
+  if (!filtered && list.length > 1) {
+    list = list.filter(function (t) { return t.id !== state.heroId; })
+               .concat(list.filter(function (t) { return t.id === state.heroId; }));
+  }
   show('library', list.length > 0 || filtered);
   if (!list.length) {
     $('lib-rows').innerHTML = filtered
@@ -399,11 +403,11 @@ function renderLibrary() {
 
 function renderRanked() {
   var top = state.titles.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 5);
-  show('ranked', top.length >= 2);
-  if (top.length < 2) { $('rank-rows').innerHTML = ''; return; }
+  show('ranked', top.length > 0);
+  if (!top.length) { $('rank-rows').innerHTML = ''; return; }
   $('rank-rows').innerHTML = top.map(function (item, i) {
     var thumb = item.cover || item.wide || '';
-    return '<a class="r" href="#ranked" data-act="read" data-id="' + esc(item.id) + '">' +
+    return '<a class="r" href="' + L('/title/' + encodeURIComponent(item.id)) + '">' +
         '<span class="num" dir="ltr">' + esc(('0' + (i + 1)).slice(-2)) + '</span>' +
         '<span class="t"><b>' + esc(name(item)) + '</b><small>' + chapterHtml(item) + '</small></span>' +
         '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
@@ -457,7 +461,7 @@ function render() {
 function renderSheet() {
   var q = state.query.trim(), box = $('sheet-res');
   if (!q) { box.innerHTML = '<div class="empty">' + esc(T().searchHint) + '</div>'; return; }
-  var hits = visibleTitles(false);
+  var hits = visibleTitles();
   box.innerHTML = hits.length ? hits.map(rowHtml).join('') : '<div class="empty">' + esc(T().searchEmpty) + '</div>';
 }
 function openSheet() {
