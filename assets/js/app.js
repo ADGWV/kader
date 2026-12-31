@@ -8,7 +8,8 @@
 /* ---------- Firebase (the project the current site uses) ---------- */
 var FIREBASE = {
   projectId: 'vanitas-manga',
-  apiKey: 'AIzaSyBsUgAqgBRuSdggBq706jXlJ_EM451B8hI'
+  apiKey: 'AIzaSyBsUgAqgBRuSdggBq706jXlJ_EM451B8hI',
+  authDomain: 'vanitas-manga.firebaseapp.com'
 };
 var FS_TITLES = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
                 '/databases/(default)/documents/titles';
@@ -92,6 +93,17 @@ var I18N = {
     listsHint: 'العناوين التي أضفتها لقائمتك، وهي محفوظة في حسابك.',
     openLists: 'افتح قوائمي',
     syncLocal: 'قوائمك محفوظة على هذا الجهاز فقط، ولم تُزامَن مع حسابك.',
+    syncFail: 'تعذّر الحفظ في حسابك',
+    orLine: 'أو',
+    googleBtn: 'تابع بجوجل',
+    gWorking: 'جارٍ فتح جوجل…',
+    errGClosed: 'أُغلقت نافذة جوجل قبل إكمال الدخول.',
+    errGBlocked: 'المتصفح منع النافذة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.',
+    errGNotEnabled: 'تسجيل الدخول بجوجل غير مفعّل في المشروع.',
+    errGDomain: 'هذا النطاق غير مسجّل في المشروع. أضِفه في النطاقات المسموحة.',
+    errGNetwork: 'تعذّر الاتصال. تحقّق من الشبكة ثم أعد المحاولة.',
+    errGExists: 'هذا البريد مسجّل بكلمة مرور. سجّل الدخول بالبريد وكلمة المرور.',
+    errGOther: 'تعذّر الدخول بجوجل. حاول مرة أخرى.',
     listsCount: 'عنوان محفوظ',
     pass2Field: 'تأكيد كلمة المرور',
     signIn: 'تسجيل الدخول',
@@ -190,6 +202,17 @@ var I18N = {
     listsHint: 'The titles you saved, kept with your account.',
     openLists: 'Open my lists',
     syncLocal: 'Your lists are kept on this device only; they are not synced to your account yet.',
+    syncFail: 'Saving to your account failed',
+    orLine: 'or',
+    googleBtn: 'Continue with Google',
+    gWorking: 'Opening Google…',
+    errGClosed: 'The Google window closed before signing in.',
+    errGBlocked: 'The browser blocked the window. Allow pop-ups for this site, then try again.',
+    errGNotEnabled: 'Google sign-in is not enabled on the project.',
+    errGDomain: 'This domain is not registered in Firebase. Add it under Authorized domains.',
+    errGNetwork: 'Could not connect. Check the network and try again.',
+    errGExists: 'This email already signs in with a password. Use the email and password form.',
+    errGOther: 'Google sign-in failed. Try again.',
     listsCount: 'saved',
     pass2Field: 'Confirm password',
     signIn: 'Sign in',
@@ -661,10 +684,11 @@ function bind() {
   if (sbtn) sbtn.addEventListener('click', openSheet);
   $('user-btn').addEventListener('click', function () { go(L('/account')); });
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('#auth-go,#auth-reset,#auth-out,[data-auth-tab]') : null;
+    var el = e.target.closest ? e.target.closest('#auth-go,#auth-google,#auth-reset,#auth-out,[data-auth-tab]') : null;
     if (!el) return;
     e.preventDefault();
     if (el.id === 'auth-go') { submitAuth(); return; }
+    if (el.id === 'auth-google') { doGoogle(); return; }
     if (el.id === 'auth-reset') { submitReset(); return; }
     if (el.id === 'auth-out') {
       doSignOut(); AUTH.msg = ''; updateAuthUI(); render(); route(); toast(T().signOut);
@@ -742,7 +766,7 @@ function bind() {
       try { localStorage.setItem('kader.list', JSON.stringify(state.list)); } catch (err) {}
       if (ME.uid) {
         DOC = DOC || {}; DOC.lists = state.list.slice();
-        putDoc().catch(function () { toast(T().errGeneric); });
+        syncDoc();
       }
       renderHero();
       renderActive();
@@ -935,9 +959,10 @@ function copyLink(path, absolute) {
 var IDP = 'https://identitytoolkit.googleapis.com/v1/accounts:';
 var TOKURL = 'https://securetoken.googleapis.com/v1/token?key=';
 var SESS = 'kader.session';
+var DOC_EXISTS = false;
 var ME = { uid: '', email: '', name: '', idToken: '', refresh: '', exp: 0 };
 var DOC = null;
-var AUTH = { mode: 'in', busy: false, msg: '', ok: false };
+var AUTH = { mode: 'in', busy: false, msg: '', ok: false, gBusy: false, code: '' };
 
 function idp(path, body) {
   return fetch(IDP + path + '?key=' + encodeURIComponent(FIREBASE.apiKey), {
@@ -947,6 +972,63 @@ function idp(path, body) {
       if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
       return j;
     });
+  });
+}
+/* ---------- Google sign-in ----------
+   The Firebase JS SDK is fetched only when the Google button is tapped, so a
+   visitor who signs in with a password downloads nothing extra. Email and
+   password keep using the REST calls above; this only replaces the popup. */
+var FB_SDK = null, FB_VER = '11.6.0';
+function loadFb() {
+  if (FB_SDK) return FB_SDK;
+  var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+  FB_SDK = Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')])
+    .then(function (m) {
+      var app = m[0].initializeApp({
+        apiKey: FIREBASE.apiKey,
+        authDomain: FIREBASE.authDomain,
+        projectId: FIREBASE.projectId
+      });
+      return { auth: m[1].getAuth(app), m: m[1] };
+    });
+  return FB_SDK;
+}
+function gErr(code) {
+  var t = T();
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return t.errGClosed;
+  if (code === 'auth/popup-blocked') return t.errGBlocked;
+  if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') return t.errGNotEnabled;
+  if (code === 'auth/unauthorized-domain') return t.errGDomain;
+  if (code === 'auth/network-request-failed') return t.errGNetwork;
+  if (code === 'auth/account-exists-with-different-credential') return t.errGExists;
+  return '';
+}
+function doGoogle() {
+  if (AUTH.busy) return;
+  var t = T();
+  AUTH.busy = true; AUTH.gBusy = true; AUTH.msg = t.gWorking; AUTH.ok = true; AUTH.code = ''; viewAccount();
+  loadFb().then(function (f) {
+    var prov = new f.m.GoogleAuthProvider();
+    prov.setCustomParameters({ prompt: 'select_account' });
+    return f.m.signInWithPopup(f.auth, prov);
+  }).then(function (res) {
+    var u = res.user;
+    return u.getIdToken().then(function (tk) {
+      return onAuth({
+        localId: u.uid, email: u.email || '', idToken: tk,
+        refreshToken: u.refreshToken || '', expiresIn: '3600',
+        displayName: u.displayName || ''
+      });
+    });
+  }).then(function () {
+    AUTH.busy = false; AUTH.gBusy = false; AUTH.msg = ''; AUTH.ok = false; AUTH.code = '';
+    updateAuthUI(); render(); route();
+  }).catch(function (e) {
+    AUTH.busy = false; AUTH.gBusy = false; AUTH.ok = false;
+    var code = (e && e.code) || '';
+    AUTH.msg = gErr(code) || (code ? t.errGOther : t.errGNetwork);
+    AUTH.code = code;
+    viewAccount();
   });
 }
 function authErr(code) {
@@ -994,12 +1076,18 @@ function mapUser(j) {
   for (k in f) o[k] = fieldVal(f[k]);
   return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '', lists: (o.lists || []).slice(), progress: o.progress || {} };
 }
+function fsErr(status, body) {
+  var code = '', msg = '';
+  try { var j = JSON.parse(body); code = (j.error && j.error.status) || ''; msg = (j.error && j.error.message) || ''; } catch (e) {}
+  return 'HTTP ' + status + (code ? ' ' + code : '') + (msg ? ': ' + msg : '');
+}
 function loadDoc() {
   return token().then(function (tk) {
     return fetch(userUrl(ME.uid), { headers: { Authorization: 'Bearer ' + tk } });
   }).then(function (r) {
-    if (r.status === 404 || r.status === 403) return null;
-    if (!r.ok) throw new Error('doc');
+    if (r.status === 404) { DOC_EXISTS = false; return null; }
+    if (!r.ok) return r.text().then(function (b) { DOC_EXISTS = false; throw new Error(fsErr(r.status, b)); });
+    DOC_EXISTS = true;
     return r.json();
   }).then(function (j) { return j ? mapUser(j) : null; });
 }
@@ -1017,8 +1105,7 @@ function progFields(prog) {
   return out;
 }
 function putDoc() {
-  state.noSync = false;
-  var d = DOC || {};
+  var d = DOC || {}, create = !DOC_EXISTS;
   var f = {
     name: { stringValue: d.name || '' },
     email: { stringValue: d.email || ME.email || '' },
@@ -1026,13 +1113,34 @@ function putDoc() {
     lists: { arrayValue: { values: (d.lists || []).map(function (x) { return { stringValue: x }; }) } },
     progress: { mapValue: { fields: progFields(d.progress || {}) } }
   };
+  /* the live rule asks for uid and role on create, and forbids them in an
+     update's affected keys, so they go in the mask only when the document is new */
+  var mask = ['name', 'email', 'createdAt', 'lists', 'progress'];
+  if (create) {
+    f.uid = { stringValue: ME.uid };
+    f.role = { stringValue: 'user' };
+    mask = ['uid', 'role'].concat(mask);
+  }
+  var url = userUrl(ME.uid) + mask.map(function (k) { return '&updateMask.fieldPaths=' + k; }).join('');
   return token().then(function (tk) {
-    return fetch(userUrl(ME.uid), {
+    return fetch(url, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
       body: JSON.stringify({ fields: f })
     });
-  }).then(function (r) { if (!r.ok) throw new Error('save'); });
+  }).then(function (r) {
+    if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+    DOC_EXISTS = true;
+    return true;
+  });
+}
+function syncDoc() {
+  return putDoc().then(function () {
+    state.noSync = false; state.syncErr = '';
+  }).catch(function (e) {
+    state.noSync = true; state.syncErr = String((e && e.message) || e);
+    if (document.body.getAttribute('data-view') === 'account') viewAccount();
+  });
 }
 function newestProgress(prog) {
   var best = null, k;
@@ -1063,9 +1171,9 @@ function onAuth(j) {
   saveSession();
   return loadDoc().then(function (d) {
     DOC = d || { name: ME.name, email: ME.email, createdAt: new Date().toISOString(), lists: [], progress: {} };
-    if (!DOC.name) DOC.name = ME.name || '';
+    if (!DOC.name) DOC.name = ME.name || (ME.email ? ME.email.split('@')[0] : '');
     mergeLocal();
-    return putDoc().catch(function () { state.noSync = true; });
+    return syncDoc();
   }).then(function () { saveSession(); });
 }
 function doSignIn(email, pass) { return idp('signInWithPassword', { email: email, password: pass, returnSecureToken: true }).then(onAuth); }
@@ -1100,6 +1208,11 @@ function authFormHtml() {
           : '') +
         '<button class="btn solid" type="button" id="auth-go">' + esc(m === 'up' ? t.signUp : t.signIn) + '</button>' +
         (AUTH.msg ? '<p class="msg ' + (AUTH.ok ? 'ok' : 'bad') + '">' + esc(AUTH.msg) + '</p>' : '') +
+        (AUTH.code ? '<p class="sync-err" dir="ltr">' + esc(AUTH.code) + '</p>' : '') +
+        '<div class="orsep"><span>' + esc(t.orLine) + '</span></div>' +
+        '<button class="btn ghost gbtn" type="button" id="auth-google"' + (AUTH.busy ? ' disabled' : '') + '>' +
+          '<span class="gbadge" aria-hidden="true">G</span>' +
+          '<span>' + esc(AUTH.gBusy ? t.gWorking : t.googleBtn) + '</span></button>' +
         '<div class="alt">' + (m === 'in'
           ? '<button type="button" id="auth-reset">' + esc(t.resetPass) + '</button>'
           : esc(t.authNote)) + '</div>' +
@@ -1127,7 +1240,10 @@ function accountHtml() {
       (n ? ' <span class="chip" style="pointer-events:none">' + esc(num(n)) + '</span>' : '') + '</div>' +
     '<p style="color:var(--dim);font-size:12.5px;margin-top:8px">' + esc(t.listsHint) + '</p>' +
     '<a class="btn ghost" href="' + L('/lists') + '" style="margin-top:12px">' + esc(t.openLists) + '</a>' +
-    (state.noSync ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncLocal) + '</p>' : '');
+    (state.syncErr
+      ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncFail) + '</p>' +
+        '<p class="sync-err" dir="ltr">' + esc(state.syncErr) + '</p>'
+      : (state.noSync ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncLocal) + '</p>' : ''));
 }
 function viewAccount() {
   $('view-account').innerHTML = accountHtml();
@@ -1367,7 +1483,7 @@ function saveProgress() {
     if (ME.uid) {
       DOC = DOC || {}; DOC.progress = DOC.progress || {};
       DOC.progress[RD.id] = { chapter: RD.ch.num, page: RD.page || 1, total: RD.total || 0, at: rec.at };
-      putDoc().catch(function () {});
+      syncDoc();
     }
   }, 300);
 }
