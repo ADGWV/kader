@@ -78,6 +78,8 @@ var I18N = {
     backHome: 'رجوع للرئيسية',
     chMissing: 'هذا الشابتر غير موجود',
     chMissingLine: 'ارجع لقائمة الشابترات واختر واحداً منها.',
+    noGenreHits: 'لا عناوين في هذا التصنيف',
+    noGenreLine: 'التصنيف موجود لكن لا يوجد عنوان منشور فيه بعد.',
     clear: 'إزالة التصفية'
   },
   en: {
@@ -143,6 +145,8 @@ var I18N = {
     backHome: 'Back to home',
     chMissing: 'This chapter does not exist',
     chMissingLine: 'Go back to the chapter list and pick one.',
+    noGenreHits: 'No titles in this genre',
+    noGenreLine: 'The genre exists, but nothing is published in it yet.',
     clear: 'Clear filter'
   }
 };
@@ -358,7 +362,7 @@ function renderContinue() {
 function rowHtml(item) {
   var thumb = item.cover || item.wide || '';
   var meta = chapterHtml(item) + (item.ch ? ' · ' : '') + esc(statusLabel(item));
-  return '<a class="r" href="#/title/' + encodeURIComponent(item.id) + '">' +
+  return '<a class="r" href="' + L('/title/' + encodeURIComponent(item.id)) + '">' +
       '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
       '<span class="t"><b>' + esc(name(item)) + '</b><small>' + meta + '</small></span>' +
       '<span class="go"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg></span>' +
@@ -368,7 +372,7 @@ function rowHtml(item) {
 function visibleTitles(skipHero) {
   var q = state.query.trim().toLowerCase();
   return state.titles.filter(function (t) {
-    if (skipHero && t.id === state.heroId) return false;
+    if (skipHero && !state.genre && !q && t.id === state.heroId) return false;
     if (state.genre && (t.genres || []).indexOf(state.genre) === -1) return false;
     if (!q) return true;
     var hay = [t.ar, t.en, t.dAr, t.dEn, (t.genres || []).map(gname).join(' '), (t.genres || []).join(' ')]
@@ -379,8 +383,16 @@ function visibleTitles(skipHero) {
 
 function renderLibrary() {
   var list = visibleTitles(true);
-  show('library', list.length > 0);
-  if (!list.length) { $('lib-rows').innerHTML = ''; return; }
+  var filtered = !!(state.genre || state.query.trim());
+  show('library', list.length > 0 || filtered);
+  if (!list.length) {
+    $('lib-rows').innerHTML = filtered
+      ? '<div class="frame state" style="margin:0"><span class="kick">EMPTY</span><b>' + esc(T().noGenreHits) +
+        '</b><p>' + esc(T().noGenreLine) + '</p>' +
+        '<button class="btn ghost" type="button" data-clear="1">' + esc(T().clear) + '</button></div>'
+      : '';
+    return;
+  }
   $('lib-rows').innerHTML = list.map(rowHtml).join('');
 }
 
@@ -550,8 +562,14 @@ function bind() {
     applyTheme();
   });
   $('lang-btn').addEventListener('click', function () {
+    var y = window.pageYOffset || 0;
     state.lang = state.lang === 'ar' ? 'en' : 'ar';
+    var r = parseRoute();
+    r.lang = state.lang;
+    canon(r);
+    applyLang();
     render();
+    requestAnimationFrame(function () { window.scrollTo(0, y); });
     if ($('sheet').getAttribute('data-open') === '1') renderSheet();
   });
   var sbtn = $('search-btn');
@@ -591,12 +609,14 @@ function bind() {
     if (!el) return;
     if (el.hasAttribute('data-retry')) { e.preventDefault(); load(); return; }
     if (el.hasAttribute('data-clear')) {
-      state.genre = null; renderNav(); renderGenres(); renderLibrary(); return;
+      state.genre = null; renderNav(); renderGenres(); renderLibrary();
+      canon({ view: 'home', genre: null, lang: state.lang }); return;
     }
     if (el.hasAttribute('data-genre')) {
       var g = el.getAttribute('data-genre');
       state.genre = state.genre === g ? null : g;
       renderNav(); renderGenres(); renderLibrary();
+      canon({ view: 'home', genre: state.genre, lang: state.lang });
       var lib = document.getElementById('library');
       if (state.genre && lib && !lib.hasAttribute('hidden')) lib.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -632,15 +652,35 @@ function bind() {
    ============================================================ */
 var TCACHE = {}, CCACHE = {}, RD = null;
 
+function storedLang() {
+  try { return localStorage.getItem('kader.lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
+}
+/* every URL is #/<lang>/... so a copied link carries the language it was read in */
+function L(p) { return '#/' + state.lang + (p || ''); }
 function parseRoute() {
   var h = String(location.hash || '').replace(/^#/, '');
-  var m;
-  if (!h || h === '/' || h === 'top') return { view: 'home' };
-  if ((m = h.match(/^\/title\/([^\/]+)\/?$/))) return { view: 'title', id: decodeURIComponent(m[1]) };
-  if ((m = h.match(/^\/read\/([^\/]+)\/([^\/]+)\/?$/))) return { view: 'read', id: decodeURIComponent(m[1]), ch: decodeURIComponent(m[2]) };
-  if ((m = h.match(/^\/genre\/([^\/]+)\/?$/))) return { view: 'home', genre: decodeURIComponent(m[1]) };
-  if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h };
-  return { view: 'home' };
+  var lang = null, m;
+  if ((m = h.match(/^\/(ar|en)(?=\/|$)/))) { lang = m[1]; h = h.slice(m[0].length); }
+  if (!h) h = '/';
+  if (h === '/' || h === 'top') return { view: 'home', lang: lang };
+  if ((m = h.match(/^\/title\/([^\/]+)\/?$/))) return { view: 'title', id: decodeURIComponent(m[1]), lang: lang };
+  if ((m = h.match(/^\/read\/([^\/]+)\/([^\/]+)\/?$/))) return { view: 'read', id: decodeURIComponent(m[1]), ch: decodeURIComponent(m[2]), lang: lang };
+  if ((m = h.match(/^\/genre\/([^\/]+)\/?$/))) return { view: 'home', genre: decodeURIComponent(m[1]), lang: lang };
+  if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
+  return { view: 'home', lang: lang };
+}
+function pathFor(r) {
+  var lg = r.lang || state.lang;
+  if (r.view === 'title') return '#/' + lg + '/title/' + encodeURIComponent(r.id);
+  if (r.view === 'read') return '#/' + lg + '/read/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(r.ch);
+  if (r.view === 'home' && r.genre) return '#/' + lg + '/genre/' + encodeURIComponent(r.genre);
+  return '#/' + lg;
+}
+/* write the canonical URL (language included) without adding a history entry */
+function canon(r) {
+  var p = pathFor(r);
+  if (String(location.hash) === p) return;
+  try { history.replaceState(null, '', p); } catch (e) { location.hash = p; }
 }
 
 function fsGet(url, ms) {
@@ -734,7 +774,9 @@ function copyText(txt) {
   });
 }
 function copyLink(path) {
-  copyText(absLink(path)).then(function () { toast(T().copied); }, function () { toast(T().copyFail); });
+  var p = String(path || '').replace(/^#/, '');
+  if (p.charAt(0) !== '/') p = '/' + p;
+  copyText(absLink(p)).then(function () { toast(T().copied); }, function () { toast(T().copyFail); });
 }
 
 /* ---------- routing ---------- */
@@ -746,6 +788,7 @@ function setView(name) {
 }
 function route() {
   var r = parseRoute();
+  if (r.lang) state.lang = r.lang;
   applyLang();
   renderNav();
   if (r.view === 'home') {
@@ -764,6 +807,7 @@ function route() {
     viewReader(r.id, r.ch);
   }
   closeChSheet();
+  canon(parseRoute());
 }
 function renderActive() {
   var r = parseRoute();
@@ -772,11 +816,11 @@ function renderActive() {
 }
 function openReader(id) {
   getChapters(id).then(function (chs) {
-    if (!chs.length) { toast(T().noChapters); location.hash = '#/title/' + encodeURIComponent(id); return; }
+    if (!chs.length) { toast(T().noChapters); go(L('/title/' + encodeURIComponent(id))); return; }
     var last = lastFor(id), num = null;
     if (last && findChapter(chs, String(last.chapter))) num = String(last.chapter);
     if (!num) num = chs[0].num;
-    go('#/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(num));
+    go(L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(num)));
   }).catch(function () { toast(T().noChapters); });
 }
 function go(hash) {
@@ -792,7 +836,7 @@ function titlePageHtml(t, chs) {
   var resume = last && findChapter(chs, String(last.chapter));
   var first = chs.length ? chs[0] : null;
   var target = resume || first;
-  var readHref = target ? '#/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(target.num) : '';
+  var readHref = target ? L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(target.num)) : '';
   var inList = state.list.indexOf(id) > -1;
   var meta = '<div class="chips">' +
       '<span>' + esc(typeLabel(t)) + '</span>' +
@@ -802,11 +846,11 @@ function titlePageHtml(t, chs) {
       '<span class="n">' + esc(chs.length || t.ch || 0) + ' ' + esc(tt.chapters) + '</span>' +
     '</div>';
   var genres = (t.genres || []).map(function (g) {
-    return '<a href="#/genre/' + encodeURIComponent(g) + '">' + esc(gname(g)) + '</a>';
+    return '<a href="' + L('/genre/' + encodeURIComponent(g)) + '">' + esc(gname(g)) + '</a>';
   }).join('');
   var rows = chs.slice().reverse().map(function (c) {
     var rd = isRead(id, c.num), when = fmtDate(c.at);
-    return '<a class="r' + (rd ? ' read' : '') + '" href="#/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(c.num) + '">' +
+    return '<a class="r' + (rd ? ' read' : '') + '" href="' + L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(c.num)) + '">' +
         '<span class="rn n">' + esc(c.num) + '</span>' +
         '<span class="t"><b>' + esc(chName(c) || chLabel(c)) + '</b>' +
           '<small>' + (when ? when : '') + (c.pages.length ? (when ? ' &middot; ' : '') + c.pages.length + ' ' + esc(tt.pageWord) : '') + '</small></span>' +
@@ -816,7 +860,7 @@ function titlePageHtml(t, chs) {
   var chBlock = chs.length
     ? '<div class="rows chlist">' + rows + '</div>'
     : '<div class="frame state"><span class="kick">EMPTY</span><b>' + esc(tt.noChapters) + '</b><p>' + esc(tt.noChaptersLine) + '</p></div>';
-  return '<a class="back" href="#/">' +
+  return '<a class="back" href="' + L('/') + '">' +
       '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(tt.back) + '</a>' +
     '<article class="tpage">' +
       '<div class="tcover">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="' + esc(nm) + '" width="300" height="450" fetchpriority="high">' : '') + '</div>' +
@@ -834,7 +878,7 @@ function titlePageHtml(t, chs) {
             ? '<a class="btn solid" href="' + readHref + '"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>' + esc(resume ? tt.resumeCh : tt.readNow) + '</a>'
             : '<span class="btn solid off">' + esc(tt.readNow) + '</span>') +
           '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(id) + '">' + esc(inList ? tt.inList : tt.addList) + '</button>' +
-          '<button class="btn ghost" type="button" data-act="copy" data-path="/title/' + esc(encodeURIComponent(id)) + '">' +
+          '<button class="btn ghost" type="button" data-act="copy" data-path="/' + esc(state.lang) + '/title/' + esc(encodeURIComponent(id)) + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(tt.copyLink) + '</button>' +
         '</div>' +
       '</div>' +
@@ -851,7 +895,7 @@ function viewTitle(id, keepScroll) {
     })
     .catch(function () {
       box.innerHTML = '<div class="frame state"><span class="kick">404</span><b>' + esc(T().notFound) + '</b>' +
-        '<p>' + esc(T().notFoundLine) + '</p><a class="btn ghost" href="#/">' + esc(T().backHome) + '</a></div>';
+        '<p>' + esc(T().notFoundLine) + '</p><a class="btn ghost" href="' + L('/') + '">' + esc(T().backHome) + '</a></div>';
     });
 }
 
@@ -914,7 +958,7 @@ function viewReader(id, chKey, keepScroll) {
     var t = res[0], chs = res[1], ch = findChapter(chs, chKey);
     if (!ch) {
       box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">404</span><b>' + esc(T().chMissing) +
-        '</b><p>' + esc(T().chMissingLine) + '</p><a class="btn ghost" href="#/title/' + encodeURIComponent(id) + '">' + esc(T().chaptersLabel) + '</a></div>';
+        '</b><p>' + esc(T().chMissingLine) + '</p><a class="btn ghost" href="' + L('/title/' + encodeURIComponent(id)) + '">' + esc(T().chaptersLabel) + '</a></div>';
       $('rd-name').innerHTML = '<b>' + esc(name(t)) + '</b><span>' + esc(T().chMissing) + '</span>';
       $('rd-nav').innerHTML = '';
       return;
@@ -923,7 +967,7 @@ function viewReader(id, chKey, keepScroll) {
     var saved = readState()[id] && readState()[id][ch.num];
     RD = { id: id, t: t, ch: ch, chs: chs, total: ch.pages.length, page: 0, lastY: 0, chrome: true, saveT: null };
     $('rd-name').innerHTML = '<b>' + esc(name(t)) + '</b><span>' + esc(chLabel(ch)) + '</span>';
-    $('rd-back').setAttribute('href', '#/title/' + encodeURIComponent(id));
+    $('rd-back').setAttribute('href', L('/title/' + encodeURIComponent(id)));
     $('rd-count').textContent = '1 / ' + (ch.pages.length || 0);
     $('rd-prog').style.width = '0%';
     setChrome(true);
@@ -942,16 +986,16 @@ function viewReader(id, chKey, keepScroll) {
       if (first) { if (first.complete) ratio(); else first.addEventListener('load', ratio); }
     } else {
       box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">EMPTY</span><b>' + esc(T().noPages) +
-        '</b><p>' + esc(T().noPagesLine) + '</p><a class="btn ghost" href="#/title/' + encodeURIComponent(id) + '">' + esc(T().chaptersLabel) + '</a></div>';
+        '</b><p>' + esc(T().noPagesLine) + '</p><a class="btn ghost" href="' + L('/title/' + encodeURIComponent(id)) + '">' + esc(T().chaptersLabel) + '</a></div>';
     }
     var nav = '';
-    nav += prev ? '<a class="btn ghost" href="#/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(prev.num) + '">' + esc(T().prevCh) + '</a>'
+    nav += prev ? '<a class="btn ghost" href="' + L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(prev.num)) + '">' + esc(T().prevCh) + '</a>'
                  : '<span class="btn ghost off">' + esc(T().prevCh) + '</span>';
-    nav += next ? '<a class="btn solid" href="#/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(next.num) + '">' + esc(T().nextCh) + '</a>'
+    nav += next ? '<a class="btn solid" href="' + L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(next.num)) + '">' + esc(T().nextCh) + '</a>'
                 : '<span class="btn ghost off">' + esc(T().nextCh) + '</span>';
-    nav += '<button class="btn ghost" type="button" data-act="copy" data-path="/read/' + esc(encodeURIComponent(id)) + '/' + esc(encodeURIComponent(ch.num)) + '">' +
+    nav += '<button class="btn ghost" type="button" data-act="copy" data-path="/' + esc(state.lang) + '/read/' + esc(encodeURIComponent(id)) + '/' + esc(encodeURIComponent(ch.num)) + '">' +
       '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(T().copyLink) + '</button>';
-    nav += '<a class="btn ghost" href="#/title/' + encodeURIComponent(id) + '">' + esc(T().chaptersLabel) + '</a>';
+    nav += '<a class="btn ghost" href="' + L('/title/' + encodeURIComponent(id)) + '">' + esc(T().chaptersLabel) + '</a>';
     $('rd-nav').innerHTML = nav;
     setRead(id, ch.num, 1);
     if (!keepScroll) {
@@ -961,7 +1005,7 @@ function viewReader(id, chKey, keepScroll) {
     rdScroll();
   }).catch(function () {
     box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">OFFLINE</span><b>' + esc(T().errTitle) +
-      '</b><p>' + esc(T().errLine) + '</p><a class="btn ghost" href="#/">' + esc(T().backHome) + '</a></div>';
+      '</b><p>' + esc(T().errLine) + '</p><a class="btn ghost" href="' + L('/') + '">' + esc(T().backHome) + '</a></div>';
   });
 }
 
@@ -975,7 +1019,7 @@ function renderChSheet() {
   }
   var rows = RD.chs.slice().reverse().map(function (c) {
     var on = c.num === RD.ch.num, rd = isRead(RD.id, c.num);
-    return '<a class="r' + (on ? ' on' : '') + (rd ? ' read' : '') + '" href="#/read/' + encodeURIComponent(RD.id) + '/' + encodeURIComponent(c.num) + '">' +
+    return '<a class="r' + (on ? ' on' : '') + (rd ? ' read' : '') + '" href="' + L('/read/' + encodeURIComponent(RD.id) + '/' + encodeURIComponent(c.num)) + '">' +
         '<span class="rn n">' + esc(c.num) + '</span>' +
         '<span class="t"><b>' + esc(chName(c) || chLabel(c)) + '</b><small>' + esc(fmtDate(c.at) || '') + '</small></span>' +
         '<span class="mk" aria-hidden="true"></span></a>';
