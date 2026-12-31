@@ -1,0 +1,39 @@
+# ============================================================================
+#  KADER / كادر  —  stage 2 rules addition (accounts + lists)
+# ============================================================================
+#
+#  Add this block inside the existing `match /databases/{database}/documents {`
+#  block. Nothing else in the rules changes. No existing rule is loosened.
+#
+#  What it allows:
+#    * a signed-in member reads and writes their own document, users/{uid},
+#      and only that one;
+#    * a signed-out visitor can read and write nothing here at all
+#      (request.auth != null fails);
+#    * no member can read another member's document.
+#
+#  The site keeps the member's name, createdAt, saved title ids and reading
+#  progress in this single document, so one rule covers all of it.
+#
+# ----------------------------------------------------------------------------
+
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+# ----------------------------------------------------------------------------
+#  If the collection shape later moves to subcollections (as docs/SRS.md
+#  describes: users/{uid}/lists/{titleId}, users/{uid}/progress/{titleId}),
+#  replace the block above with this one, which is the same rule applied one
+#  level down and inherits nothing from the parent:
+#
+#    match /users/{uid} {
+#      allow read, write: if request.auth != null && request.auth.uid == uid;
+#      match /lists/{titleId} {
+#        allow read, write: if request.auth != null && request.auth.uid == uid;
+#      }
+#      match /progress/{titleId} {
+#        allow read, write: if request.auth != null && request.auth.uid == uid;
+#      }
+#    }
+# ============================================================================

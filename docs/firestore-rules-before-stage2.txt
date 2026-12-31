@@ -1,0 +1,25 @@
+# ============================================================================
+#  KADER / كادر  —  STOP. THIS IS NOT A BACKUP YET.
+# ============================================================================
+#
+#  This file is a placeholder. It does NOT contain the rules that are live on
+#  the Firebase project vanitas-manga, because the person who built stage 2 has
+#  no access to the Firebase console and no copy of the deployed rules exists in
+#  this repo.
+#
+#  The real backup has to come from the console, once, before anything is
+#  deployed:
+#
+#    1. https://console.firebase.google.com/project/vanitas-manga/firestore/rules
+#    2. The editor shows the live rules. Select all, copy.
+#    3. Paste them into this file, below this header, and delete this header.
+#    4. Commit it. Now stage 2 may be deployed.
+#
+#  Why the file stays empty on purpose: if someone runs
+#  `firebase deploy --only firestore:rules` while this file has no rules in it,
+#  the deploy FAILS. It cannot silently replace the live rules with nothing.
+#
+#  Do not paste anything else here. The stage 2 addition is in
+#  docs/firestore-rules-stage2-add.txt, and a full reference ruleset derived
+#  from docs/SRS.md is in docs/firestore-rules-reference.txt.
+# ============================================================================
