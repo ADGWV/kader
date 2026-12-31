@@ -1,5 +1,10 @@
 # ============================================================================
 #  KADER / كادر  —  REFERENCE ONLY. NOT THE DEPLOYED FILE.
+#
+#  NOTE, later: the live ruleset already carries a rule for users/{uid}, so
+#  nothing here needs publishing. It asks for uid and role = 'user' on create
+#  and forbids uid/role in an update's affected keys, and the client was
+#  changed to send exactly that. Everything below is kept for the record.
 # ============================================================================
 #
 #  This ruleset was written from section 6 of docs/SRS.md, not copied from the
