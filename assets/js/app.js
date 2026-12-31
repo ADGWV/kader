@@ -87,6 +87,37 @@ var I18N = {
     backHome: 'رجوع للرئيسية',
     chMissing: 'هذا الشابتر غير موجود',
     chMissingLine: 'ارجع لقائمة الشابترات واختر واحداً منها.',
+    accountLabel: 'حسابي',
+    listsLabel: 'قوائمي',
+    listsHint: 'العناوين التي أضفتها لقائمتك، وهي محفوظة في حسابك.',
+    openLists: 'افتح قوائمي',
+    syncLocal: 'قوائمك محفوظة على هذا الجهاز فقط، ولم تُزامَن مع حسابك.',
+    listsCount: 'عنوان محفوظ',
+    pass2Field: 'تأكيد كلمة المرور',
+    signIn: 'تسجيل الدخول',
+    signUp: 'حساب جديد',
+    signOut: 'خروج',
+    emailField: 'البريد الإلكتروني',
+    passField: 'كلمة المرور',
+    nameField: 'الاسم',
+    resetPass: 'نسيت كلمة المرور؟',
+    resetSent: 'أرسلنا رابط إعادة التعيين إلى بريدك.',
+    memberSince: 'عضو منذ',
+    noName: 'بلا اسم',
+    authNote: 'ستة أحرف على الأقل لكلمة المرور.',
+    working: 'لحظة…',
+    remove: 'إزالة',
+    listsEmpty: 'قائمتك فاضية',
+    listsEmptyLine: 'افتح أي عنوان واضغط «أضف لقوائمي» ليظهر هنا.',
+    errEmailExists: 'البريد مستخدم بالفعل. جرّب تسجيل الدخول.',
+    errNoUser: 'لا يوجد حساب بهذا البريد.',
+    errBadPass: 'كلمة المرور غير صحيحة.',
+    errBadEmail: 'اكتب بريداً صحيحاً.',
+    errWeak: 'كلمة المرور قصيرة، ستة أحرف على الأقل.',
+    errPassMatch: 'كلمتا المرور غير متطابقتين.',
+    errMany: 'محاولات كثيرة. جرّب بعد قليل.',
+    errDisabled: 'هذا الحساب موقوف.',
+    errGeneric: 'تعذّر إتمام الطلب. حاول مرة أخرى.',
     noGenreHits: 'لا عناوين في هذا التصنيف',
     noGenreLine: 'التصنيف موجود لكن لا يوجد عنوان منشور فيه بعد.',
     clear: 'إزالة التصفية'
@@ -154,6 +185,37 @@ var I18N = {
     backHome: 'Back to home',
     chMissing: 'This chapter does not exist',
     chMissingLine: 'Go back to the chapter list and pick one.',
+    accountLabel: 'Account',
+    listsLabel: 'My lists',
+    listsHint: 'The titles you saved, kept with your account.',
+    openLists: 'Open my lists',
+    syncLocal: 'Your lists are kept on this device only; they are not synced to your account yet.',
+    listsCount: 'saved',
+    pass2Field: 'Confirm password',
+    signIn: 'Sign in',
+    signUp: 'Create account',
+    signOut: 'Sign out',
+    emailField: 'Email',
+    passField: 'Password',
+    nameField: 'Name',
+    resetPass: 'Forgot your password?',
+    resetSent: 'A reset link is on its way to your inbox.',
+    memberSince: 'Member since',
+    noName: 'No name',
+    authNote: 'Six characters or more for the password.',
+    working: 'One moment…',
+    remove: 'Remove',
+    listsEmpty: 'Your list is empty',
+    listsEmptyLine: 'Open any title and tap "Add to my list" and it shows up here.',
+    errEmailExists: 'That email already has an account. Try signing in.',
+    errNoUser: 'No account with that email.',
+    errBadPass: 'That password is not right.',
+    errBadEmail: 'Enter a valid email address.',
+    errWeak: 'Password is too short, six characters at least.',
+    errPassMatch: 'The two passwords do not match.',
+    errMany: 'Too many attempts. Try again shortly.',
+    errDisabled: 'This account is disabled.',
+    errGeneric: 'Could not complete that. Try again.',
     noGenreHits: 'No titles in this genre',
     noGenreLine: 'The genre exists, but nothing is published in it yet.',
     clear: 'Clear filter'
@@ -287,11 +349,13 @@ function renderNav() {
     (has('library') ? '<a href="#library">' + esc(t.nav.library) + '</a>' : '') +
     (has('ranked') ? '<a href="#ranked">' + esc(t.nav.ranked) + '</a>' : '') +
     (has('genres') ? '<a href="#genres">' + esc(t.nav.genres) + '</a>' : '');
+  var rt = parseRoute(), act = rt.view === 'lists' ? 'lists' : rt.view === 'account' ? 'account' : 'home';
+  var on = function (k) { return act === k ? ' on' : ''; };
   $('tabbar').innerHTML =
-    '<a class="tab on" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>' + esc(t.tabs.home) + '</span></a>' +
-    '<a class="tab" href="#top" data-search="1"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>' + esc(t.tabs.explore) + '</span></a>' +
-    '<a class="tab" href="#top" data-stub="lists"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>' + esc(t.tabs.lists) + '</span></a>' +
-    '<a class="tab" href="#top" data-stub="account"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>' + esc(t.tabs.account) + '</span></a>';
+    '<a class="tab' + on('home') + '" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>' + esc(t.tabs.home) + '</span></a>' +
+    '<a class="tab' + on('explore') + '" href="#top" data-search="1"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>' + esc(t.tabs.explore) + '</span></a>' +
+    '<a class="tab' + on('lists') + '" href="' + L('/lists') + '"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>' + esc(t.tabs.lists) + '</span></a>' +
+    '<a class="tab' + on('account') + '" href="' + L('/account') + '"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>' + esc(t.tabs.account) + '</span></a>';
   $('lbl-continue').innerHTML = '<b>' + esc(t.continueLabel) + '</b>';
   $('lbl-library').innerHTML = '<b>' + esc(t.libraryLabel) + '</b>' +
     (state.genre ? '<button type="button" class="chip" data-clear="1">' + esc(gname(state.genre)) +
@@ -346,6 +410,11 @@ function renderHero() {
 function lastRead() {
   var last = null;
   try { last = JSON.parse(localStorage.getItem('kader.last') || 'null'); } catch (e) {}
+  var srv = DOC && DOC.progress ? newestProgress(DOC.progress) : null;
+  if (srv && (!last || (srv.p.at || 0) > (last.at || 0))) {
+    var t = byId(srv.id) || TCACHE[srv.id];
+    if (t) return { id: srv.id, title: name(t), cover: t.cover, chapter: srv.p.chapter, page: srv.p.page, total: srv.p.total, at: srv.p.at };
+  }
   if (!last || !last.title) return null;
   return last;
 }
@@ -590,6 +659,27 @@ function bind() {
   });
   var sbtn = $('search-btn');
   if (sbtn) sbtn.addEventListener('click', openSheet);
+  $('user-btn').addEventListener('click', function () { go(L('/account')); });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('#auth-go,#auth-reset,#auth-out,[data-auth-tab]') : null;
+    if (!el) return;
+    e.preventDefault();
+    if (el.id === 'auth-go') { submitAuth(); return; }
+    if (el.id === 'auth-reset') { submitReset(); return; }
+    if (el.id === 'auth-out') {
+      doSignOut(); AUTH.msg = ''; updateAuthUI(); render(); route(); toast(T().signOut);
+      return;
+    }
+    if (el.hasAttribute('data-auth-tab')) {
+      AUTH.mode = el.getAttribute('data-auth-tab'); AUTH.msg = ''; AUTH.ok = false; viewAccount();
+      var f = $('f-email'); if (f) f.focus();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var id = e.target && e.target.id;
+    if (id === 'f-email' || id === 'f-pass' || id === 'f-name') { e.preventDefault(); submitAuth(); }
+  });
   $('sheet-close').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
   document.addEventListener('keydown', function (e) {
@@ -650,6 +740,10 @@ function bind() {
       if (at > -1) { state.list.splice(at, 1); toast(T().toastRemoved); }
       else { state.list.push(id); toast(T().toastAdded); }
       try { localStorage.setItem('kader.list', JSON.stringify(state.list)); } catch (err) {}
+      if (ME.uid) {
+        DOC = DOC || {}; DOC.lists = state.list.slice();
+        putDoc().catch(function () { toast(T().errGeneric); });
+      }
       renderHero();
       renderActive();
       return;
@@ -700,6 +794,8 @@ function parseRoute() {
   if ((m = h.match(/^\/title\/([^\/]+)\/?$/))) return { view: 'title', id: decodeURIComponent(m[1]), lang: lang };
   if ((m = h.match(/^\/read\/([^\/]+)\/([^\/]+)\/?$/))) return { view: 'read', id: decodeURIComponent(m[1]), ch: decodeURIComponent(m[2]), lang: lang };
   if ((m = h.match(/^\/genre\/([^\/]+)\/?$/))) return { view: 'home', genre: decodeURIComponent(m[1]), lang: lang };
+  if ((m = h.match(/^\/lists\/?$/))) return { view: 'lists', lang: lang };
+  if ((m = h.match(/^\/account\/?$/))) return { view: 'account', lang: lang };
   if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
   return { view: 'home', lang: lang };
 }
@@ -707,6 +803,8 @@ function pathFor(r) {
   var lg = r.lang || state.lang;
   if (r.view === 'title') return '#/' + lg + '/title/' + encodeURIComponent(r.id);
   if (r.view === 'read') return '#/' + lg + '/read/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(r.ch);
+  if (r.view === 'lists') return '#/' + lg + '/lists';
+  if (r.view === 'account') return '#/' + lg + '/account';
   if (r.view === 'home' && r.genre) return '#/' + lg + '/genre/' + encodeURIComponent(r.genre);
   return '#/' + lg;
 }
@@ -830,6 +928,277 @@ function copyLink(path, absolute) {
   copyText(url).then(function () { toast(T().copied); }, function () { toast(T().copyFail); });
 }
 
+
+/* ============================================================
+   accounts + lists (stage 2): Firebase Auth over REST, no SDK
+   ============================================================ */
+var IDP = 'https://identitytoolkit.googleapis.com/v1/accounts:';
+var TOKURL = 'https://securetoken.googleapis.com/v1/token?key=';
+var SESS = 'kader.session';
+var ME = { uid: '', email: '', name: '', idToken: '', refresh: '', exp: 0 };
+var DOC = null;
+var AUTH = { mode: 'in', busy: false, msg: '', ok: false };
+
+function idp(path, body) {
+  return fetch(IDP + path + '?key=' + encodeURIComponent(FIREBASE.apiKey), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  }).then(function (r) {
+    return r.json().then(function (j) {
+      if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+      return j;
+    });
+  });
+}
+function authErr(code) {
+  var t = T(), map = {
+    EMAIL_EXISTS: t.errEmailExists, EMAIL_NOT_FOUND: t.errNoUser, INVALID_PASSWORD: t.errBadPass,
+    INVALID_LOGIN_CREDENTIALS: t.errBadPass, INVALID_EMAIL: t.errBadEmail, WEAK_PASSWORD: t.errWeak,
+    MISSING_PASSWORD: t.errWeak, TOO_MANY_ATTEMPTS_TRY_LATER: t.errMany, USER_DISABLED: t.errDisabled
+  };
+  return map[code] || t.errGeneric;
+}
+function loadSession() {
+  try {
+    var s = JSON.parse(localStorage.getItem(SESS) || 'null');
+    if (s && s.refresh) { ME.uid = s.uid || ''; ME.email = s.email || ''; ME.name = s.name || ''; ME.idToken = s.idToken || ''; ME.refresh = s.refresh; ME.exp = s.exp || 0; }
+  } catch (e) {}
+}
+function saveSession() {
+  try { localStorage.setItem(SESS, JSON.stringify(ME)); } catch (e) {}
+}
+function clearSession() {
+  try { localStorage.removeItem(SESS); } catch (e) {}
+  ME = { uid: '', email: '', name: '', idToken: '', refresh: '', exp: 0 };
+  DOC = null;
+}
+function token() {
+  if (!ME.refresh) return Promise.resolve('');
+  if (ME.idToken && ME.exp - 60000 > Date.now()) return Promise.resolve(ME.idToken);
+  return fetch(TOKURL + encodeURIComponent(FIREBASE.apiKey), {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(ME.refresh)
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.id_token) throw new Error('refresh');
+    ME.idToken = j.id_token; ME.refresh = j.refresh_token; ME.uid = j.user_id || ME.uid;
+    ME.exp = Date.now() + (parseInt(j.expires_in, 10) || 3600) * 1000;
+    saveSession();
+    return ME.idToken;
+  });
+}
+function userUrl(uid) {
+  return 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
+    '/databases/(default)/documents/users/' + encodeURIComponent(uid) + '?key=' + encodeURIComponent(FIREBASE.apiKey);
+}
+function mapUser(j) {
+  var f = j.fields || {}, o = {}, k;
+  for (k in f) o[k] = fieldVal(f[k]);
+  return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '', lists: (o.lists || []).slice(), progress: o.progress || {} };
+}
+function loadDoc() {
+  return token().then(function (tk) {
+    return fetch(userUrl(ME.uid), { headers: { Authorization: 'Bearer ' + tk } });
+  }).then(function (r) {
+    if (r.status === 404 || r.status === 403) return null;
+    if (!r.ok) throw new Error('doc');
+    return r.json();
+  }).then(function (j) { return j ? mapUser(j) : null; });
+}
+function progFields(prog) {
+  var out = {}, k;
+  for (k in prog) {
+    var p = prog[k];
+    out[k] = { mapValue: { fields: {
+      chapter: { stringValue: String(p.chapter == null ? '' : p.chapter) },
+      page: { integerValue: String(p.page || 0) },
+      total: { integerValue: String(p.total || 0) },
+      at: { integerValue: String(p.at || 0) }
+    } } };
+  }
+  return out;
+}
+function putDoc() {
+  state.noSync = false;
+  var d = DOC || {};
+  var f = {
+    name: { stringValue: d.name || '' },
+    email: { stringValue: d.email || ME.email || '' },
+    createdAt: { stringValue: d.createdAt || new Date().toISOString() },
+    lists: { arrayValue: { values: (d.lists || []).map(function (x) { return { stringValue: x }; }) } },
+    progress: { mapValue: { fields: progFields(d.progress || {}) } }
+  };
+  return token().then(function (tk) {
+    return fetch(userUrl(ME.uid), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ fields: f })
+    });
+  }).then(function (r) { if (!r.ok) throw new Error('save'); });
+}
+function newestProgress(prog) {
+  var best = null, k;
+  for (k in (prog || {})) {
+    var p = prog[k];
+    if (!best || (p.at || 0) > (best.p.at || 0)) best = { id: k, p: p };
+  }
+  return best;
+}
+function mergeLocal() {
+  DOC = DOC || {};
+  DOC.lists = DOC.lists || [];
+  DOC.progress = DOC.progress || {};
+  (state.list || []).forEach(function (id) { if (DOC.lists.indexOf(id) < 0) DOC.lists.push(id); });
+  var l = null;
+  try { l = JSON.parse(localStorage.getItem('kader.last') || 'null'); } catch (e) {}
+  if (l && l.id) {
+    var p = DOC.progress[l.id] || {};
+    if (!p.at || (l.at || 0) > p.at) DOC.progress[l.id] = { chapter: l.chapter, page: l.page || 1, total: l.total || 0, at: l.at || Date.now() };
+  }
+  state.list = DOC.lists.slice();
+  try { localStorage.setItem('kader.list', JSON.stringify(state.list)); } catch (e) {}
+}
+function onAuth(j) {
+  ME.uid = j.localId; ME.email = j.email; ME.idToken = j.idToken; ME.refresh = j.refreshToken;
+  ME.exp = Date.now() + (parseInt(j.expiresIn, 10) || 3600) * 1000;
+  ME.name = j.displayName || '';
+  saveSession();
+  return loadDoc().then(function (d) {
+    DOC = d || { name: ME.name, email: ME.email, createdAt: new Date().toISOString(), lists: [], progress: {} };
+    if (!DOC.name) DOC.name = ME.name || '';
+    mergeLocal();
+    return putDoc().catch(function () { state.noSync = true; });
+  }).then(function () { saveSession(); });
+}
+function doSignIn(email, pass) { return idp('signInWithPassword', { email: email, password: pass, returnSecureToken: true }).then(onAuth); }
+function doSignUp(email, pass, nm) {
+  return idp('signUp', { email: email, password: pass, returnSecureToken: true }).then(function (j) {
+    if (!nm) return j;
+    return idp('update', { idToken: j.idToken, displayName: nm }).then(function () { j.displayName = nm; return j; }, function () { return j; });
+  }).then(onAuth);
+}
+function doReset(email) { return idp('sendOobCode', { requestType: 'PASSWORD_RESET', email: email }); }
+function doSignOut() { clearSession(); state.list = []; try { localStorage.removeItem('kader.list'); } catch (e) {} }
+
+/* ---------- account view ---------- */
+function authFormHtml() {
+  var t = T(), m = AUTH.mode;
+  return '<div class="auth"><div class="frame">' +
+      '<div class="authtabs">' +
+        '<button type="button" data-auth-tab="in" class="' + (m === 'in' ? 'on' : '') + '">' + esc(t.signIn) + '</button>' +
+        '<button type="button" data-auth-tab="up" class="' + (m === 'up' ? 'on' : '') + '">' + esc(t.signUp) + '</button>' +
+      '</div>' +
+      '<div class="in">' +
+        (m === 'up'
+          ? '<div class="field"><label for="f-name">' + esc(t.nameField) + '</label><input id="f-name" type="text" autocomplete="name" maxlength="40"></div>'
+          : '') +
+        '<div class="field"><label for="f-email">' + esc(t.emailField) + '</label>' +
+          '<input id="f-email" type="email" autocomplete="email" inputmode="email" dir="ltr"></div>' +
+        '<div class="field"><label for="f-pass">' + esc(t.passField) + '</label>' +
+          '<input id="f-pass" type="password" autocomplete="' + (m === 'up' ? 'new-password' : 'current-password') + '" dir="ltr"></div>' +
+        (m === 'up'
+          ? '<div class="field"><label for="f-pass2">' + esc(t.pass2Field) + '</label>' +
+            '<input id="f-pass2" type="password" autocomplete="new-password" dir="ltr"></div>'
+          : '') +
+        '<button class="btn solid" type="button" id="auth-go">' + esc(m === 'up' ? t.signUp : t.signIn) + '</button>' +
+        (AUTH.msg ? '<p class="msg ' + (AUTH.ok ? 'ok' : 'bad') + '">' + esc(AUTH.msg) + '</p>' : '') +
+        '<div class="alt">' + (m === 'in'
+          ? '<button type="button" id="auth-reset">' + esc(t.resetPass) + '</button>'
+          : esc(t.authNote)) + '</div>' +
+      '</div></div></div>';
+}
+function displayName() {
+  if (DOC && DOC.name) return DOC.name;
+  if (ME.email) return ME.email.split('@')[0];
+  return T().noName;
+}
+function accountHtml() {
+  var t = T();
+  if (!ME.uid) return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' + authFormHtml();
+  var ini = displayName().trim().charAt(0).toUpperCase();
+  var since = DOC && DOC.createdAt ? String(DOC.createdAt).slice(0, 10) : '';
+  var n = ((DOC && DOC.lists) ? DOC.lists : (state.list || [])).length;
+  return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' +
+    '<div class="frame" style="margin-top:12px"><div class="who">' +
+      '<span class="av">' + esc(ini) + '</span>' +
+      '<span><b>' + esc(displayName()) + '</b><small>' + esc(ME.email) + '</small>' +
+        (since ? '<small>' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') + '</span>' +
+      '<span class="acts"><button class="btn ghost" type="button" id="auth-out">' + esc(t.signOut) + '</button></span>' +
+    '</div></div>' +
+    '<div class="lbl" style="margin-top:22px"><b>' + esc(t.listsLabel) + '</b>' +
+      (n ? ' <span class="chip" style="pointer-events:none">' + esc(num(n)) + '</span>' : '') + '</div>' +
+    '<p style="color:var(--dim);font-size:12.5px;margin-top:8px">' + esc(t.listsHint) + '</p>' +
+    '<a class="btn ghost" href="' + L('/lists') + '" style="margin-top:12px">' + esc(t.openLists) + '</a>' +
+    (state.noSync ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncLocal) + '</p>' : '');
+}
+function viewAccount() {
+  $('view-account').innerHTML = accountHtml();
+}
+function readForm() {
+  var e = $('f-email'), p = $('f-pass'), n = $('f-name'), p2 = $('f-pass2');
+  return { email: e ? e.value.trim() : '', pass: p ? p.value : '', name: n ? n.value.trim() : '', pass2: p2 ? p2.value : '' };
+}
+function submitAuth() {
+  if (AUTH.busy) return;
+  var f = readForm(), t = T();
+  if (!f.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { AUTH.msg = t.errBadEmail; AUTH.ok = false; viewAccount(); return; }
+  if (!f.pass || f.pass.length < 6) { AUTH.msg = t.errWeak; AUTH.ok = false; viewAccount(); return; }
+  if (AUTH.mode === 'up' && f.pass2 !== f.pass) { AUTH.msg = t.errPassMatch; AUTH.ok = false; viewAccount(); return; }
+  AUTH.busy = true; AUTH.msg = t.working; AUTH.ok = true; viewAccount();
+  var p = AUTH.mode === 'up' ? doSignUp(f.email, f.pass, f.name) : doSignIn(f.email, f.pass);
+  p.then(function () {
+    AUTH.busy = false; AUTH.msg = ''; AUTH.ok = false;
+    updateAuthUI(); render(); route();
+  }).catch(function (err) {
+    AUTH.busy = false; AUTH.ok = false;
+    AUTH.msg = authErr(String(err.message || err));
+    viewAccount();
+  });
+}
+function submitReset() {
+  var f = readForm(), t = T();
+  if (!f.email) { AUTH.msg = t.errBadEmail; AUTH.ok = false; viewAccount(); return; }
+  AUTH.busy = true; AUTH.msg = t.working; AUTH.ok = true; viewAccount();
+  doReset(f.email).then(function () {
+    AUTH.busy = false; AUTH.ok = true; AUTH.msg = t.resetSent; viewAccount();
+  }).catch(function (err) {
+    AUTH.busy = false; AUTH.ok = false; AUTH.msg = authErr(String(err.message || err)); viewAccount();
+  });
+}
+
+/* ---------- my lists ---------- */
+function listsHtml() {
+  var t = T();
+  var ids = (DOC && DOC.lists) ? DOC.lists : (state.list || []);
+  var items = ids.map(function (id) { return byId(id) || TCACHE[id]; }).filter(Boolean);
+  var head = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.listsLabel) + '</b>' +
+    (items.length ? ' <span class="chip" style="pointer-events:none">' + esc(num(items.length)) + '</span>' : '') + '</div>';
+  if (!items.length) {
+    return head + '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.listsEmpty) +
+      '</b><p>' + esc(t.listsEmptyLine) + '</p><a class="btn ghost" href="' + L('/') + '">' + esc(t.backHome) + '</a></div>';
+  }
+  var cards = items.map(function (it) {
+    return '<div class="card3">' +
+        '<a href="' + TP(it.id) + '"><span class="art">' + (it.cover ? '<img src="' + esc(it.cover) + '" alt="' + esc(name(it)) + '" loading="lazy" width="300" height="450">' : '') + '</span>' +
+          '<span class="nm">' + esc(name(it)) + '</span></a>' +
+        '<button class="rm" type="button" data-act="list" data-id="' + esc(it.id) + '" aria-label="' + esc(t.remove + ' ' + name(it)) + '">' +
+          '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span>' + esc(t.remove) + '</span></button>' +
+      '</div>';
+  }).join('');
+  return head + '<div class="grid3" style="margin-top:12px">' + cards + '</div>';
+}
+function viewLists() {
+  $('view-lists').innerHTML = listsHtml();
+}
+function updateAuthUI() {
+  var b = $('user-btn');
+  if (!b) return;
+  var on = !!ME.uid;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-label', on ? displayName() : T().accountLabel);
+  $('user-mark').innerHTML = on
+    ? '<span class="ini">' + esc(displayName().trim().charAt(0).toUpperCase()) + '</span>'
+    : '<svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>';
+}
+
 /* ---------- page title + share card ---------- */
 var META0 = { title: 'كادر / KADER', desc: 'كادر: منصة مانجا عربية. KADER: an Arabic manga library.' };
 function setMeta(title, desc) {
@@ -850,6 +1219,8 @@ function setView(name) {
   document.body.setAttribute('data-view', name);
   show('main', name === 'home');
   show('view-title', name === 'title');
+  show('view-lists', name === 'lists');
+  show('view-account', name === 'account');
   if (name !== 'read' && RD) { RD = null; $('rd-pages').innerHTML = ''; }
 }
 function route() {
@@ -872,6 +1243,12 @@ function route() {
   } else if (r.view === 'read') {
     setView('read');
     viewReader(r.id, r.ch);
+  } else if (r.view === 'lists') {
+    setView('lists');
+    viewLists();
+  } else if (r.view === 'account') {
+    setView('account');
+    viewAccount();
   }
   closeChSheet();
   canon(pathRoute() || parseRoute());
@@ -880,6 +1257,8 @@ function renderActive() {
   var r = parseRoute();
   if (r.view === 'title') viewTitle(r.id, true);
   else if (r.view === 'read') viewReader(r.id, r.ch, true);
+  else if (r.view === 'lists') viewLists();
+  else if (r.view === 'account') viewAccount();
 }
 function openReader(id) {
   getChapters(id).then(function (chs) {
@@ -982,9 +1361,14 @@ function saveProgress() {
   clearTimeout(RD.saveT);
   RD.saveT = setTimeout(function () {
     if (!RD || !RD.ch) return;
-    var rec = { id: RD.id, title: name(RD.t), cover: RD.t.cover || '', chapter: RD.ch.num, page: RD.page || 1, total: RD.total || 0 };
+    var rec = { id: RD.id, title: name(RD.t), cover: RD.t.cover || '', chapter: RD.ch.num, page: RD.page || 1, total: RD.total || 0, at: Date.now() };
     try { localStorage.setItem('kader.last', JSON.stringify(rec)); } catch (e) {}
     setRead(RD.id, RD.ch.num, RD.page || 1);
+    if (ME.uid) {
+      DOC = DOC || {}; DOC.progress = DOC.progress || {};
+      DOC.progress[RD.id] = { chapter: RD.ch.num, page: RD.page || 1, total: RD.total || 0, at: rec.at };
+      putDoc().catch(function () {});
+    }
   }, 300);
 }
 function rdScroll() {
@@ -1112,11 +1496,23 @@ function boot() {
   try { state.lang = localStorage.getItem('kader.lang') === 'en' ? 'en' : 'ar'; } catch (e) {}
   try { state.list = JSON.parse(localStorage.getItem('kader.list') || '[]') || []; } catch (e) {}
   if (!state.theme) state.theme = 'dark';
+  loadSession();
   applyTheme();
   bind();
+  updateAuthUI();
   render();     /* the chrome first, then the real data when it arrives */
   route();      /* and whatever URL this page was opened on */
   load();
+  if (ME.refresh) {
+    loadDoc().then(function (d) {
+      if (!d) return;
+      DOC = d;
+      ME.name = DOC.name || ME.name;
+      state.list = (DOC.lists || []).slice();
+      try { localStorage.setItem('kader.list', JSON.stringify(state.list)); } catch (e) {}
+      updateAuthUI(); render(); route();
+    }).catch(function () { clearSession(); updateAuthUI(); });
+  }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
