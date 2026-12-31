@@ -13,6 +13,15 @@ var FIREBASE = {
 var FS_TITLES = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
                 '/databases/(default)/documents/titles';
 
+/* the site root, worked out from where this script was loaded from.
+   A generated title page loads ../../../assets/js/app.js, so BASE is still the root. */
+var BASE = (function () {
+  var src = (document.currentScript && document.currentScript.src) || '';
+  if (src) return src.replace(/assets\/js\/app\.js.*$/, '');
+  var u = String(location.href).split('#')[0];
+  return u.replace(/[^\/]*$/, '');
+})();
+
 /* ---------- all UI strings ---------- */
 var I18N = {
   ar: {
@@ -309,7 +318,7 @@ function renderHero() {
       '<img src="' + esc(wide || cover) + '" alt="' + esc(name(item)) + '" width="1200" height="600" fetchpriority="high" decoding="async">' +
       '</picture>';
   }
-  var href = L('/title/' + encodeURIComponent(item.id));
+  var href = TP(item.id);
   $('hero-in').innerHTML =
     '<div class="txt">' +
       '<span class="tag">' + esc(t.featured) + ' //</span>' +
@@ -365,7 +374,7 @@ function renderContinue() {
 function rowHtml(item) {
   var thumb = item.cover || item.wide || '';
   var meta = chapterHtml(item) + (item.ch ? ' · ' : '') + esc(statusLabel(item));
-  return '<a class="r" href="' + L('/title/' + encodeURIComponent(item.id)) + '">' +
+  return '<a class="r" href="' + TP(item.id) + '">' +
       '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
       '<span class="t"><b>' + esc(name(item)) + '</b><small>' + meta + '</small></span>' +
       '<span class="go"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg></span>' +
@@ -409,7 +418,7 @@ function renderRanked() {
   if (!top.length) { $('rank-rows').innerHTML = ''; return; }
   $('rank-rows').innerHTML = top.map(function (item, i) {
     var thumb = item.cover || item.wide || '';
-    return '<a class="r" href="' + L('/title/' + encodeURIComponent(item.id)) + '">' +
+    return '<a class="r" href="' + TP(item.id) + '">' +
         '<span class="num" dir="ltr">' + esc(('0' + (i + 1)).slice(-2)) + '</span>' +
         '<span class="t"><b>' + esc(name(item)) + '</b><small>' + chapterHtml(item) + '</small></span>' +
         '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
@@ -646,7 +655,12 @@ function bind() {
       return;
     }
     if (act === 'read') { e.preventDefault(); closeSheet(); openReader(el.getAttribute('data-id')); return; }
-    if (act === 'copy') { e.preventDefault(); copyLink(el.getAttribute('data-path')); return; }
+    if (act === 'copy') {
+      e.preventDefault();
+      var du = el.getAttribute('data-url');
+      copyLink(du || el.getAttribute('data-path'), !!du);
+      return;
+    }
   });
 }
 
@@ -663,7 +677,20 @@ function storedLang() {
   try { return localStorage.getItem('kader.lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
 }
 /* every URL is #/<lang>/... so a copied link carries the language it was read in */
-function L(p) { return '#/' + state.lang + (p || ''); }
+function L(p) { return BASE + '#/' + state.lang + (p || ''); }
+function TP(id) { return titlePath(state.lang, id); }
+/* a real path: <base><lang>/title/<id>/ (what the generated pages live at) */
+function pathRoute() {
+  var p = String(location.pathname || '');
+  if (BASE && p.indexOf(BASE.replace(/^https?:\/\/[^\/]+/, '')) === 0) {
+    p = p.slice(BASE.replace(/^https?:\/\/[^\/]+/, '').length);
+  }
+  p = p.replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
+  var m = p.match(/^(ar|en)\/title\/([^\/]+)$/);
+  if (m) return { view: 'title', lang: m[1], id: decodeURIComponent(m[2]), real: true };
+  return null;
+}
+function titlePath(lang, id) { return BASE + lang + '/title/' + encodeURIComponent(id) + '/'; }
 function parseRoute() {
   var h = String(location.hash || '').replace(/^#/, '');
   var lang = null, m;
@@ -685,7 +712,19 @@ function pathFor(r) {
 }
 /* write the canonical URL (language included) without adding a history entry */
 function canon(r) {
+  if (r.view === 'title' && r.id) {
+    var tp = titlePath(r.lang || state.lang, r.id);
+    if (location.href.split('#')[0] === tp) { if (location.hash) history.replaceState(null, '', tp); return; }
+    try { history.replaceState(null, '', tp); return; } catch (e) {}
+    if (location.hash !== '#/' + (r.lang || state.lang) + '/title/' + encodeURIComponent(r.id)) {
+      location.hash = '#/' + (r.lang || state.lang) + '/title/' + encodeURIComponent(r.id);
+    }
+    return;
+  }
   var p = pathFor(r);
+  if (location.href.split('#')[0] !== BASE) {
+    try { history.replaceState(null, '', p); return; } catch (e) {}
+  }
   if (String(location.hash) === p) return;
   try { history.replaceState(null, '', p); } catch (e) { location.hash = p; }
 }
@@ -780,10 +819,15 @@ function copyText(txt) {
     } catch (e) { rej(e); }
   });
 }
-function copyLink(path) {
-  var p = String(path || '').replace(/^#/, '');
-  if (p.charAt(0) !== '/') p = '/' + p;
-  copyText(absLink(p)).then(function () { toast(T().copied); }, function () { toast(T().copyFail); });
+function copyLink(path, absolute) {
+  var p = String(path || ''), url;
+  if (/^(https?|file):/.test(p) || absolute) url = p;
+  else {
+    p = p.replace(/^#/, '');
+    if (p.charAt(0) !== '/') p = '/' + p;
+    url = location.href.split('#')[0] + '#' + p;
+  }
+  copyText(url).then(function () { toast(T().copied); }, function () { toast(T().copyFail); });
 }
 
 /* ---------- page title + share card ---------- */
@@ -809,7 +853,7 @@ function setView(name) {
   if (name !== 'read' && RD) { RD = null; $('rd-pages').innerHTML = ''; }
 }
 function route() {
-  var r = parseRoute();
+  var r = pathRoute() || parseRoute();
   if (r.lang) state.lang = r.lang;
   applyLang();
   renderNav();
@@ -830,7 +874,7 @@ function route() {
     viewReader(r.id, r.ch);
   }
   closeChSheet();
-  canon(parseRoute());
+  canon(pathRoute() || parseRoute());
 }
 function renderActive() {
   var r = parseRoute();
@@ -860,6 +904,7 @@ function titlePageHtml(t, chs) {
   var first = chs.length ? chs[0] : null;
   var target = resume || first;
   var readHref = target ? L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(target.num)) : '';
+  var selfPath = titlePath(state.lang, id);
   var inList = state.list.indexOf(id) > -1;
   var meta = '<div class="chips">' +
       '<span>' + esc(typeLabel(t)) + '</span>' +
@@ -901,7 +946,7 @@ function titlePageHtml(t, chs) {
             ? '<a class="btn solid" href="' + readHref + '"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>' + esc(resume ? tt.resumeCh : tt.readNow) + '</a>'
             : '<span class="quiet">' + esc(tt.noChapters) + '</span>') +
           '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(id) + '">' + esc(inList ? tt.inList : tt.addList) + '</button>' +
-          '<button class="btn ghost" type="button" data-act="copy" data-path="/' + esc(state.lang) + '/title/' + esc(encodeURIComponent(id)) + '">' +
+          '<button class="btn ghost" type="button" data-act="copy" data-url="' + esc(titlePath(state.lang, id)) + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(tt.copyLink) + '</button>' +
         '</div>' +
       '</div>' +
