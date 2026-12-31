@@ -57,6 +57,7 @@
   </label>
 
   <div class="tools">
+    <button class="sq mob-only" id="search-btn" type="button" aria-label="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
     <button class="sq" id="lang-btn" type="button"><span class="txt" id="lang-txt">EN</span></button>
     <button class="sq" id="theme-btn" type="button"><svg class="ico" aria-hidden="true"><use id="theme-ico" href="#i-moon"/></svg></button>
   </div>
@@ -93,6 +94,8 @@
     <div class="gen" id="gen-list"></div>
   </section>
 
+  <section id="empty" aria-live="polite"></section>
+
   <footer id="foot">
     <span id="foot-l">KADER</span>
     <span id="foot-r">EOF // KADER</span>
@@ -101,10 +104,6 @@
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="tabs"></nav>
-
-<button class="fab" id="fab" type="button" aria-label="search">
-  <svg class="ico" aria-hidden="true" style="width:22px;height:22px"><use href="#i-search"/></svg>
-</button>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="box">
