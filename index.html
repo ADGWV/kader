@@ -37,6 +37,7 @@
   <symbol id="i-user" viewBox="0 0 10 10"><rect x="4" y="1" width="2" height="2"/><rect x="3" y="2" width="4" height="2"/><rect x="2" y="5" width="6" height="4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 10 10"><rect x="3" y="1" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="5" width="2" height="2"/></symbol>
   <symbol id="i-play" viewBox="0 0 10 10"><rect x="2" y="1" width="2" height="8"/><rect x="4" y="2" width="2" height="6"/><rect x="6" y="3" width="2" height="4"/><rect x="8" y="4" width="1" height="2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 10 10"><rect x="1" y="3" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="1" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 10 10"><rect x="4" y="1" width="2" height="8"/><rect x="1" y="4" width="8" height="2"/></symbol>
   <symbol id="i-x" viewBox="0 0 10 10"><rect x="2" y="2" width="2" height="2"/><rect x="6" y="2" width="2" height="2"/><rect x="4" y="4" width="2" height="2"/><rect x="2" y="6" width="2" height="2"/><rect x="6" y="6" width="2" height="2"/></symbol>
 </svg>
@@ -102,6 +103,32 @@
     <p class="note" id="foot-note" hidden></p>
   </footer>
 </main>
+
+<main class="wrap" id="view-title" hidden aria-live="polite"></main>
+
+<div id="view-reader" aria-live="polite">
+  <div class="rdbar" aria-hidden="true"><i id="rd-prog"></i></div>
+  <div class="rdtop" id="rdtop">
+    <a class="sq" id="rd-back" href="#/" aria-label="back"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg></a>
+    <span class="rdname" id="rd-name"></span>
+    <button class="sq" id="rd-copy" type="button" aria-label="copy link"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button>
+    <button class="sq" id="rd-chbtn" type="button" aria-label="chapters"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg></button>
+  </div>
+  <div class="rdpages" id="rd-pages"></div>
+  <div class="rdend"><div class="rdnav" id="rd-nav"></div></div>
+  <div class="rdcount" id="rd-count"></div>
+</div>
+
+<div class="sheet" id="chsheet" role="dialog" aria-modal="true" aria-labelledby="chsheet-title">
+  <div class="box">
+    <div class="bar">
+      <svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>
+      <h2 id="chsheet-title" class="chsheet-h">CH</h2>
+      <button class="sq" id="chsheet-close" type="button" style="box-shadow:none;width:30px;height:30px"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="res" id="chsheet-res"></div>
+  </div>
+</div>
 
 <nav class="tabbar" id="tabbar" aria-label="tabs"></nav>
 
