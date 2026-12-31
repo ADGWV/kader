@@ -309,10 +309,11 @@ function renderHero() {
       '<img src="' + esc(wide || cover) + '" alt="' + esc(name(item)) + '" width="1200" height="600" fetchpriority="high" decoding="async">' +
       '</picture>';
   }
+  var href = L('/title/' + encodeURIComponent(item.id));
   $('hero-in').innerHTML =
     '<div class="txt">' +
       '<span class="tag">' + esc(t.featured) + ' //</span>' +
-      '<h2 id="hero-title">' + esc(name(item)) + '</h2>' +
+      '<h2 id="hero-title"><a href="' + href + '">' + esc(name(item)) + '</a></h2>' +
       '<div class="meta">' +
         '<span>' + esc(typeLabel(item)) + '</span>' +
         (item.ch ? '<span>' + chapterHtml(item) + '</span>' : '') +
@@ -328,7 +329,7 @@ function renderHero() {
           (inList ? esc(t.inList) : esc(t.addList)) + '</button>' +
       '</div>' +
     '</div>' +
-    '<div class="cover">' + img + '</div>';
+    '<div class="cover">' + (img ? '<a class="coverlink" href="' + href + '" tabindex="-1" aria-hidden="true">' + img + '</a>' : img) + '</div>';
 }
 
 function lastRead() {
@@ -347,16 +348,16 @@ function renderContinue() {
   var segs = 20, filled = Math.round((pct / 100) * segs), html = '';
   for (var i = 0; i < segs; i++) html += '<i class="' + (i < filled - 1 ? 'f' : (i === filled - 1 ? 'c' : '')) + '"></i>';
   $('cont-in').innerHTML =
-    '<div class="in">' +
+    '<a class="in" href="' + L('/title/' + encodeURIComponent(last.id)) + '">' +
       '<span class="tile">' + (last.cover ? '<img src="' + esc(last.cover) + '" alt="" loading="lazy" width="92" height="138">' : '') + '</span>' +
       '<span class="t">' +
         '<b>' + esc(last.title) + '</b>' +
         '<small>' + esc(t.chapter) + ' ' + nnum(last.chapter) + '، ' + esc(t.page) + ' ' + nnum(page) + ' ' + esc(t.of) + ' ' + nnum(total) + '</small>' +
         '<span class="blocks" aria-hidden="true">' + html + '</span>' +
       '</span>' +
-      '<button class="sq" type="button" data-act="read" data-id="' + esc(last.id || '') + '" aria-label="' + esc(t.readNow) + '" style="width:40px;height:40px">' +
-        '<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>' +
-    '</div>';
+      '<span class="sq" aria-hidden="true" style="width:40px;height:40px">' +
+        '<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></span>' +
+    '</a>';
 }
 
 function rowHtml(item) {
