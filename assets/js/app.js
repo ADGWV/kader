@@ -293,14 +293,14 @@ function renderContinue() {
   var t = T(), last = lastRead(), item = last && byId(last.id);
   if (!item) { show('continue', false); return; }
   show('continue', true);
-  last = { id: item.id, title: name(item), cover: item.thumb || item.cover, chapter: last.chapter, page: last.page, total: last.total };
+  last = { id: item.id, title: name(item), cover: item.cover || item.wide, chapter: last.chapter, page: last.page, total: last.total };
   var total = last.total || 0, page = last.page || 0;
   var pct = total ? Math.max(0, Math.min(100, Math.round((page / total) * 100))) : 0;
   var segs = 20, filled = Math.round((pct / 100) * segs), html = '';
   for (var i = 0; i < segs; i++) html += '<i class="' + (i < filled - 1 ? 'f' : (i === filled - 1 ? 'c' : '')) + '"></i>';
   $('cont-in').innerHTML =
     '<div class="in">' +
-      '<span class="tile">' + (last.cover ? '<img src="' + esc(last.cover) + '" alt="" loading="lazy" width="88" height="88">' : '') + '</span>' +
+      '<span class="tile">' + (last.cover ? '<img src="' + esc(last.cover) + '" alt="" loading="lazy" width="92" height="138">' : '') + '</span>' +
       '<span class="t">' +
         '<b>' + esc(last.title) + '</b>' +
         '<small>' + esc(t.chapter) + ' ' + nnum(last.chapter) + '، ' + esc(t.page) + ' ' + nnum(page) + ' ' + esc(t.of) + ' ' + nnum(total) + '</small>' +
@@ -312,10 +312,10 @@ function renderContinue() {
 }
 
 function rowHtml(item) {
-  var thumb = item.thumb || item.cover || item.wide || '';
+  var thumb = item.cover || item.wide || '';
   var meta = chapterHtml(item) + (item.ch ? ' · ' : '') + esc(statusLabel(item));
   return '<a class="r" href="#library" data-act="read" data-id="' + esc(item.id) + '">' +
-      '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="96" height="96">' : '') + '</span>' +
+      '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
       '<span class="t"><b>' + esc(name(item)) + '</b><small>' + meta + '</small></span>' +
       '<span class="go"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg></span>' +
     '</a>';
@@ -345,11 +345,11 @@ function renderRanked() {
   show('ranked', top.length >= 2);
   if (top.length < 2) { $('rank-rows').innerHTML = ''; return; }
   $('rank-rows').innerHTML = top.map(function (item, i) {
-    var thumb = item.thumb || item.cover || item.wide || '';
+    var thumb = item.cover || item.wide || '';
     return '<a class="r" href="#ranked" data-act="read" data-id="' + esc(item.id) + '">' +
         '<span class="num" dir="ltr">' + esc(('0' + (i + 1)).slice(-2)) + '</span>' +
         '<span class="t"><b>' + esc(name(item)) + '</b><small>' + chapterHtml(item) + '</small></span>' +
-        '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="96" height="96">' : '') + '</span>' +
+        '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
       '</a>';
   }).join('');
 }
@@ -461,7 +461,6 @@ function mapDoc(doc) {
     dEn: o.descEn || '',
     cover: o.coverUrl || '',                                   /* portrait cover */
     wide: o.coverWideUrl || o.bannerUrl || o.coverWide || o.banner || '',   /* wide banner */
-    thumb: o.thumbUrl || o.thumb || o.coverSquareUrl || '',    /* square thumb */
     ch: o.chaptersCount || 0,
     rating: typeof o.rating === 'number' ? Math.round(o.rating * 10) / 10 : (o.rating ? Number(o.rating) : null),
     status: o.status || '',
