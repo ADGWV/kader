@@ -959,3 +959,37 @@ html[data-rd-mode="page"] .rdend{scroll-snap-align:end}
 html[data-rd-dir="rtl"] .rdbar{direction:rtl}
 html[data-rd-dir="ltr"] .rdbar{direction:ltr}
 html[data-rd-dir="ltr"] .rdnav{flex-direction:row-reverse}
+
+/* ============================================================
+   likes and comments on a title page
+   ============================================================ */
+.btn.on{border-color:var(--acc);color:var(--acc)}
+.btn.on .ico{color:var(--acc)}
+.tsec .lbl .chip{margin-inline-start:8px}
+.cmt-in{padding:12px 12px 14px;margin-top:10px}
+.cmt-in textarea{display:block;width:100%;min-height:74px;resize:vertical;border:2px solid var(--line);
+  background:var(--panel2);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.7;padding:10px 11px}
+.cmt-in textarea:focus{outline:none;border-color:var(--ink)}
+.cmt-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.cmt-row small{font-family:var(--mono);font-size:10px;color:var(--dim);margin-inline-end:auto}
+.cmt-note{margin:10px 0 0;font-size:12px;line-height:1.8;color:var(--dim)}
+.cmt-list{margin-top:10px;border:2px solid var(--line);background:var(--panel)}
+.cmt{display:flex;gap:10px;padding:12px;border-bottom:1px dashed var(--line)}
+.cmt:last-child{border-bottom:0}
+.cmt .av{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;background:var(--ink);color:var(--bg);
+  font-family:var(--disp);font-weight:900;font-size:14px;overflow:hidden}
+.cmt .av.has{padding:0}
+.cmt .av img{width:100%;height:100%;object-fit:cover;display:block}
+.cmt-b{flex:1;min-width:0}
+.cmt-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cmt-h b{font-family:var(--sans);font-weight:800;font-size:12.5px;color:var(--ink)}
+.cmt-h small{font-family:var(--mono);font-size:9.5px;color:var(--dim)}
+.cmt-b p{margin:5px 0 0;font-size:12.5px;line-height:1.85;color:var(--body);overflow-wrap:anywhere}
+.cmt-a{display:flex;align-items:center;gap:12px;margin-top:7px}
+.cmt-l,.cmt-d{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;
+  font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.cmt-l .ico{width:12px;height:12px}
+.cmt-l.on{color:var(--acc)}
+.cmt-d{font-family:var(--sans);font-weight:800;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+.cmt-skel{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cmt-skel i{display:block;height:52px;border:2px solid var(--line);background:var(--panel)}
