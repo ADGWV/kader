@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Check the build stamp
+        run: node tools/build-stamp.mjs --check
+
       - name: Regenerate the title pages
         run: node tools/gen-title-pages.mjs
 
