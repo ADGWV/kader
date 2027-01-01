@@ -1076,3 +1076,34 @@ html[dir="ltr"] .au-tx small[dir="ltr"]{text-align:left}
 .tdesc-w .more{display:block;margin-top:6px;background:none;border:0;padding:2px 0;cursor:pointer;
   font-family:var(--sans);font-weight:800;font-size:11.5px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .tdesc-w .more[hidden]{display:none}
+/* ---------- stage 19: comment edit, reports ---------- */
+.cmt-e,.cmt-d,.cmt-f{font-family:var(--sans);font-weight:800;font-size:10.5px;background:none;border:0;
+  padding:2px 0;cursor:pointer;color:var(--dim)}
+.cmt-e:hover,.cmt-d:hover,.cmt-f:hover{color:var(--ink)}
+.cmt-ed{font-family:var(--sans);font-size:9.5px;color:var(--dim);margin-inline-start:6px;border:1px solid var(--line);padding:1px 4px}
+.cmt-edit{margin-top:6px}
+.cmt-edit textarea{width:100%;border:2px solid var(--ink);background:var(--panel);color:var(--ink);
+  font-family:var(--sans);font-size:13.5px;line-height:1.6;padding:8px;resize:vertical}
+.cmt-ebar{display:flex;gap:8px;margin-top:8px}
+.repform .setlbl{display:block;font-family:var(--sans);font-weight:800;font-size:11px;color:var(--dim);margin-bottom:8px}
+.rep-opts{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--ink)}
+.rep-opt{display:flex;align-items:center;gap:8px;padding:9px 8px;border-bottom:1.5px solid var(--line);
+  border-inline-end:1.5px solid var(--line);font-family:var(--sans);font-weight:700;font-size:11.5px;cursor:pointer}
+.rep-opt:nth-child(2n){border-inline-end:0}
+.rep-opt:nth-child(n+3){border-bottom:0}
+.rep-opt input{appearance:none;-webkit-appearance:none;width:12px;height:12px;flex:0 0 12px;margin:0;
+  border:1.5px solid var(--ink);background:transparent;display:grid;place-items:center}
+.rep-opt input:checked{background:var(--ink)}
+.replist{margin-top:4px}
+.rep-row{border:2px solid var(--ink);padding:12px;margin-bottom:10px;background:var(--panel)}
+.rep-row.done{border-color:var(--line);opacity:.75}
+.rep-h{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rep-h b{font-family:var(--disp);font-weight:900;font-size:14px;overflow-wrap:anywhere}
+.rep-m{display:flex;align-items:center;gap:10px;margin-top:6px;font-family:var(--sans);font-weight:700;font-size:11px;color:var(--dim)}
+.rep-quote{margin-top:8px;padding-inline-start:8px;border-inline-start:2px solid var(--line);
+  font-size:12.5px;color:var(--dim);line-height:1.6}
+.rep-note{margin-top:8px;font-size:12.5px;line-height:1.6}
+.rep-u{margin-top:8px}
+.rep-u small{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.rep-acts{display:flex;gap:8px;margin-top:10px}
+.rep-acts .btn{flex:1;justify-content:center}
