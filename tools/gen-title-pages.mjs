@@ -10,6 +10,7 @@
 
 import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { check as checkStamp } from './build-stamp.mjs';
+import { sha256, withHash, bootHash } from './csp-hash.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -112,13 +113,22 @@ function render(template, t, lang) {
   html = html.replace(/<!--share-->[\s\S]*?<!--\/share-->/, `<!--share-->\n${shareBlock(t, lang)}\n<!--/share-->`);
   /* assets sit three levels up from <lang>/title/<id>/ */
   html = html.replace(/(href|src)="assets\//g, `$1="${depth}assets/`);
+  /* the shell allows its own inline boot script by sha256; the small KADER_BOOT
+     line added here is a second inline script, so its hash goes into the same
+     policy or the browser blocks it and the page loses its language and theme */
+  const boot = `window.KADER_BOOT={lang:'${lang}',id:${JSON.stringify(t.id)}};`;
   html = html.replace('<script>\n/* set language + theme before first paint so nothing flashes */',
-    `<script>window.KADER_BOOT={lang:'${lang}',id:${JSON.stringify(t.id)}};</script>\n<script>\n/* set language + theme before first paint so nothing flashes */`);
+    `<script>${boot}</script>\n<script>\n/* set language + theme before first paint so nothing flashes */`);
+  html = withHash(html, 'sha256-' + sha256(boot));
   return html;
 }
 
 const template = await readFile(join(ROOT, 'index.html'), 'utf8');
 if (!template.includes('<!--share-->')) throw new Error('index.html is missing the <!--share--> markers');
+/* a title page copies the shell's CSP, so a stale hash there would break every
+   one of them: refuse before writing anything */
+const csp = bootHash(template);
+if (!csp.ok) throw new Error('index.html CSP does not allow its inline boot script; run node tools/csp-hash.mjs --fix');
 const titles = await fetchTitles();
 let written = 0;
 for (const t of titles) {
