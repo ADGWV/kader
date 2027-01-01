@@ -1,0 +1,31 @@
+# KADER - stage 4: the Storage rules for uploads
+#
+# WHERE IT GOES
+#   Firebase console -> Storage -> Rules. It is the whole file: Storage rules
+#   are separate from Firestore rules and this is the only block in them.
+#
+# WHEN IT CAN BE PASTED
+#   Only after Storage is turned on. The project has no default bucket today:
+#   both default names answer 404 "The specified bucket does not exist", so
+#   there is no Rules tab to paste into yet. See the report for the click path.
+#
+# WHAT IT ALLOWS
+#   Anyone reads an image (the site shows covers and pages to visitors).
+#   Only that one signed-in email writes, only under titles/, only images,
+#   only under 8 MB per file. Everything else is denied.
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /titles/{titleId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == 'remysan102030@gmail.com'
+                   && request.resource.size < 8 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

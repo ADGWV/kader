@@ -1,0 +1,33 @@
+# KADER - stage 4: the admin panel's Firestore rules
+#
+# WHERE IT GOES
+#   Firebase console -> Firestore Database -> Rules.
+#   Inside the existing `match /titles/{titleId} { ... }` block, replace the two
+#   write lines (the one on the title and the one on its chapters) with the two
+#   below. Nothing else in the file changes, and no other block is touched.
+#
+# WHY THE EMAIL
+#   The admin is one person. His new Firebase account has a different uid from
+#   the old site's admin, and a uid cannot be read from the console easily, so
+#   the rule names the account by email instead. A uid baked into the rules
+#   would silently lock him out the day he signs in with the new account.
+#
+# WHAT IT ALLOWS
+#   Anyone reads the catalogue. Only that one signed-in email writes a title or
+#   a chapter. Everything else in the database keeps the rules it has today.
+#
+# HOW TO PUBLISH
+#   Press "Publish" in the console. The client sends the id token with every
+#   write, so the email claim is present.
+
+    match /titles/{titleId} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == 'remysan102030@gmail.com';
+
+      match /chapters/{chapterId} {
+        allow read: if true;
+        allow write: if request.auth != null
+                     && request.auth.token.email == 'remysan102030@gmail.com';
+      }
+    }
