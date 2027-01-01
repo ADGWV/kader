@@ -1117,3 +1117,19 @@ html[dir="ltr"] .au-tx small[dir="ltr"]{text-align:left}
 .cmt-x{border:0;background:none;color:var(--dim);cursor:pointer;padding:2px;flex:0 0 auto}
 .cmt-x:hover{color:var(--ink)}
 .cmt-x .ico{width:11px;height:11px}
+/* ---------- stage 22: threaded replies, the way a comment thread reads ---------- */
+.cmt-thread{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.cmt-thread:last-child{border-bottom:0;margin-bottom:0}
+.cmt-more{display:inline-block;margin:2px 0 0 44px;margin-inline-start:44px;background:none;border:0;padding:4px 0;
+  color:var(--ink);font-family:var(--sans);font-weight:800;font-size:11.5px;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px}
+.cmt-reps{margin:8px 0 0 0;margin-inline-start:40px;padding-inline-start:10px;border-inline-start:2px solid var(--line)}
+.cmt.rep{padding:6px 0 2px}
+.cmt.rep .av{width:26px;height:26px;flex:0 0 26px;font-size:10.5px}
+.cmt.rep .cmt-h b,.cmt.rep .cmt-h .cmt-u{font-size:12.5px}
+.cmt.rep .cmt-b p{font-size:13px;line-height:1.65}
+.cmt-inline{margin:8px 0 2px 0;margin-inline-start:40px;border:2px solid var(--ink);background:var(--panel);padding:8px}
+.cmt-inline textarea{width:100%;border:0;background:transparent;color:var(--ink);
+  font-family:var(--sans);font-size:13.5px;line-height:1.6;resize:vertical;padding:2px 0}
+.cmt-inline textarea:focus{outline:none}
+.cmt-inline .cmt-row{margin-top:6px}
