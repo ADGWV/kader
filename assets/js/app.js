@@ -265,6 +265,13 @@ var I18N = {
     auSortName: 'الاسم',
     auSortFollowers: 'المتابعون',
     auMembers: 'عضو',
+    usPhotoFail: 'الصورة ما اتحفظتش في حسابك.',
+    roleAdmin: 'مشرف',
+    roleMod: 'مسئول',
+    roleMember: 'عضو',
+    roleLabel: 'الدور',
+    roleFail: 'الدور ما اتغيرش.',
+    roleSaved: 'الدور اتغير.',
     fAuthorUid: 'معرّف المؤلف (اختياري)',
     fAuthorUidHint: 'uid العضو اللي يفتح ملفه من صفحة العنوان.',
     cmtFail: 'التعليق ما اتنشرش. جرّب تاني.',
@@ -594,6 +601,13 @@ var I18N = {
     auSortName: 'Name',
     auSortFollowers: 'Followers',
     auMembers: 'members',
+    usPhotoFail: 'The photo was not saved to your account.',
+    roleAdmin: 'Admin',
+    roleMod: 'Mod',
+    roleMember: 'Member',
+    roleLabel: 'Role',
+    roleFail: 'That role did not save.',
+    roleSaved: 'Role updated.',
     fAuthorUid: 'Author uid (optional)',
     fAuthorUidHint: "The member's uid, so the title page links to their profile.",
     cmtFail: 'Your comment was not posted. Try again.',
@@ -1460,6 +1474,21 @@ function bind() {
     if (id === 'f-email' || id === 'f-pass' || id === 'f-name') { e.preventDefault(); submitAuth(); }
   });
   document.addEventListener('click', function (e) {
+    var ro = e.target && e.target.closest ? e.target.closest('[data-urole]') : null;
+    if (ro) {
+      e.preventDefault();
+      var pair = String(ro.getAttribute('data-urole') || '').split(':');
+      setRole(pair[0], pair[1]);
+      return;
+    }
+    var open = e.target && e.target.closest ? e.target.closest('[data-urole-open]') : null;
+    if (open) {
+      e.preventDefault();
+      var id = open.getAttribute('data-urole-open');
+      ADU.open = ADU.open === id ? '' : id;
+      renderAdminUsers();
+      return;
+    }
     var au = e.target && e.target.closest ? e.target.closest('[data-aus]') : null;
     if (au) {
       e.preventDefault();
@@ -2004,7 +2033,7 @@ function mapUser(j) {
   var f = j.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
   return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '',
-    photoUrl: o.photoUrl || '', followersCount: Number(o.followersCount || 0) || 0,
+    photoUrl: o.photoUrl || '', role: o.role || '', followersCount: Number(o.followersCount || 0) || 0,
     followingCount: Number(o.followingCount || 0) || 0,
     lists: (o.lists || []).slice(), progress: o.progress || {} };
 }
@@ -2042,12 +2071,13 @@ function putDoc() {
     name: { stringValue: d.name || '' },
     email: { stringValue: d.email || ME.email || '' },
     createdAt: { stringValue: d.createdAt || new Date().toISOString() },
+    photoUrl: { stringValue: d.photoUrl || '' },
     lists: { arrayValue: { values: (d.lists || []).map(function (x) { return { stringValue: x }; }) } },
     progress: { mapValue: { fields: progFields(d.progress || {}) } }
   };
   /* the live rule asks for uid and role on create, and forbids them in an
      update's affected keys, so they go in the mask only when the document is new */
-  var mask = ['name', 'email', 'createdAt', 'lists', 'progress'];
+  var mask = ['name', 'email', 'createdAt', 'lists', 'progress', 'photoUrl'];
   if (create) {
     f.uid = { stringValue: ME.uid };
     f.role = { stringValue: 'user' };
@@ -2105,7 +2135,7 @@ function onAuth(j) {
     DOC = d || { name: ME.name, email: ME.email, createdAt: new Date().toISOString(), lists: [], progress: {} };
     if (!DOC.name) DOC.name = ME.name || (ME.email ? ME.email.split('@')[0] : '');
     mergeLocal();
-    return syncDoc();
+    return syncDoc().then(function () { migratePhoto(); });
   }).then(function () { saveSession(); });
 }
 function doSignIn(email, pass) { return idp('signInWithPassword', { email: email, password: pass, returnSecureToken: true }).then(onAuth); }
@@ -2160,13 +2190,13 @@ function accountHtml() {
   if (!ME.uid) return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' + authFormHtml() +
     '<a class="btn ghost" href="' + L('/settings') + '" style="margin-top:12px">' + esc(t.usOpen) + '</a>';
   var ini = displayName().trim().charAt(0).toUpperCase();
-  var ph = photoUrl();
+  var ph = photoShown();
   var since = DOC && DOC.createdAt ? String(DOC.createdAt).slice(0, 10) : '';
   var n = ((DOC && DOC.lists) ? DOC.lists : (state.list || [])).length;
   return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' +
     '<div class="frame" style="margin-top:12px"><div class="who">' +
       '<span class="av' + (ph ? ' has' : '') + '">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(ini)) + '</span>' +
-      '<span><b>' + esc(displayName()) + '</b><small>' + esc(ME.email) + '</small>' +
+      '<span><b>' + esc(displayName()) + roleChip(selfUser()) + '</b><small>' + esc(ME.email) + '</small>' +
         (since ? '<small>' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') + '</span>' +
       '<span class="acts"><button class="btn ghost" type="button" id="auth-out">' + esc(t.signOut) + '</button></span>' +
     '</div></div>' +
@@ -2198,6 +2228,62 @@ var FLW = { busy: true };
 var FOLLOWING = {};
 var FOLB = {};
 function U(uid) { return L('/u/' + encodeURIComponent(uid)); }
+/* The role is a mark, not a permission. The panel gate is still the admin
+   identity (ADMIN_EMAIL), never this field, and a «مشرف» gets nothing beyond
+   what an ordinary member can do.
+   Adding a role is one line here: an id, its two labels, and where it sits. */
+var ROLE_DEFS = [
+  { id: 'admin', ar: 'مسئول', en: 'Admin', rank: 3 },
+  { id: 'mod', ar: 'مشرف', en: 'Mod', rank: 2 },
+  { id: 'member', ar: 'عضو', en: 'Member', rank: 1 }
+];
+var ROLES = ROLE_DEFS.map(function (r) { return r.id; });
+function roleDef(id) {
+  for (var i = 0; i < ROLE_DEFS.length; i++) if (ROLE_DEFS[i].id === id) return ROLE_DEFS[i];
+  return ROLE_DEFS[ROLE_DEFS.length - 1];
+}
+function effRole(u) {
+  if (!u) return 'member';
+  var r = String(u.role || '');
+  if (ROLES.indexOf(r) > -1) return r;
+  /* the account the panel already trusts is the owner, with nothing to set */
+  if (String(u.email || '').toLowerCase() === ADMIN_EMAIL) return 'admin';
+  return 'member';
+}
+function roleName(r) {
+  var d = roleDef(r);
+  return state.lang === 'en' ? d.en : d.ar;
+}
+function roleChip(u) {
+  var r = effRole(u);
+  if (r === 'member') return '';
+  return '<span class="rl rl-' + r + '">' + esc(roleName(r)) + '</span>';
+}
+function selfUser() {
+  return {
+    id: ME.uid, name: displayName(), email: ME.email || '',
+    role: (DOC && DOC.role) || '', photoUrl: photoShown(),
+    followersCount: (DOC && DOC.followersCount) || 0,
+    followingCount: (DOC && DOC.followingCount) || 0
+  };
+}
+function setRole(uid, role) {
+  var t = T();
+  if (!isAdmin() || !uid || uid === ME.uid || ROLES.indexOf(role) === -1) return;
+  var before = null;
+  for (var i = 0; i < ADU.list.length; i++) if (ADU.list[i].id === uid) before = ADU.list[i].role || '';
+  ADU.open = '';
+  renderAdminUsers();
+  fsWrite('users/' + encodeURIComponent(uid), { role: fstr(role) }, ['role']).then(function () {
+    for (var j = 0; j < ADU.list.length; j++) if (ADU.list[j].id === uid) ADU.list[j].role = role;
+    toast(t.roleSaved);
+    renderAdminUsers();
+  }).catch(function (e) {
+    for (var k = 0; k < ADU.list.length; k++) if (ADU.list[k].id === uid) ADU.list[k].role = before;
+    toast(t.roleFail + ' ' + String((e && e.message) || e));
+    renderAdminUsers();
+  });
+}
 function getUser(uid) {
   return token().then(function (tk) {
     if (!tk) throw new Error('NO_AUTH');
@@ -2316,7 +2402,7 @@ function userHtml(u, uid) {
     '<div class="prof">' +
       '<span class="av big' + (u.photoUrl ? ' has' : '') + '">' +
         (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
-      '<b class="prof-n">' + esc(nm) + '</b>' +
+      '<b class="prof-n">' + esc(nm) + roleChip(u) + '</b>' +
       (since ? '<small class="prof-s">' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') +
       '<div class="prof-c">' +
         '<span><b class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</b>' + esc(t.followers) + '</span>' +
@@ -2382,7 +2468,7 @@ function viewFollowing() {
             '<a class="ur-l" href="' + U(id) + '">' +
               '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
                 (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
-              '<span><b>' + esc(u.name || t.member) + '</b><small>' +
+              '<span><b>' + esc(u.name || t.member) + roleChip(u) + '</b><small>' +
                 '<span dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) + '</small></span>' +
             '</a>' +
             '<button class="btn ghost sm" type="button" data-follow="' + esc(id) + '" aria-pressed="true">' +
@@ -2401,9 +2487,46 @@ var SETX = { msg: '', bad: false };
 function setProvider(p) { try { localStorage.setItem('kader.provider', p); } catch (e) {} }
 function provider() { return lsGet('kader.provider', ''); }
 function photoUrl() { return lsGet('kader.photo', ''); }
+/* the account document owns the avatar; localStorage is only a fast first paint,
+   so the same photo follows the member to every device and shows on the profile,
+   the members screen and the comments they write */
+function photoDoc() { return (DOC && DOC.photoUrl) || ''; }
+function photoShown() { return photoDoc() || photoUrl(); }
 function setPhoto(v) {
   try { if (v) localStorage.setItem('kader.photo', v); else localStorage.removeItem('kader.photo'); } catch (e) {}
   updateAuthUI();
+}
+function savePhoto(url) {
+  var v = url || '';
+  DOC = DOC || {};
+  var prev = DOC.photoUrl || '';
+  DOC.photoUrl = v;
+  if (!ME.uid) return Promise.resolve(true);
+  var p = DOC_EXISTS
+    ? fsWrite('users/' + encodeURIComponent(ME.uid), { photoUrl: fstr(v) }, ['photoUrl'])
+    : putDoc();
+  return p.then(function () {
+    setPhoto(v);
+    return true;
+  }, function (e) {
+    DOC.photoUrl = prev;
+    throw e;
+  });
+}
+/* an avatar that only ever lived on this device gets pushed up once, so a member
+   who picked a photo before this build sees it on their profile */
+var PHOTO_MIGRATED = false;
+function migratePhoto() {
+  if (PHOTO_MIGRATED || !ME.uid) return;
+  var local = photoUrl();
+  if (!local || (DOC && DOC.photoUrl)) return;
+  PHOTO_MIGRATED = true;
+  savePhoto(local).then(function () {
+    var v = document.body.getAttribute('data-view');
+    if (v === 'settings') viewSettings();
+    else if (v === 'account') viewAccount();
+    else if (v === 'user' && SOC.uid === ME.uid) viewUser(ME.uid);
+  }, function () { PHOTO_MIGRATED = false; });
 }
 function switchLang(v) {
   if (v === state.lang) return;
@@ -2478,11 +2601,11 @@ function settingsHtml() {
     out += '<div class="frame state" style="margin-top:12px"><span class="kick">AUTH</span><b>' + esc(t.usNeedSignIn) +
       '</b><a class="btn solid" href="' + L('/account') + '">' + esc(t.accountLabel) + '</a></div>';
   } else {
-    var ph = photoUrl(), ini = displayName().trim().charAt(0).toUpperCase(), google = provider() === 'google';
+    var ph = photoShown(), ini = displayName().trim().charAt(0).toUpperCase(), google = provider() === 'google';
     out += '<div class="frame setpane">' +
       '<div class="who">' +
         '<span class="av' + (ph ? ' has' : '') + '">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(ini)) + '</span>' +
-        '<span><b>' + esc(displayName()) + '</b><small>' + esc(ME.email) + '</small></span>' +
+        '<span><b>' + esc(displayName()) + roleChip(selfUser()) + '</b><small>' + esc(ME.email) + '</small></span>' +
       '</div>' +
       (ghHas()
         ? '<div class="setfield"><span class="setlbl">' + esc(t.usPhoto) + '</span>' +
@@ -2550,9 +2673,14 @@ function bindPhoto() {
     if (msg) { msg.textContent = T().working; msg.classList.remove('bad'); }
     uploadFile(file, 'avatars', function (pct) { if (fill) fill.style.width = pct + '%'; })
       .then(function (url) {
-        setPhoto(url);
-        SETX.msg = T().usSaved; SETX.bad = false;
-        viewSettings();
+        return savePhoto(url).then(function () {
+          SETX.msg = T().usSaved; SETX.bad = false;
+          viewSettings();
+        }, function (e) {
+          SETX.msg = T().usPhotoFail + ' ' + String((e && e.message) || e);
+          SETX.bad = true;
+          viewSettings();
+        });
       })
       .catch(function (e) {
         if (bar) bar.hidden = true;
@@ -2569,7 +2697,15 @@ function bindSettings() {
     if (el.id === 'set-name') { saveName(); return; }
     if (el.id === 'set-pass') { savePass(); return; }
     if (el.id === 'set-out') { signOutHere(); return; }
-    if (el.hasAttribute('data-photo-clear')) { setPhoto(''); SETX.msg = T().usSaved; SETX.bad = false; viewSettings(); return; }
+    if (el.hasAttribute('data-photo-clear')) {
+      savePhoto('').then(function () {
+        SETX.msg = T().usSaved; SETX.bad = false; viewSettings();
+      }, function (e) {
+        SETX.msg = T().usPhotoFail + ' ' + String((e && e.message) || e);
+        SETX.bad = true; viewSettings();
+      });
+      return;
+    }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
@@ -2958,7 +3094,7 @@ function postComment() {
   fsCreate('titles/' + encodeURIComponent(CMT.id) + '/comments', {
     uid: fstr(ME.uid),
     name: fstr(displayName()),
-    photoUrl: fstr(photoUrl()),
+    photoUrl: fstr(photoShown()),
     text: fstr(text),
     at: fstr(new Date().toISOString()),
     likes: farr([])
@@ -4339,7 +4475,7 @@ function adminSettingsHtml() {
    users collection only needs a signed-in member, which the admin
    already is, so this needs no rules change.
    ============================================================ */
-var ADU = { list: [], busy: true, loading: false, fail: false, err: '', q: '', sort: 'joined' };
+var ADU = { list: [], busy: true, loading: false, fail: false, err: '', q: '', sort: 'joined', open: '' };
 function loadUsers() {
   if (ADU.loading) return Promise.resolve(ADU.list);
   ADU.busy = true; ADU.loading = true; ADU.fail = false; ADU.err = '';
@@ -4399,14 +4535,26 @@ function auRowsHtml() {
       '<a class="ur-l" href="' + U(u.id) + '">' +
         '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
           (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
-        '<span class="au-tx"><b>' + esc(nm) + '</b>' +
+        '<span class="au-tx"><b>' + esc(nm) + roleChip(u) + '</b>' +
           '<small dir="ltr">' + esc(u.email || '—') + '</small>' +
           '<small class="au-m">' +
             '<span class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) +
             ' · <span class="n" dir="ltr">' + esc(num(u.followingCount || 0)) + '</span> ' + esc(t.followingCount) +
             (since ? ' · ' + esc(t.memberSince) + ' <span class="n" dir="ltr">' + esc(since) + '</span>' : '') +
           '</small></span>' +
-      '</a></div>';
+      '</a>' +
+      (isAdmin() && u.id !== ME.uid
+        ? '<button class="btn ghost sm rl-btn" type="button" data-urole-open="' + esc(u.id) + '" aria-expanded="' +
+          (ADU.open === u.id ? 'true' : 'false') + '">' + esc(t.roleLabel) + '</button>'
+        : '') +
+      '</div>' +
+      (ADU.open === u.id && isAdmin()
+        ? '<div class="rl-pick">' + ROLES.map(function (r) {
+            var on = effRole(u) === r;
+            return '<button class="rl-b' + (on ? ' on' : '') + '" type="button" data-urole="' + esc(u.id) + ':' + r +
+              '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(roleName(r)) + '</button>';
+          }).join('') + '</div>'
+        : '');
   }).join('') + '</div>';
 }
 function renderAdminUsers() {
@@ -4725,7 +4873,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '14';
+var BUILD = '15';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
@@ -4796,7 +4944,7 @@ function boot() {
         ME.name = DOC.name || ME.name;
         state.list = isArr(DOC.lists) ? DOC.lists.slice() : [];
         lsSet('kader.list', JSON.stringify(state.list));
-        updateAuthUI(); render(); route();
+        updateAuthUI(); render(); route(); migratePhoto();
       }).catch(function () { clearSession(); updateAuthUI(); });
     });
   }
