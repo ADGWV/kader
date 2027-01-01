@@ -1,0 +1,76 @@
+name: firestore backup
+
+# A dated snapshot of the public catalogue, committed to the `backup` branch.
+# main is never touched, and the job needs no secret: it reads the same public
+# REST endpoints the site reads. Collections that need a signed-in member are
+# listed in the snapshot's "skipped" field instead of being guessed at.
+#
+# Two checkouts on purpose: the script comes from main (src/), the snapshot is
+# written into the backup branch's own working tree (repo/) and committed there.
+# Nothing is ever deleted, so the script always exists when it runs — the first
+# version of this file ran the script from the backup checkout, where it is not.
+
+on:
+  schedule:
+    - cron: '15 3 * * *'   # daily, 03:15 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firestore-backup
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out main (the code that takes the snapshot)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: src
+          fetch-depth: 1
+
+      - name: check out the backup branch if it exists
+        uses: actions/checkout@v4
+        with:
+          ref: backup
+          path: repo
+          fetch-depth: 1
+        continue-on-error: true
+
+      - name: start the backup branch on a first run
+        run: |
+          if [ ! -d repo/.git ]; then
+            mkdir -p repo
+            cd repo
+            git init -q
+            git checkout -q --orphan backup
+            git remote add origin "https://github.com/${{ github.repository }}.git"
+            echo 'created an empty backup branch'
+          else
+            echo 'backup branch already exists'
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: take the snapshot
+        working-directory: src
+        run: node tools/firestore-backup.mjs --out "$GITHUB_WORKSPACE/repo/backups"
+
+      - name: commit it on the backup branch only
+        working-directory: repo
+        run: |
+          git config user.name 'kader backup'
+          git config user.email 'backup@users.noreply.github.com'
+          git add backups
+          if git diff --cached --quiet; then
+            echo 'nothing changed today'
+          else
+            git commit -m "backup: $(date -u +%Y-%m-%d)"
+            git push origin backup
+          fi
