@@ -21,7 +21,9 @@
 - `assets/css/main.css` — ستايل واحد، فيه كل التوكنز للثيمين (فاتح وغامق).
 - `assets/js/app.js` — سكربت واحد: قاموس الترجمة، قراءة Firestore، وكل الرسم.
 - `assets/fonts/` — Cairo 900 للعناوين، Almarai 400/800 للنصوص، IBM Plex Mono 400/600 للأرقام واللاتيني.
-- `build.js` — يبني نسخة ملف واحد `dist/kader-preview.html` للفتح أوفلاين.
+- `build.json` — رقم البناء الوحيد في المشروع.
+- `tools/build-stamp.mjs` — يكتب رقم `build.json` في ميتا `kader-build` وفي `?v=` على ملف الستايل والسكربت وفي `BUILD` جوه app.js، و`--check` بيفشل لو أي واحد منهم اختلف.
+- `build.js` — يبني نسخة ملف واحد `dist/kader-preview.html` للفتح أوفلاين، وبيقف بالغلط لو ختم البناء مش متطابق.
 
 ## التشغيل محليًا
 
@@ -32,6 +34,8 @@ python3 -m http.server 8080
 ```
 
 مفيش خطوة build مطلوبة للتشغيل.
+
+لما ترفع رقم البناء: عدّل `build.json` وبعدها `node tools/build-stamp.mjs`، واتأكد بـ `node tools/build-stamp.mjs --check`.
 
 ## Firebase
 
