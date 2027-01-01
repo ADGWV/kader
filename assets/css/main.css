@@ -448,8 +448,10 @@ html[lang="en"] .field input{font-family:var(--mono);font-size:13px}
 
 /* ---------- explore + search ---------- */
 .fbar{margin-top:2px}
-.fchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
-.fchips::-webkit-scrollbar{display:none}
+/* the strip wraps instead of scrolling: with the list capped at eight used
+   genres plus the expander, every chip stays on screen and nothing is cut off
+   at the edge of a sideways strip */
+.fchips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}
 .fchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);
   color:var(--body);font-family:var(--sans);font-weight:800;font-size:11.5px;padding:6px 10px;white-space:nowrap}
 .fchip em{font-style:normal;font-family:var(--mono);font-weight:600;font-size:10.5px;color:var(--dim)}
@@ -596,20 +598,31 @@ html[lang="en"] .dd-opt{font-family:var(--mono);font-weight:600;font-size:11.5px
    flash; it answers a press with a short tighten instead.
    Reading content stays selectable.
    ============================================================ */
-/* the whole document is unselectable by default; only reading prose opts back in */
-html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* text is selectable across the site: titles, descriptions, chapter names and
+   genre labels. Only what is genuinely pressable opts out below, so a press on a
+   card, a row, a tab or a button still reads as a press and never starts a
+   selection. */
+html,body{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html{-webkit-tap-highlight-color:transparent}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* the site's own selection colour, readable on the light and the dark surface */
+::selection{background:var(--acc);color:var(--acc-ink)}
+::-moz-selection{background:var(--acc);color:var(--acc-ink)}
 
-a,button,.tab,.fchip,.dd,.dd-btn,.dd-opt,.dd-lab,.sel,.lbl,.lbl b,.chips>span,.chips>a,.gen a,
+a,button,.tab,.fchip,.dd,.dd-btn,.dd-opt,.dd-lab,.sel,.lbl,.lbl b,.gen a,
 .card3,.card3 .nm,.card3 .cmeta,.rows .r,.rows .r *,.adm-row,.adm-row *,.sq,.nav a,.tabbar,
 .sysbar,.upctl,.upctl *,.uplbl,.atx b,.atx small,.tctl,.tctl *,.strip,.fclear,.field>label,
 .logo,.brand,.who,.back,.state b,.state .kick,.rdtop,.rdcount,.rdnav,.hsearch,.srchbar,
 .authtabs button,.tag,.cont .in,.cont .in *,.ptile,.ptile *,.uplbl small{
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 }
-/* the words you actually read stay selectable: the description, and nothing else */
-.tdesc,.tdesc *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* the words you actually read stay selectable, even inside a page that also
+   holds controls: the title block, the description, the genre labels, and the
+   chapter name in the reader bar */
+.tdesc,.tdesc *,.tpage .thead,.tpage .thead *,.tpage .chips,.tpage .chips *,
+#rd-name,#rd-name *,.state b,.state p,.frame p{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+}
 
 .card3,.fchip,.btn,.tab,.dd-btn,.rows .r,.gen a,.sq,.nav a,.fclear,.tctl button,.cont .in,
 .lbl .chip,.authtabs button,.upctl label{
@@ -653,6 +666,10 @@ html,body{overscroll-behavior-y:none}
 ::-webkit-scrollbar-thumb:hover{background:var(--acc)}
 ::-webkit-scrollbar-corner{background:transparent}
 .dd-menu,.strip,.sheet .res{-webkit-overflow-scrolling:touch}
+
+/* the native clear button inside a search field is a browser control */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;display:none}
 
 :focus-visible{outline:2px solid var(--acc) !important;outline-offset:2px}
 input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:1px}
@@ -832,4 +849,54 @@ html[lang="en"] .ptr-t{font-family:var(--mono);font-weight:500;font-size:10px;le
 @media (prefers-reduced-motion:reduce){
   .ptr{transition:none}
   .ptr[data-busy="1"] .ptr-bar b{animation:none;width:100%}
+}
+
+/* ============================================================
+   fifty genres, three pickers
+   The strip stays short, the panel groups everything, and the
+   admin grid is searchable. All three read the same list.
+   ============================================================ */
+.gpanel{margin-top:10px;border:2px solid var(--line);background:var(--panel);padding:11px 12px 13px;
+  max-height:min(58vh,430px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.gsec + .gsec{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.gsec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.gsec-h b{font-family:var(--sans);font-weight:800;font-size:11px;color:var(--dim)}
+.gsec-h .n{font-family:var(--mono);font-size:10px;color:var(--acc)}
+.gsec-b{display:flex;flex-wrap:wrap;gap:6px}
+.gsec-b .fchip{white-space:nowrap}
+.fchip.zero{color:var(--dim);border-style:dashed;background:none}
+.fchip.zero em{opacity:.65}
+/* a genre with nothing in it still reads as the active filter when picked */
+.fchip.zero.on{background:var(--ink);color:var(--bg);border-style:solid;border-color:var(--ink)}
+.fchip.zero.on em{color:var(--bg);opacity:.72}
+.fchip.more{border-style:dashed;color:var(--ink)}
+.fchip.more .ico{width:10px;height:10px;transition:transform 160ms cubic-bezier(.2,.7,.3,1)}
+.fchip.more[aria-expanded="true"] .ico{transform:rotate(45deg)}
+.g.more{border-style:dashed;color:var(--dim);text-decoration:none}
+.g.more:hover{color:var(--ink)}
+html[lang="en"] .gsec-h b,html[lang="en"] .cksec-h b{
+  font-family:var(--mono);font-weight:600;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
+
+/* admin: the searchable genre grid */
+.adgbar{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--panel2);
+  padding:0 9px;height:38px;margin-bottom:10px}
+.adgbar:focus-within{border-color:var(--ink)}
+.adgbar .ico{width:14px;height:14px;color:var(--dim);flex:0 0 auto}
+.field .adgbar input{flex:1 1 auto;width:auto;min-width:0;height:100%;border:0;background:none;padding:0;
+  color:var(--ink);font-family:var(--sans);font-weight:800;font-size:12px}
+.field .adgbar input:focus{outline:none;border-color:transparent}
+/* the bar itself shows focus; a second ring inside it is noise */
+.field .adgbar input:focus-visible{outline:none !important}
+.adgn{flex:0 0 auto;display:grid;place-items:center;min-width:24px;height:20px;padding:0 5px;
+  border:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--acc)}
+.adgn em{font-style:normal}
+.adg{max-height:min(58vh,440px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.cksec + .cksec{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.cksec-h b{display:block;font-family:var(--sans);font-weight:800;font-size:10.5px;color:var(--dim);
+  margin-bottom:2px}
+.adgempty{margin:9px 0 0;font-size:11.5px;line-height:1.7;color:var(--dim)}
+/* an author-level display:flex beats the browser's [hidden] rule, so say it here */
+.ck[hidden],.cksec[hidden],.fchip[hidden],.gpanel[hidden],.adgempty[hidden],.g[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){
+  .fchip.more .ico{transition:none}
 }
