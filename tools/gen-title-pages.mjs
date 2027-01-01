@@ -8,7 +8,7 @@
      node tools/gen-title-pages.mjs
    Writes  ar/title/<id>/index.html and en/title/<id>/index.html next to index.html. */
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -128,4 +128,20 @@ for (const t of titles) {
     written++;
   }
 }
-console.log(`wrote ${written} page(s) for ${titles.length} title(s) into ${ROOT}/{ar,en}/title/<id>/index.html`);
+/* a deleted title must not keep a page: prune every <lang>/title/<id>/ whose id
+   is no longer in the collection, or a shared link keeps previewing a manga that
+   is gone. */
+const live = new Set(titles.map((t) => String(t.id)));
+let pruned = 0;
+for (const lang of LANGS) {
+  const dir = join(ROOT, lang, 'title');
+  let names = [];
+  try { names = await readdir(dir); } catch (e) { continue; }
+  for (const name of names) {
+    if (live.has(name)) continue;
+    await rm(join(dir, name), { recursive: true, force: true });
+    pruned++;
+  }
+}
+console.log(`wrote ${written} page(s) for ${titles.length} title(s) into ${ROOT}/{ar,en}/title/<id>/index.html` +
+  (pruned ? `, pruned ${pruned} stale page(s)` : ''));
