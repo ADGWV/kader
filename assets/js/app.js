@@ -272,6 +272,7 @@ var I18N = {
     roleLabel: 'الدور',
     roleFail: 'الدور ما اتغيرش.',
     roleSaved: 'الدور اتغير.',
+    rolePanelOnly: 'الصفحة دي للمسئول بس.',
     fAuthorUid: 'معرّف المؤلف (اختياري)',
     fAuthorUidHint: 'uid العضو اللي يفتح ملفه من صفحة العنوان.',
     cmtFail: 'التعليق ما اتنشرش. جرّب تاني.',
@@ -608,6 +609,7 @@ var I18N = {
     roleLabel: 'Role',
     roleFail: 'That role did not save.',
     roleSaved: 'Role updated.',
+    rolePanelOnly: 'This page is for the owner only.',
     fAuthorUid: 'Author uid (optional)',
     fAuthorUidHint: "The member's uid, so the title page links to their profile.",
     cmtFail: 'Your comment was not posted. Try again.',
@@ -2233,9 +2235,18 @@ function U(uid) { return L('/u/' + encodeURIComponent(uid)); }
    what an ordinary member can do.
    Adding a role is one line here: an id, its two labels, and where it sits. */
 var ROLE_DEFS = [
-  { id: 'admin', ar: 'مسئول', en: 'Admin', rank: 3 },
-  { id: 'mod', ar: 'مشرف', en: 'Mod', rank: 2 },
-  { id: 'member', ar: 'عضو', en: 'Member', rank: 1 }
+  { id: 'admin', ar: 'مسئول', en: 'Admin', rank: 4,
+    arWhat: 'كل حاجة: لوحة الإدارة، العناوين والشباتر، الرفع، الأدوار، وحذف أي تعليق.',
+    enWhat: 'Everything: the panel, titles and chapters, uploads, roles, and deleting any comment.' },
+  { id: 'mod', ar: 'مشرف', en: 'Mod', rank: 3,
+    arWhat: 'حذف أي تعليق. مفيش لوحة إدارة.',
+    enWhat: 'Deleting any comment. No panel.' },
+  { id: 'publisher', ar: 'ناشر', en: 'Publisher', rank: 2,
+    arWhat: 'إضافة وتعديل العناوين والشباتر. مفيش حذف تعليقات ولا أدوار.',
+    enWhat: 'Adding and editing titles and chapters. No comment deletion, no roles.' },
+  { id: 'member', ar: 'عضو', en: 'Member', rank: 1,
+    arWhat: 'إعجاب وتعليق ومتابعة.',
+    enWhat: 'Like, comment and follow.' }
 ];
 var ROLES = ROLE_DEFS.map(function (r) { return r.id; });
 function roleDef(id) {
@@ -2254,6 +2265,16 @@ function roleName(r) {
   var d = roleDef(r);
   return state.lang === 'en' ? d.en : d.ar;
 }
+function roleWhat(r) {
+  var d = roleDef(r);
+  return state.lang === 'en' ? d.enWhat : d.arWhat;
+}
+/* every permission decision reads the role from the account document, never
+   from anything the browser could set on its own */
+function myRole() { return effRole(selfUser()); }
+function canModerate() { var r = myRole(); return r === 'admin' || r === 'mod'; }
+function canPublish() { var r = myRole(); return r === 'admin' || r === 'publisher'; }
+function canPanel() { return isAdmin() || myRole() === 'publisher'; }
 function roleChip(u) {
   var r = effRole(u);
   if (r === 'member') return '';
@@ -3016,7 +3037,7 @@ function commentHtml(c) {
             ' aria-pressed="' + (liked ? 'true' : 'false') + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>' +
             esc(String(c.likes.length)) + '</button>' +
-          (mine ? '<button class="cmt-d" type="button" data-cdel="' + esc(c.id) + '">' + esc(t.cmtDelete) + '</button>'
+          ((mine || canModerate()) ? '<button class="cmt-d" type="button" data-cdel="' + esc(c.id) + '">' + esc(t.cmtDelete) + '</button>'
                 : (ME.uid && c.uid && !FOLLOWING[c.uid]
                     ? '<button class="cmt-f" type="button" data-follow="' + esc(c.uid) + '" aria-pressed="false">' + esc(t.follow) + '</button>'
                     : (ME.uid && c.uid ? '<button class="cmt-f on" type="button" data-follow="' + esc(c.uid) + '" aria-pressed="true">' + esc(t.following) + '</button>' : ''))) +
@@ -3879,15 +3900,15 @@ function adminDash() {
         '<small class="n"><span class="mn">' + esc(num(x.ch)) + '</span> ' + esc(t.chapters) + '</small></span>' +
       '<span class="aact">' +
         '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(x.id)) + '">' + esc(t.adminEdit) + '</a>' +
-        '<button class="btn ghost sm del" type="button" data-admdel="' + esc(x.id) + '">' + esc(t.adminDelete) + '</button>' +
+        (isAdmin() ? '<button class="btn ghost sm del" type="button" data-admdel="' + esc(x.id) + '">' + esc(t.adminDelete) + '</button>' : '') +
       '</span></div>';
   }).join('');
   return '<div class="adm">' + head +
     '<a class="btn solid" style="margin-top:12px" href="' + L('/admin/title/new') + '">' +
       '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' + esc(t.adminNew) + '</a>' +
     '<div class="admbar">' +
-      '<a class="btn ghost sm" href="' + L('/admin/users') + '">' + esc(t.adminUsers) + '</a>' +
-      '<a class="btn ghost sm" href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a>' +
+      (isAdmin() ? '<a class="btn ghost sm" href="' + L('/admin/users') + '">' + esc(t.adminUsers) + '</a>' : '') +
+      (isAdmin() ? '<a class="btn ghost sm" href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a>' : '') +
       '<span class="ghstat' + (ghHas() ? ' ok' : '') + '">' + esc(t.upStatusLbl) + ' · ' +
         esc(ghHas() ? t.upStatusOk : t.upStatusNo) + '</span>' +
     '</div>' +
@@ -4176,8 +4197,16 @@ function viewAdminChapter(id, cid) {
 function viewAdmin() {
   var box = $('view-admin');
   if (!box) return;
-  if (!isAdmin()) { box.innerHTML = adminGateHtml(); return; }
+  if (!canPanel()) { box.innerHTML = adminGateHtml(); return; }
   var r = parseRoute();
+  if (!isAdmin() && (r.aview === 'users' || r.aview === 'settings')) {
+    /* a publisher edits titles and chapters; roles and the upload token stay with مسئول */
+    box.innerHTML = '<a class="back" href="' + L('/admin') + '">' +
+      '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(T().adminTitle) + '</a>' +
+      '<div class="frame state" style="margin-top:12px"><span class="kick">ROLE</span><b>' +
+      esc(T().rolePanelOnly) + '</b></div>';
+    return;
+  }
   if (r.aview === 'users') return viewAdminUsers();
   if (r.aview === 'settings') return viewAdminSettings();
   if (r.aview === 'title') return viewAdminTitle(r.id);
@@ -4549,10 +4578,11 @@ function auRowsHtml() {
         : '') +
       '</div>' +
       (ADU.open === u.id && isAdmin()
-        ? '<div class="rl-pick">' + ROLES.map(function (r) {
+        ? '<div class="rl-pick">' + ROLES.filter(function (r) { return r !== 'admin'; }).map(function (r) {
             var on = effRole(u) === r;
             return '<button class="rl-b' + (on ? ' on' : '') + '" type="button" data-urole="' + esc(u.id) + ':' + r +
-              '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(roleName(r)) + '</button>';
+              '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(roleName(r)) + '</b>' +
+              '<small>' + esc(roleWhat(r)) + '</small></button>';
           }).join('') + '</div>'
         : '');
   }).join('') + '</div>';
@@ -4873,7 +4903,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '15';
+var BUILD = '16';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
