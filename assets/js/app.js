@@ -122,10 +122,52 @@ var I18N = {
     upNone: 'لا صورة بعد',
     upWorking: 'جارٍ الرفع',
     upDone: 'تم الرفع',
-    upOff: 'التخزين غير مفعّل: فعّل Firebase Storage من الكونسول أولاً.',
-    upDeny: 'لا صلاحية للرفع: راجع قواعد التخزين.',
-    upNet: 'تعذّر الرفع: تأكد أن التخزين مفعّل وأن الاتصال يعمل.',
+    upNoToken: 'محتاج توكن جيتهاب الأول: افتح «إعدادات الرفع» والصقه هناك مرة واحدة.',
+    upNeedToken: 'الرفع محتاج توكن جيتهاب محفوظ على الجهاز.',
+    upTooBig: 'الصورة أكبر من ٣ ميجا. صغّرها أو استخدم «لينك صورة».',
+    upRead: 'مقدرتش أقرأ الملف من المتصفح. جرّب تاني.',
+    upDeny: 'لا صلاحية للرفع: راجع صلاحية Contents في التوكن.',
+    upNet: 'تعذّر الرفع: اتأكد من الاتصال بالإنترنت.',
     upFail: 'فشل الرفع.',
+    upLinkLbl: 'لينك صورة',
+    upLinkUse: 'استخدم اللينك',
+    upLinkPh: 'https://…',
+    upLinkBad: 'اللينك لازم يبدأ بـ https:// ومن غير مسافات.',
+    upLinkOk: 'اللينك اتسجل',
+    upDelay: 'الصورة بتظهر بعد ما GitHub Pages يعيد البناء، خلال دقيقة تقريبًا.',
+    upStatusLbl: 'الرفع',
+    upStatusOk: 'جيتهاب · متظبط',
+    upStatusNo: 'جيتهاب · محتاج توكن',
+    setTitle: 'إعدادات الرفع',
+    setLead: 'الأغلفة وصفحات الشابترات بتترفع في مستودع الموقع نفسه على GitHub وتتقرأ من نفس الدومين. محتاج توكن جيتهاب مرة واحدة على الجهاز ده.',
+    setRepo: 'المستودع',
+    setDir: 'مكان الصور',
+    setTokLbl: 'توكن جيتهاب',
+    setTokPh: 'الصق التوكن هنا',
+    setTokSaved: 'التوكن محفوظ على الجهاز ده',
+    setTokNone: 'مفيش توكن محفوظ',
+    setTokChange: 'محفوظ بالفعل — الصق واحد جديد لتغييره.',
+    setSave: 'حفظ',
+    setTest: 'اختبار',
+    setClear: 'مسح',
+    setSavedMsg: 'اتحفظ على الجهاز. مش بيتبعت لحد ومش بيتكتب في الموقع.',
+    setClearedMsg: 'اتمسح من الجهاز.',
+    setClearQ: 'تمسح التوكن من الجهاز؟ الرفع هيقف لحد ما تحط واحد جديد.',
+    setTesting: 'بختبر التوكن…',
+    setOk: 'التوكن شغال والكتابة على المستودع متاحة.',
+    setNoPush: 'التوكن شغال بس مش معاه صلاحية كتابة: راجع Contents ← Read and write.',
+    setBad: 'التوكن مرفوض. اتأكد إنه صح وإنه لسه مش منتهي.',
+    setNoRepo: 'التوكن مش شايف المستودع: راجع Repository access.',
+    setNet: 'مقدرتش أوصل لجيتهاب. اتأكد من الاتصال.',
+    setSteps: 'إزاي تعمل التوكن',
+    setStep1: 'من جيتهاب: صورتك، ثم Settings، ثم Developer settings، ثم Personal access tokens، ثم Fine-grained tokens، ثم Generate new token.',
+    setStep2: 'في Repository access اختار Only select repositories، وبعدين ADGWV/kader.',
+    setStep3: 'في Permissions، ثم Repository permissions، غيّر Contents لـ Read and write. سيب الباقي No access.',
+    setStep4: 'حدد Expiration (٩٠ يوم مثلًا)، اضغط Generate، وانقل التوكن هنا.',
+    setWarn: 'التوكن ده مفتاح كتابة على المستودع. متحطهوش في أي مكان تاني، ولو حسيت إنه اتكشف اعمله Revoke من جيتهاب واعمل واحد جديد.',
+    chLinkLbl: 'لينك صفحة',
+    chLinkAdd: 'أضف الصفحة',
+    chLinkOk: 'الصفحة اتضافت',
     chSec: 'الشابترات',
     chNew: 'شابتر جديد',
     chEdit: 'تعديل الشابتر',
@@ -319,10 +361,52 @@ var I18N = {
     upNone: 'No image yet',
     upWorking: 'Uploading',
     upDone: 'Uploaded',
-    upOff: 'Storage is not enabled: turn on Firebase Storage in the console first.',
-    upDeny: 'No permission to upload: check the Storage rules.',
-    upNet: 'Upload failed: make sure Storage is on and the connection works.',
+    upNoToken: 'A GitHub token is needed first: open Upload settings and paste it there once.',
+    upNeedToken: 'Uploading needs a GitHub token saved on this device.',
+    upTooBig: 'This image is over 3 MB. Shrink it or use Image link.',
+    upRead: 'The browser could not read the file. Try again.',
+    upDeny: 'No permission to upload: check Contents on the token.',
+    upNet: 'Upload failed: check the connection.',
     upFail: 'Upload failed.',
+    upLinkLbl: 'Image link',
+    upLinkUse: 'Use link',
+    upLinkPh: 'https://…',
+    upLinkBad: 'The link must start with https:// and contain no spaces.',
+    upLinkOk: 'Link saved',
+    upDelay: 'The image shows up once GitHub Pages rebuilds, about a minute.',
+    upStatusLbl: 'Uploads',
+    upStatusOk: 'GitHub · ready',
+    upStatusNo: 'GitHub · token needed',
+    setTitle: 'Upload settings',
+    setLead: 'Covers and chapter pages go into the site\'s own repository on GitHub and are served from the same domain. This needs a GitHub token once, on this device.',
+    setRepo: 'Repository',
+    setDir: 'Image folder',
+    setTokLbl: 'GitHub token',
+    setTokPh: 'Paste the token here',
+    setTokSaved: 'Token saved on this device',
+    setTokNone: 'No token saved',
+    setTokChange: 'Already saved. Paste a new one.',
+    setSave: 'Save',
+    setTest: 'Test',
+    setClear: 'Clear',
+    setSavedMsg: 'Saved on this device. It is never sent anywhere and never written into the site.',
+    setClearedMsg: 'Cleared from this device.',
+    setClearQ: 'Clear the token from this device? Uploads stop until a new one is pasted.',
+    setTesting: 'Testing the token…',
+    setOk: 'The token works and can write to the repository.',
+    setNoPush: 'The token works but cannot write: check Contents -> Read and write.',
+    setBad: 'The token was rejected. Check that it is right and not expired.',
+    setNoRepo: 'The token cannot see the repository: check Repository access.',
+    setNet: 'Could not reach GitHub. Check the connection.',
+    setSteps: 'How to make the token',
+    setStep1: 'GitHub -> your picture -> Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens -> Generate new token.',
+    setStep2: 'Repository access: Only select repositories -> ADGWV/kader.',
+    setStep3: 'Permissions -> Repository permissions -> Contents: Read and write. Leave the rest at No access.',
+    setStep4: 'Set Expiration (90 days, say), press Generate, and paste the token here.',
+    setWarn: 'This token is a write key to the repository. Keep it nowhere else, and if you think it leaked, revoke it on GitHub and make a new one.',
+    chLinkLbl: 'Page link',
+    chLinkAdd: 'Add page',
+    chLinkOk: 'Page added',
     chSec: 'Chapters',
     chNew: 'New chapter',
     chEdit: 'Edit chapter',
@@ -1247,6 +1331,7 @@ function parseRoute() {
   if ((m = h.match(/^\/admin\/title\/([^\/]+)\/?$/))) {
     return { view: 'admin', aview: 'title', id: decodeURIComponent(m[1]), lang: lang };
   }
+  if ((m = h.match(/^\/admin\/settings\/?$/))) return { view: 'admin', aview: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/?$/))) return { view: 'admin', lang: lang };
   if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
   return { view: 'home', lang: lang };
@@ -1260,6 +1345,7 @@ function pathFor(r) {
   if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
   if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
   if (r.view === 'admin') {
+    if (r.aview === 'settings') return '#/' + lg + '/admin/settings';
     if (r.aview === 'chapter') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id) + '/chapter/' + encodeURIComponent(r.cid);
     if (r.aview === 'title') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id);
     return '#/' + lg + '/admin';
@@ -2373,9 +2459,6 @@ function bindDd() {
    account has a different uid from the old site's admin.
    ============================================================ */
 var ADMIN_EMAIL = 'remysan102030@gmail.com';
-/* the project's default Storage bucket. If the console shows a different
-   name when Storage is turned on, this is the one line that changes. */
-var STORAGE_BUCKET = 'vanitas-manga.appspot.com';
 var FS_DOCS = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
               '/databases/(default)/documents';
 
@@ -2431,55 +2514,121 @@ function fsDelete(path) {
   return fsSend('DELETE', FS_DOCS + '/' + path + '?key=' + encodeURIComponent(FIREBASE.apiKey));
 }
 
-/* ---------- Storage upload ----------
-   One POST per file, straight to the Storage REST endpoint, so the browser
-   reports real progress. The download token comes back in the response, which
-   is what makes the URL readable in an <img> without a signed-in visitor. */
-function storageUrl(name, tk) {
-  return 'https://firebasestorage.googleapis.com/v0/b/' + STORAGE_BUCKET + '/o/' +
-    encodeURIComponent(name) + '?alt=media' + (tk ? '&token=' + encodeURIComponent(tk) : '');
+/* ---------- images: the repository, not Firebase Storage ----------
+   Firebase Storage needs a billing account on this project, so the panel puts
+   the files in the site's own repository through the GitHub Contents API and
+   reads them back from the Pages domain. The token is a fine-grained one with
+   Contents: read and write on this repository only, and it lives in this
+   browser's localStorage: never in the repo, never in Firestore, never logged. */
+var GH = {
+  owner: 'ADGWV',
+  repo: 'kader',
+  branch: 'main',
+  dir: 'assets/uploads/',
+  base: 'https://adgwv.github.io/kader/assets/uploads/',
+  max: 3 * 1024 * 1024,
+  key: 'kader.gh'
+};
+var GHX = { busy: false };
+
+function ghToken() { try { return localStorage.getItem(GH.key) || ''; } catch (e) { return ''; } }
+function ghSetToken(v) {
+  try { if (v) localStorage.setItem(GH.key, v); else localStorage.removeItem(GH.key); } catch (e) {}
+}
+function ghHas() { return !!ghToken(); }
+function ghApi(path) {
+  return 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/' +
+    String(path).split('/').map(encodeURIComponent).join('/');
+}
+function ghPageUrl(path) {
+  var p = String(path || '');
+  if (p.indexOf(GH.dir) === 0) p = p.slice(GH.dir.length);
+  return GH.base + p;
 }
 function upErrText(code, status, body) {
   var t = T();
-  if (code === 'off') return t.upOff;
-  if (code === 'deny') return t.upDeny + ' (' + status + ')';
+  if (code === 'notoken') return t.upNoToken;
+  if (code === 'big') return t.upTooBig;
+  if (code === 'read') return t.upRead;
+  if (code === 'deny') return t.upDeny + (status ? ' (' + status + ')' : '');
   if (code === 'net') return t.upNet;
   var m = '';
-  try { var j = JSON.parse(body); m = (j.error && j.error.message) || ''; } catch (e) {}
-  return t.upFail + ' ' + status + (m ? ': ' + m : '');
+  try { var j = JSON.parse(body); m = (j && j.message) || ''; } catch (e) {}
+  return t.upFail + (status ? ' ' + status : '') + (m ? ': ' + m : '');
 }
-function uploadFile(file, path, onp) {
-  return token().then(function (tk) {
-    return new Promise(function (resolve, reject) {
-      var x = new XMLHttpRequest();
-      x.open('POST', 'https://firebasestorage.googleapis.com/v0/b/' + STORAGE_BUCKET +
-        '/o?uploadType=media&name=' + encodeURIComponent(path), true);
-      x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-      if (tk) x.setRequestHeader('Authorization', 'Bearer ' + tk);
-      x.upload.onprogress = function (e) {
-        if (e.lengthComputable && onp) onp(Math.round(e.loaded / e.total * 100));
-      };
-      x.onload = function () {
-        var j = null;
-        try { j = JSON.parse(x.responseText); } catch (e) {}
-        if (x.status >= 200 && x.status < 300 && j && j.name) {
-          var dk = String(j.downloadTokens || '').split(',')[0];
-          resolve(storageUrl(j.name, dk));
-          return;
-        }
-        var code = x.status === 404 ? 'off' : (x.status === 401 || x.status === 403) ? 'deny' : 'fail';
-        reject(new Error(upErrText(code, x.status, x.responseText)));
-      };
-      x.onerror = function () { reject(new Error(upErrText('net', 0, ''))); };
-      x.send(file);
-    });
-  });
-}
+/* the percent sign sits on the wrong side of the number in Arabic */
+function pctText(p) { return String(p) + (state.lang === 'ar' ? '٪' : '%'); }
 function extOf(name) {
   var m = String(name || '').match(/\.([a-z0-9]+)$/i);
   return m ? m[1].toLowerCase() : 'jpg';
 }
-
+/* the file as base64, which is what the Contents API takes */
+function fileB64(file) {
+  return new Promise(function (resolve, reject) {
+    var r = new FileReader();
+    r.onload = function () {
+      var s = String(r.result || ''), i = s.indexOf(',');
+      resolve(i > -1 ? s.slice(i + 1) : '');
+    };
+    r.onerror = function () { reject(new Error(upErrText('read'))); };
+    r.readAsDataURL(file);
+  });
+}
+/* timestamp + random, so two photos taken in the same second never collide */
+function ghName(file, n) {
+  return Date.now() + '-' + Math.random().toString(36).slice(2, 7) + (n ? '-' + n : '') + '.' + extOf(file.name);
+}
+/* one PUT per file, straight to the Contents API, so the bar reports real progress */
+function ghPut(path, b64, onp) {
+  return new Promise(function (resolve, reject) {
+    var x = new XMLHttpRequest();
+    x.open('PUT', ghApi(path), true);
+    x.setRequestHeader('Authorization', 'Bearer ' + ghToken());
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.setRequestHeader('X-GitHub-Api-Version', '2022-11-28');
+    x.upload.onprogress = function (e) {
+      if (e.lengthComputable && onp) onp(Math.round(e.loaded / e.total * 100));
+    };
+    x.onload = function () {
+      if (x.status >= 200 && x.status < 300) { resolve(path); return; }
+      var code = (x.status === 401 || x.status === 403 || x.status === 404) ? 'deny' : 'fail';
+      var err = new Error(upErrText(code, x.status, x.responseText));
+      err.code = code; err.status = x.status;
+      reject(err);
+    };
+    x.onerror = function () {
+      var err = new Error(upErrText('net', 0, ''));
+      err.code = 'net';
+      reject(err);
+    };
+    x.send(JSON.stringify({
+      message: 'kader: upload ' + path,
+      content: b64,
+      branch: GH.branch
+    }));
+  });
+}
+/* uploadFile(file, dir, onProgress) -> the absolute Pages URL that goes into Firestore */
+function uploadFile(file, dir, onp) {
+  if (!ghHas()) return Promise.reject(new Error(upErrText('notoken')));
+  if (!file || !file.size) return Promise.reject(new Error(upErrText('read')));
+  if (file.size > GH.max) return Promise.reject(new Error(upErrText('big')));
+  var d = String(dir || 'misc').replace(/^\/+|\/+$/g, '');
+  return fileB64(file).then(function (b64) {
+    var put = function (n) {
+      var path = GH.dir + d + '/' + ghName(file, n);
+      return ghPut(path, b64, onp).then(function () {
+        return ghPageUrl(path);
+      }).catch(function (e) {
+        /* a name collision, or the branch head moved while we were writing: one more go */
+        if (!n && (e.status === 409 || e.status === 422 || e.status === 502 || e.status === 504)) return put(1);
+        throw e;
+      });
+    };
+    return put(0);
+  });
+}
 /* ---------- drafts ---------- */
 function newDraft() {
   return { mode: 'new', id: '', ar: '', en: '', dAr: '', dEn: '', author: '',
@@ -2537,7 +2686,7 @@ function adminDash() {
       '<span class="aart">' + (x.cover ? '<img src="' + esc(x.cover) + '" alt="">' : '') + '</span>' +
       '<span class="atx"><b>' + esc(x.ar || x.en || x.id) + '</b>' +
         '<small>' + esc(x.en || '') + '</small>' +
-        '<small class="n">' + esc(num(x.ch)) + ' ' + esc(t.chapters) + '</small></span>' +
+        '<small class="n"><span class="mn">' + esc(num(x.ch)) + '</span> ' + esc(t.chapters) + '</small></span>' +
       '<span class="aact">' +
         '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(x.id)) + '">' + esc(t.adminEdit) + '</a>' +
         '<button class="btn ghost sm del" type="button" data-admdel="' + esc(x.id) + '">' + esc(t.adminDelete) + '</button>' +
@@ -2546,6 +2695,11 @@ function adminDash() {
   return '<div class="adm">' + head +
     '<a class="btn solid" style="margin-top:12px" href="' + L('/admin/title/new') + '">' +
       '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' + esc(t.adminNew) + '</a>' +
+    '<div class="admbar">' +
+      '<a class="btn ghost sm" href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a>' +
+      '<span class="ghstat' + (ghHas() ? ' ok' : '') + '">' + esc(t.upStatusLbl) + ' · ' +
+        esc(ghHas() ? t.upStatusOk : t.upStatusNo) + '</span>' +
+    '</div>' +
     (list.length
       ? '<div class="rows admrows" style="margin-top:14px">' + rows + '</div>'
       : '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.emptyTitle) +
@@ -2555,21 +2709,37 @@ function adminDash() {
 
 /* ---------- title form ---------- */
 function upBoxHtml(slot) {
-  var t = T(), url = AD[slot] || '', isCover = slot === 'cover';
+  var t = T(), url = AD[slot] || '', isCover = slot === 'cover', has = ghHas();
   return '<div class="frame upbox" data-slot="' + slot + '">' +
     '<div class="uplbl"><b>' + esc(isCover ? t.upCover : t.upWide) + '</b>' +
       '<small class="n">' + (isCover ? '2:3 · 600×900' : '16:9 · 1600×900') + '</small></div>' +
     '<div class="upprev ' + (isCover ? 'p23' : 'p169') + '" id="upv-' + slot + '">' +
       (url ? '<img src="' + esc(url) + '" alt="">' : '<span class="quiet">' + esc(t.upNone) + '</span>') +
     '</div>' +
-    '<div class="upctl">' +
-      '<input type="file" id="upf-' + slot + '" accept="image/*" hidden>' +
-      '<label class="btn ghost sm" for="upf-' + slot + '">' + esc(url ? t.upReplace : t.upPick) + '</label>' +
-      '<button class="btn ghost sm" type="button" data-updel="' + slot + '"' + (url ? '' : ' hidden') + '>' +
-        esc(t.upClear) + '</button>' +
+    (has
+      ? '<div class="upctl">' +
+          '<input type="file" id="upf-' + slot + '" accept="image/*" hidden>' +
+          '<label class="btn ghost sm" for="upf-' + slot + '">' + esc(url ? t.upReplace : t.upPick) + '</label>' +
+          '<button class="btn ghost sm" type="button" data-updel="' + slot + '"' + (url ? '' : ' hidden') + '>' +
+            esc(t.upClear) + '</button>' +
+        '</div>' +
+        '<div class="upbar" id="upb-' + slot + '" hidden><i></i></div>' +
+        '<p class="upmsg" id="upm-' + slot + '"></p>' +
+        '<p class="upmsg dim">' + esc(t.upDelay) + '</p>'
+      : '<div class="upnote" id="upn-' + slot + '">' + esc(t.upNeedToken) + ' ' +
+          '<a href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a></div>' +
+        '<button class="btn ghost sm" type="button" data-updel="' + slot + '"' + (url ? '' : ' hidden') + '>' +
+          esc(t.upClear) + '</button>' +
+        '<p class="upmsg" id="upm-' + slot + '"></p>') +
+    '<div class="uplink">' +
+      '<label class="uplink-l" for="upl-' + slot + '">' + esc(t.upLinkLbl) + '</label>' +
+      '<div class="uplink-r">' +
+        '<input id="upl-' + slot + '" type="url" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false"' +
+          ' placeholder="' + esc(t.upLinkPh) + '" value="' + esc(url) + '">' +
+        '<button class="btn ghost sm" type="button" data-uplink="' + slot + '">' + esc(t.upLinkUse) + '</button>' +
+      '</div>' +
+      '<p class="upmsg" id="uplm-' + slot + '"></p>' +
     '</div>' +
-    '<div class="upbar" id="upb-' + slot + '" hidden><i></i></div>' +
-    '<p class="upmsg" id="upm-' + slot + '"></p>' +
   '</div>';
 }
 function paintPrev(slot) {
@@ -2583,6 +2753,8 @@ function paintPrev(slot) {
   if (del) del.hidden = !AD[slot];
   var lbl = document.querySelector('label[for="upf-' + slot + '"]');
   if (lbl) lbl.textContent = AD[slot] ? T().upReplace : T().upPick;
+  var lk = $('upl-' + slot);
+  if (lk) lk.value = AD[slot] || '';
 }
 function chaptersSectionHtml() {
   var t = T(), chs = AD.chs || [];
@@ -2590,7 +2762,7 @@ function chaptersSectionHtml() {
     return '<div class="adm-row chrow">' +
       '<span class="arn n">' + esc(c.num) + '</span>' +
       '<span class="atx"><b>' + esc(chName(c) || chLabel(c)) + '</b>' +
-        '<small class="n">' + esc(num(c.pages.length)) + ' ' + esc(t.pageWord) + '</small></span>' +
+        '<small class="n"><span class="mn">' + esc(num(c.pages.length)) + '</span> ' + esc(t.pageWord) + '</small></span>' +
       '<span class="aact">' +
         '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(AD.id) + '/chapter/' + encodeURIComponent(c.id)) + '">' + esc(t.adminEdit) + '</a>' +
         '<button class="btn ghost sm del" type="button" data-admchdel="' + esc(c.id) + '">' + esc(t.adminDelete) + '</button>' +
@@ -2682,7 +2854,7 @@ function stripHtml() {
     var st = p.err ? 'err' : (p.url ? 'ok' : 'up');
     return '<div class="ptile ' + st + '" data-pk="' + esc(p.key) + '">' +
       '<div class="tart">' + (p.url ? '<img src="' + esc(p.url) + '" alt="">' : '') +
-        (st === 'up' ? '<span class="tpct n">' + esc(p.pct || 0) + '%</span>' : '') +
+        (st === 'up' ? '<span class="tpct n">' + esc(pctText(p.pct || 0)) + '</span>' : '') +
         (st === 'err' ? '<span class="tbad">!</span>' : '') + '</div>' +
       '<div class="tctl">' +
         '<button type="button" data-pmv="' + esc(p.key) + '" data-dir="-1" aria-label="' + esc(t.moveBack) + '"' +
@@ -2722,8 +2894,20 @@ function chapterFormHtml() {
       '</div>' +
       '<div class="field"><label>' + esc(t.chPagesF) + ' <em class="n" id="ch-pcount">' +
         esc(num(AD.pages.length)) + '</em></label>' +
-        '<input type="file" id="ch-files" accept="image/*" multiple hidden>' +
-        '<label class="btn ghost sm" for="ch-files">' + esc(t.chAdd) + '</label>' +
+        (ghHas()
+          ? '<input type="file" id="ch-files" accept="image/*" multiple hidden>' +
+            '<label class="btn ghost sm" for="ch-files">' + esc(t.chAdd) + '</label>' +
+            '<p class="upmsg dim">' + esc(t.upDelay) + '</p>'
+          : '<div class="upnote">' + esc(t.upNeedToken) + ' ' +
+            '<a href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a></div>') +
+      '</div>' +
+      '<div class="field"><label for="ch-link">' + esc(t.chLinkLbl) + '</label>' +
+        '<div class="uplink-r">' +
+          '<input id="ch-link" type="url" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false"' +
+            ' placeholder="' + esc(t.upLinkPh) + '">' +
+          '<button class="btn ghost sm" type="button" data-chlink="1">' + esc(t.chLinkAdd) + '</button>' +
+        '</div>' +
+        '<p class="upmsg" id="ch-link-msg"></p>' +
       '</div>' +
       '<div class="strip" id="ch-strip">' + stripHtml() + '</div>' +
       '<p class="msg" id="ch-msg"></p>' +
@@ -2768,6 +2952,7 @@ function viewAdmin() {
   if (!box) return;
   if (!isAdmin()) { box.innerHTML = adminGateHtml(); return; }
   var r = parseRoute();
+  if (r.aview === 'settings') return viewAdminSettings();
   if (r.aview === 'title') return viewAdminTitle(r.id);
   if (r.aview === 'chapter') return viewAdminChapter(r.id, r.cid);
   box.innerHTML = adminDash();
@@ -2776,13 +2961,13 @@ function viewAdmin() {
 /* ---------- uploads on the title form ---------- */
 function adUpload(slot, file) {
   var t = T();
-  var path = 'titles/' + (AD.id || '_new') + '/' + slot + '-' + Date.now() + '.' + extOf(file.name);
+  var dir = 'titles/' + (AD.id || '_new');
   var bar = $('upb-' + slot), msg = $('upm-' + slot);
   if (bar) { bar.hidden = false; bar.firstChild.style.width = '0%'; }
-  if (msg) { msg.className = 'upmsg'; msg.textContent = t.upWorking + ' 0%'; }
-  uploadFile(file, path, function (p) {
+  if (msg) { msg.className = 'upmsg'; msg.textContent = t.upWorking + ' ' + pctText(0); }
+  uploadFile(file, dir, function (p) {
     if (bar) bar.firstChild.style.width = p + '%';
-    if (msg) msg.textContent = t.upWorking + ' ' + p + '%';
+    if (msg) msg.textContent = t.upWorking + ' ' + pctText(p);
   }).then(function (url) {
     AD[slot] = url;
     if (bar) { bar.hidden = true; bar.firstChild.style.width = '0%'; }
@@ -2805,7 +2990,7 @@ function setPagePct(k, v) {
   if (!p) return;
   p.pct = v;
   var tile = tileOf(k), s = tile && tile.querySelector('.tpct');
-  if (s) s.textContent = v + '%';
+  if (s) s.textContent = pctText(v);
 }
 function setPageDone(k, url) {
   var p = pageByKey(k);
@@ -2833,7 +3018,7 @@ function pumpUp() {
     /* one closure per job: a shared var would hand every result to the last file */
     (function (job) {
       UPRUN++;
-      uploadFile(job.file, job.path, function (p) { setPagePct(job.key, p); })
+      uploadFile(job.file, job.dir, function (p) { setPagePct(job.key, p); })
         .then(function (url) { setPageDone(job.key, url); })
         .catch(function (e) { setPageErr(job.key, String((e && e.message) || e)); })
         .then(function () { UPRUN--; pumpUp(); });
@@ -2842,14 +3027,16 @@ function pumpUp() {
 }
 function addPages(files) {
   if (!files || !files.length) return;
+  var t = T();
   var num0 = parseInt(AD.num, 10) || 0;
   for (var i = 0; i < files.length; i++) {
     var f = files[i], key = 'p' + (++UPKEY);
-    AD.pages.push({ key: key, name: f.name, url: '', pct: 0, err: '' });
-    UPQ.push({
-      key: key, file: f,
-      path: 'titles/' + AD.id + '/chapters/' + num0 + '/' + Date.now() + '-' + key + '.' + extOf(f.name)
-    });
+    /* too big is refused here, before anything is queued, with the reason on the tile */
+    var bad = !f.size ? t.upRead : (f.size > GH.max ? t.upTooBig : '');
+    AD.pages.push({ key: key, name: f.name, url: '', pct: bad ? 0 : 0, err: bad });
+    if (!bad) {
+      UPQ.push({ key: key, file: f, dir: 'titles/' + AD.id + '/chapters/' + (num0 || 'new') });
+    }
   }
   repaintStrip();
   pumpUp();
@@ -3011,15 +3198,133 @@ function adSaveChapter() {
   });
 }
 
+/* ---------- upload settings: the token ----------
+   One field, one test, one clear. The token is read from localStorage and put
+   straight into the request header; it is never rendered back into the page. */
+function ghMsg(msg, bad) {
+  var el = $('gh-msg');
+  if (el) { el.className = 'msg' + (bad ? ' bad' : ''); el.textContent = msg || ''; }
+}
+function adminSettingsHtml() {
+  var t = T(), has = ghHas();
+  var steps = [t.setStep1, t.setStep2, t.setStep3, t.setStep4].map(function (s) {
+    return '<li>' + esc(s) + '</li>';
+  }).join('');
+  return '<div class="adm">' +
+    '<a class="back" href="' + L('/admin') + '"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' +
+      esc(t.adminTitle) + '</a>' +
+    '<div class="lbl" style="margin-top:10px"><b>' + esc(t.setTitle) + '</b></div>' +
+    '<div class="frame admpane">' +
+      '<p class="ghlead">' + esc(t.setLead) + '</p>' +
+      '<div class="ghrow"><span class="kick">' + esc(t.setRepo) + '</span>' +
+        '<b dir="ltr">' + esc(GH.owner + '/' + GH.repo) + '</b></div>' +
+      '<div class="ghrow"><span class="kick">' + esc(t.setDir) + '</span>' +
+        '<b dir="ltr">' + esc(GH.dir) + '</b></div>' +
+      '<div class="ghrow"><span class="kick">' + esc(t.upStatusLbl) + '</span>' +
+        '<b class="' + (has ? 'okline' : 'badline') + '">' + esc(has ? t.setTokSaved : t.setTokNone) + '</b></div>' +
+      '<div class="field" style="margin-top:16px"><label for="gh-tok">' + esc(t.setTokLbl) + '</label>' +
+        '<input id="gh-tok" type="password" dir="ltr" autocomplete="new-password" spellcheck="false"' +
+          ' placeholder="' + esc(has ? t.setTokChange : t.setTokPh) + '"></div>' +
+      '<div class="upctl">' +
+        '<button class="btn solid sm" type="button" id="gh-save">' + esc(t.setSave) + '</button>' +
+        '<button class="btn ghost sm" type="button" id="gh-test">' + esc(t.setTest) + '</button>' +
+        '<button class="btn ghost sm del" type="button" id="gh-clear"' + (has ? '' : ' hidden') + '>' +
+          esc(t.setClear) + '</button>' +
+      '</div>' +
+      '<p class="msg" id="gh-msg"></p>' +
+      '<div class="lbl" style="margin-top:24px"><b>' + esc(t.setSteps) + '</b></div>' +
+      '<ol class="ghsteps">' + steps + '</ol>' +
+      '<p class="ghwarn">' + esc(t.setWarn) + '</p>' +
+      '<p class="ghdim">' + esc(t.upDelay) + '</p>' +
+    '</div></div>';
+}
+function viewAdminSettings() {
+  var box = $('view-admin');
+  if (box) box.innerHTML = adminSettingsHtml();
+}
+function ghSaveTok() {
+  var t = T(), el = $('gh-tok');
+  var v = el ? String(el.value || '').trim() : '';
+  if (!v) { ghMsg(t.upNoToken, true); return; }
+  ghSetToken(v);
+  viewAdminSettings();          /* the field is rebuilt empty: the token stays out of the page */
+  ghMsg(t.setSavedMsg, false);
+}
+function ghTestTok() {
+  var t = T(), tk = ghToken();
+  if (!tk) { ghMsg(t.upNoToken, true); return; }
+  if (GHX.busy) return;
+  GHX.busy = true;
+  ghMsg(t.setTesting, false);
+  fetch('https://api.github.com/repos/' + GH.owner + '/' + GH.repo, {
+    headers: { Authorization: 'Bearer ' + tk, Accept: 'application/vnd.github+json' }
+  }).then(function (r) {
+    if (r.status === 401) throw { kind: 'bad' };
+    if (r.status === 404) throw { kind: 'repo' };
+    if (!r.ok) throw { kind: 'net' };
+    return r.json();
+  }).then(function (j) {
+    GHX.busy = false;
+    var can = !!(j && j.permissions && j.permissions.push);
+    ghMsg(can ? t.setOk : t.setNoPush, !can);
+  }).catch(function (e) {
+    GHX.busy = false;
+    var k = e && e.kind;
+    ghMsg(k === 'bad' ? t.setBad : k === 'repo' ? t.setNoRepo : t.setNet, true);
+  });
+}
+function ghClearTok() {
+  var t = T();
+  confirmBox({
+    title: t.setClear, body: t.setClearQ, ok: t.setClear, danger: true,
+    done: function () {
+      ghSetToken('');
+      viewAdminSettings();
+      ghMsg(t.setClearedMsg, false);
+    }
+  });
+}
+/* a pasted link, used instead of an upload */
+function linkOk(v) { return /^https:\/\/[^\s]+$/i.test(String(v || '').trim()); }
+function applyImageLink(slot) {
+  var t = T(), el = $('upl-' + slot), msg = $('uplm-' + slot);
+  var v = el ? String(el.value || '').trim() : '';
+  if (!linkOk(v)) {
+    if (msg) { msg.className = 'upmsg bad'; msg.textContent = t.upLinkBad; }
+    return;
+  }
+  AD[slot] = v;
+  paintPrev(slot);
+  if (msg) { msg.className = 'upmsg ok'; msg.textContent = t.upLinkOk; }
+}
+function addPageLink() {
+  var t = T(), el = $('ch-link'), msg = $('ch-link-msg');
+  var v = el ? String(el.value || '').trim() : '';
+  if (!linkOk(v)) {
+    if (msg) { msg.className = 'upmsg bad'; msg.textContent = t.upLinkBad; }
+    return;
+  }
+  AD.pages.push({ key: 'p' + (++UPKEY), name: 'link', url: v, pct: 100, err: '' });
+  if (el) el.value = '';
+  repaintStrip();
+  if (msg) { msg.className = 'upmsg ok'; msg.textContent = t.chLinkOk; }
+}
+
 /* ---------- events ---------- */
 function bindAdmin() {
   var box = $('view-admin');
   if (!box) return;
   box.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest(
-      '[data-adg],[data-updel],[data-admdel],[data-admchdel],[data-admcancel],[data-pmv],[data-pdel],#ad-save,#ch-save'
+      '[data-adg],[data-updel],[data-admdel],[data-admchdel],[data-admcancel],[data-pmv],[data-pdel],' +
+      '[data-uplink],[data-chlink],#ad-save,#ch-save,#gh-save,#gh-test,#gh-clear'
     ) : null;
     if (!el) return;
+    if (el.id === 'gh-save') { ghSaveTok(); return; }
+    if (el.id === 'gh-test') { ghTestTok(); return; }
+    if (el.id === 'gh-clear') { ghClearTok(); return; }
+    if (el.hasAttribute('data-uplink')) { applyImageLink(el.getAttribute('data-uplink')); return; }
+    if (el.hasAttribute('data-chlink')) { addPageLink(); return; }
     if (el.hasAttribute('data-updel')) {
       var slot = el.getAttribute('data-updel');
       AD[slot] = '';
