@@ -1,0 +1,11 @@
+{
+  "name": "kader-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Firestore rules tests for kader: run with node run.mjs --jar <firestore-emulator.jar>",
+  "scripts": { "test": "node run.mjs" },
+  "dependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "^10.14.1"
+  }
+}
