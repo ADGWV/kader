@@ -620,6 +620,11 @@ a,button,.tab,.fchip,.dd,.dd-btn,.dd-opt,.dd-lab,.sel,.lbl,.lbl b,.gen a,
 .authtabs button,.tag,.cont .in,.cont .in *,.ptile,.ptile *,.uplbl small{
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 }
+/* pictures carry no text to select, and a long press on one would open the
+   browser's own image menu; the reader's pages are a press area, not a page of
+   text, so they opt out entirely */
+img,.rdpages,.rdpages *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
 /* the words you actually read stay selectable, even inside a page that also
    holds controls: the title block, the description, the genre labels, and the
    chapter name in the reader bar */
