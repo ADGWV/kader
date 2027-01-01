@@ -335,6 +335,10 @@ var I18N = {
     cReply: 'رد',
     showReplies: 'عرض الردود ({n})',
     hideReplies: 'إخفاء الردود',
+    admDelLists: 'اتشالت من {n} قائمة.',
+    admDelPartial: 'وفي جزء ما اتمسحش:',
+    notifTitleGone: 'العنوان اتمسح',
+    repUnknown: 'عضو',
     cReplyingTo: 'بترد على',
     cCancelReply: 'إلغاء الرد',
     cReplyDone: 'الرد اتنشر.',
@@ -739,6 +743,10 @@ var I18N = {
     cReply: 'Reply',
     showReplies: 'View {n} replies',
     hideReplies: 'Hide replies',
+    admDelLists: 'Removed from {n} list(s).',
+    admDelPartial: 'Part of it did not clear:',
+    notifTitleGone: 'This title was deleted',
+    repUnknown: 'Member',
     cReplyingTo: 'Replying to',
     cCancelReply: 'Cancel reply',
     cReplyDone: 'Reply posted.',
@@ -1559,6 +1567,7 @@ function load() {
     state.heroId = list ? pickHero(list) : null;
     state.failed = !!failed;
     state.loaded = true;
+    try { pruneStale(); } catch (e) {}
     try { render(); } catch (e) {
       if (!BOOTERR) BOOTERR = { at: 'render', msg: String((e && e.message) || e) };
       showBootError();
@@ -2348,7 +2357,10 @@ function onAuth(j) {
        so the avatar shows on the profile, the members screen and the comments */
     if (j.photoURL && !DOC.photoUrl) { DOC.photoUrl = j.photoURL; setPhoto(j.photoURL); }
     mergeLocal();
-    return syncDoc().then(function () { migratePhoto(); recountMine(); loadNotifs(); });
+    return syncDoc().then(function () {
+      pruneStale();
+      migratePhoto(); recountMine(); loadNotifs();
+    });
   }).then(function () { saveSession(); });
 }
 function doSignIn(email, pass) { return idp('signInWithPassword', { email: email, password: pass, returnSecureToken: true }).then(onAuth); }
@@ -2791,6 +2803,31 @@ function notifyListOwners(titleId, titleName, chapterName) {
     }, Promise.resolve()).then(function () { return owners.length; });
   }).catch(function () { return 0; });
 }
+/* a deleted title must not stay in anyone's list: the same fan-out shape the
+   chapter notice uses, one write per member whose array still holds the id */
+function sweepTitleFromLists(id) {
+  var rep = { lists: 0, fails: [] };
+  return listDocs('users').then(function (users) {
+    var owners = users.filter(function (u) {
+      var f = u.data.fields || {};
+      var vals = f.lists && f.lists.arrayValue ? (f.lists.arrayValue.values || []) : [];
+      return vals.some(function (v) { return v.stringValue === id; });
+    });
+    return owners.reduce(function (p, u) {
+      return p.then(function () {
+        var f = u.data.fields || {};
+        var vals = f.lists && f.lists.arrayValue ? (f.lists.arrayValue.values || []) : [];
+        var kept = vals.map(function (v) { return v.stringValue; }).filter(function (x) { return x !== id; });
+        return fsWrite('users/' + encodeURIComponent(u.id), { lists: farr(kept) }, ['lists'])
+          .then(function () { rep.lists++; },
+                function (e) { rep.fails.push(u.id + ': ' + String((e && e.message) || e)); });
+      });
+    }, Promise.resolve()).then(function () { return rep; });
+  }, function (e) {
+    rep.fails.push('users: ' + String((e && e.message) || e));
+    return rep;
+  });
+}
 var NOTIF = { list: [], busy: true, fail: false, unread: 0 };
 function loadNotifs() {
   if (!ME.uid) { NOTIF = { list: [], busy: false, fail: false, unread: 0 }; return Promise.resolve([]); }
@@ -2860,10 +2897,11 @@ function notifRows() {
   }
   return '<div class="nlist">' + NOTIF.list.map(function (n) {
     var icon = n.type === 'follow' ? '#i-user' : (n.type === 'chapter' ? '#i-book' : '#i-heart');
-    return '<a class="nrow' + (n.read ? '' : ' unread') + '" href="' + notifHref(n) + '">' +
+    var gone = !!(n.titleId && state.loaded && !state.failed && !byId(n.titleId));
+    return '<a class="nrow' + (n.read ? '' : ' unread') + (gone ? ' gone' : '') + '" href="' + (gone ? L('/') : notifHref(n)) + '">' +
       '<span class="n-ic"><svg class="ico" aria-hidden="true"><use href="' + icon + '"/></svg></span>' +
       '<span class="n-tx"><b>' + esc(notifText(n)) + '</b>' +
-        '<small class="n">' + esc(String(n.at || '').slice(0, 10)) + '</small></span>' +
+        '<small class="n">' + esc(String(n.at || '').slice(0, 10)) + (gone ? ' · ' + esc(t.notifTitleGone) : '') + '</small></span>' +
       (n.read ? '' : '<span class="n-dot" aria-hidden="true"></span>') +
     '</a>';
   }).join('') + '</div>';
@@ -2882,6 +2920,33 @@ function viewNotifications() {
     if (rows) rows.innerHTML = notifRows();
     markAllRead();
   });
+}
+
+/* Anything keyed by a title id is checked against the titles that actually came
+   back. A stale entry disappears on the next open even if no fan-out ever
+   reached this member, which is what makes a delete feel immediate. */
+function pruneStale() {
+  /* only against a catalogue that actually came back: an empty or failed read is
+     not evidence that a title was deleted, and must never wipe saved data */
+  if (!state.loaded || state.failed || !(state.titles || []).length) return false;
+  var ids = {}, changed = false;
+  (state.titles || []).forEach(function (t) { ids[t.id] = true; });
+  var keep = function (id) { return !!ids[id]; };
+  if (isArr(state.list)) {
+    var kept = state.list.filter(keep);
+    if (kept.length !== state.list.length) { state.list = kept; changed = true; lsSet('kader.list', JSON.stringify(kept)); }
+  }
+  if (DOC && isArr(DOC.lists)) {
+    var dl = DOC.lists.filter(keep);
+    if (dl.length !== DOC.lists.length) { DOC.lists = dl; changed = true; }
+  }
+  if (DOC && DOC.progress) {
+    Object.keys(DOC.progress).forEach(function (k) { if (!ids[k]) { delete DOC.progress[k]; changed = true; } });
+  }
+  var last = lsJSON('kader.last', null, isObj);
+  if (last && last.id && !ids[last.id]) { lsDel('kader.last'); changed = true; }
+  if (changed && ME.uid) syncDoc();
+  return changed;
 }
 
 /* repaint the follow controls that are on screen without rebuilding the page */
@@ -3288,6 +3353,7 @@ function listsHtml() {
   return head + '<div class="grid3" style="margin-top:12px">' + cards + '</div>';
 }
 function viewLists() {
+  pruneStale();
   $('view-lists').innerHTML = listsHtml();
 }
 function updateAuthUI() {
@@ -3661,19 +3727,43 @@ function repRowsHtml() {
   if (REP.fail) return '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' + esc(t.reportsFail) + '</b></div>';
   if (!REP.list.length) return '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.reportsEmpty) + '</b><p>' + esc(t.reportsEmptyLine) + '</p></div>';
   return '<div class="replist">' + REP.list.map(function (r) {
+    var person = (REP.people && REP.people[r.uid]) || null;
+    var who = (person && person.name) || t.repUnknown;
+    var ini = String(who).trim().charAt(0).toUpperCase() || '?';
+    var photo = person && person.photoUrl ? person.photoUrl : '';
+    var known = r.titleId && state.loaded && !state.failed ? byId(r.titleId) : null;
+    var titleName = r.titleName || (known ? name(known) : '');
+    var gone = !!(r.titleId && state.loaded && !state.failed && !known);
     return '<div class="rep-row' + (r.status === 'resolved' ? ' done' : '') + '">' +
-      '<div class="rep-h"><b>' + esc(r.titleName || r.titleId || '—') + '</b>' +
-        (r.status === 'resolved' ? '<span class="rl">' + esc(t.reportsResolved) + '</span>' : '') + '</div>' +
-      '<div class="rep-m"><span>' + esc(reasonLabel(r.reason)) + '</span>' +
-        '<small class="n">' + esc(String(r.at || '').slice(0, 10)) + '</small></div>' +
+      '<div class="rep-who">' +
+        '<span class="av' + (photo ? ' has' : '') + '"' + (r.uid ? ' title="' + esc(r.uid) + '"' : '') + '>' +
+          (photo ? '<img src="' + esc(photo) + '" alt="">' : esc(ini)) + '</span>' +
+        '<span class="rep-wn"><b>' + esc(who) + '</b>' +
+          '<small>' + esc(reasonLabel(r.reason)) + ' · <span class="n">' + esc(String(r.at || '').slice(0, 10)) + '</span></small></span>' +
+        (r.status === 'resolved' ? '<span class="rl">' + esc(t.reportsResolved) + '</span>' : '') +
+      '</div>' +
+      (titleName || gone
+        ? '<div class="rep-t">' + (titleName ? esc(titleName) : '') +
+          (gone ? (titleName ? ' ' : '') + '<span class="rl rl-ban">' + esc(t.notifTitleGone) + '</span>' : (titleName ? '' : esc('—'))) + '</div>'
+        : '') +
       (r.commentText ? '<p class="rep-quote">' + esc(r.commentText) + '</p>' : '') +
       (r.note ? '<p class="rep-note">' + esc(r.note) + '</p>' : '') +
-      '<div class="rep-u"><small dir="ltr">' + esc(r.uid || '') + '</small></div>' +
       '<div class="rep-acts">' +
         (r.status === 'resolved' ? '' : '<button class="btn ghost sm" type="button" data-repres="' + esc(r.id) + '">' + esc(t.reportsResolve) + '</button>') +
         '<button class="btn ghost sm danger" type="button" data-repdel="' + esc(r.id) + '">' + esc(t.reportsDelete) + '</button>' +
       '</div></div>';
   }).join('') + '</div>';
+}
+function loadReportPeople() {
+  REP.people = REP.people || {};
+  var uids = {};
+  REP.list.forEach(function (r) { if (r.uid && !REP.people[r.uid]) uids[r.uid] = true; });
+  var list = Object.keys(uids);
+  if (!list.length) return Promise.resolve(REP.people);
+  return Promise.all(list.map(function (u) {
+    return getUser(u).then(function (p) { REP.people[u] = p || { name: '', photoUrl: '' }; },
+                           function () { REP.people[u] = { name: '', photoUrl: '' }; });
+  })).then(function () { return REP.people; });
 }
 function viewAdminReports() {
   var box = $('view-admin'), t = T();
@@ -3685,6 +3775,8 @@ function viewAdminReports() {
       '<span class="chip" style="pointer-events:none">' + esc(num(openReports())) + '</span></div>' +
     '<div id="rep-rows" style="margin-top:12px">' + repRowsHtml() + '</div>';
   loadReports().then(function () {
+    return loadReportPeople();
+  }).then(function () {
     var rows = $('rep-rows');
     if (rows) rows.innerHTML = repRowsHtml();
     var chip = box.querySelector('.lbl .chip');
@@ -5178,6 +5270,7 @@ function refreshTitles() {
     state.titles = list;
     state.heroId = pickHero(list);
     state.loaded = true; state.failed = false;
+    pruneStale();
     render();
     if (document.body.getAttribute('data-view') === 'admin') return list;
     renderActive();
@@ -5233,10 +5326,16 @@ function adDeleteTitle(id) {
   }).then(function () {
     return fsDelete('titles/' + encodeURIComponent(id));
   }).then(function () {
+    /* the title is gone; now clear it out of every member's list */
+    return sweepTitleFromLists(id);
+  }).then(function (rep) {
     ADX.busy = false; AD = null;
     CCACHE[id] = null;
+    var line = t.admDeleted;
+    if (rep && rep.lists) line += ' ' + t.admDelLists.replace('{n}', String(rep.lists));
+    if (rep && rep.fails.length) line += ' ' + t.admDelPartial + ' ' + rep.fails.slice(0, 2).join(' | ');
     return refreshTitles().then(function () {
-      toast(t.admDeleted);
+      toast(line);
       go(L('/admin'));
     });
   }).catch(function (e) {
@@ -5770,7 +5869,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '22';
+var BUILD = '23';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
@@ -5841,7 +5940,7 @@ function boot() {
         ME.name = DOC.name || ME.name;
         state.list = isArr(DOC.lists) ? DOC.lists.slice() : [];
         lsSet('kader.list', JSON.stringify(state.list));
-        updateAuthUI(); render(); route(); migratePhoto();
+        updateAuthUI(); render(); route(); pruneStale(); migratePhoto();
         recountMine();
         loadNotifs();
       }).catch(function () { clearSession(); updateAuthUI(); });
