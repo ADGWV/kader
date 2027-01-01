@@ -132,6 +132,10 @@
 
 <main class="wrap" id="view-account" hidden aria-live="polite"></main>
 
+<main class="wrap" id="view-explore" hidden aria-live="polite"></main>
+
+<main class="wrap" id="view-search" hidden aria-live="polite"></main>
+
 <div id="view-reader" aria-live="polite">
   <div class="rdbar" aria-hidden="true"><i id="rd-prog"></i></div>
   <div class="rdtop" id="rdtop">
@@ -157,18 +161,6 @@
 </div>
 
 <nav class="tabbar" id="tabbar" aria-label="tabs"></nav>
-
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-  <div class="box">
-    <div class="bar">
-      <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-      <input id="q-mob" type="search" autocomplete="off" enterkeyhint="search">
-      <button class="sq" id="sheet-close" type="button" style="box-shadow:none;width:30px;height:30px"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
-    </div>
-    <h2 id="sheet-title" class="sr"></h2>
-    <div class="res" id="sheet-res"></div>
-  </div>
-</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
