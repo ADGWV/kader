@@ -716,7 +716,16 @@ var state = {
   genre: null,
   list: []
 };
-var $ = function (id) { return document.getElementById(id); };
+/* A shell from another build can be missing an element this script expects.
+   Returning a detached stand-in keeps every lookup safe: nothing throws, and a
+   missing piece simply draws nowhere. */
+var PHANTOM = null;
+var $ = function (id) {
+  var el = document.getElementById(id);
+  if (el) return el;
+  if (!PHANTOM) PHANTOM = document.createElement('div');
+  return PHANTOM;
+};
 var T = function () { return I18N[state.lang]; };
 
 /* ---------- helpers ---------- */
@@ -744,6 +753,25 @@ function chapterHtml(t) {
 }
 function byId(id) { for (var i = 0; i < state.titles.length; i++) if (state.titles[i].id === id) return state.titles[i]; return null; }
 function show(id, on) { var el = $(id); if (el) { if (on) el.removeAttribute('hidden'); else el.setAttribute('hidden', ''); } }
+/* the shell and the script ship together, but a browser can hold an old copy of
+   one and a new copy of the other. Every lookup goes through here, so a missing
+   element can never abort the boot and leave the page on skeletons. */
+
+/* every stored value is read through here: a key written by an older build, or
+   one edited by hand, must never be able to stop the page */
+function lsGet(k, dflt) { try { var v = localStorage.getItem(k); return v === null ? dflt : v; } catch (e) { return dflt; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function isArr(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
+function isObj(v) { return !!v && typeof v === 'object' && !isArr(v); }
+function lsJSON(k, dflt, ok) {
+  var raw = lsGet(k, null);
+  if (raw === null) return dflt;
+  var v;
+  try { v = JSON.parse(raw); } catch (e) { return dflt; }
+  if (v === null || v === undefined) return dflt;
+  return (ok && !ok(v)) ? dflt : v;
+}
 
 /* ---------- theme + language ---------- */
 function applyTheme() {
@@ -845,8 +873,7 @@ function renderHero() {
 }
 
 function lastRead() {
-  var last = null;
-  try { last = JSON.parse(localStorage.getItem('kader.last') || 'null'); } catch (e) {}
+  var last = lsJSON('kader.last', null, isObj);
   var srv = DOC && DOC.progress ? newestProgress(DOC.progress) : null;
   if (srv && (!last || (srv.p.at || 0) > (last.at || 0))) {
     var t = byId(srv.id) || TCACHE[srv.id];
@@ -1285,18 +1312,24 @@ function loadLive() {
 }
 function load() {
   state.failed = false;
-  loadLive().then(function (list) {
-    state.titles = list;
-    state.heroId = pickHero(list);
+  var done = false, watch = null;
+  /* whatever happens, the page stops being skeletons: a read that never settles
+     turns into the offline card instead of a permanent loading state */
+  var finish = function (list, failed) {
+    if (done) return;
+    done = true;
+    if (watch) clearTimeout(watch);
+    state.titles = list || [];
+    state.heroId = list ? pickHero(list) : null;
+    state.failed = !!failed;
     state.loaded = true;
-    render();
-  }).catch(function () {
-    state.titles = [];
-    state.heroId = null;
-    state.failed = true;
-    state.loaded = true;
-    render();
-  });
+    try { render(); } catch (e) {
+      if (!BOOTERR) BOOTERR = { at: 'render', msg: String((e && e.message) || e) };
+      showBootError();
+    }
+  };
+  watch = setTimeout(function () { finish(null, true); }, 12000);
+  loadLive().then(function (list) { finish(list, false); }, function () { finish(null, true); });
 }
 
 /* ---------- events ---------- */
@@ -1627,9 +1660,7 @@ function findChapter(list, key) {
 }
 
 /* ---------- reading state (no accounts yet: it lives in this browser) ---------- */
-function readState() {
-  try { return JSON.parse(localStorage.getItem('kader.read') || '{}') || {}; } catch (e) { return {}; }
-}
+function readState() { return lsJSON('kader.read', {}, isObj); }
 function isRead(id, num) { var m = readState(); return !!(m[id] && m[id][num]); }
 function setRead(id, num, page) {
   var m = readState();
@@ -1764,10 +1795,14 @@ function authErr(code) {
   return map[code] || t.errGeneric;
 }
 function loadSession() {
-  try {
-    var s = JSON.parse(localStorage.getItem(SESS) || 'null');
-    if (s && s.refresh) { ME.uid = s.uid || ''; ME.email = s.email || ''; ME.name = s.name || ''; ME.idToken = s.idToken || ''; ME.refresh = s.refresh; ME.exp = s.exp || 0; }
-  } catch (e) {}
+  var s = lsJSON(SESS, null, isObj);
+  if (!s || typeof s.refresh !== 'string' || !s.refresh) return;
+  ME.uid = typeof s.uid === 'string' ? s.uid : '';
+  ME.email = typeof s.email === 'string' ? s.email : '';
+  ME.name = typeof s.name === 'string' ? s.name : '';
+  ME.idToken = typeof s.idToken === 'string' ? s.idToken : '';
+  ME.refresh = s.refresh;
+  ME.exp = typeof s.exp === 'number' ? s.exp : 0;
 }
 function saveSession() {
   try { localStorage.setItem(SESS, JSON.stringify(ME)); } catch (e) {}
@@ -1984,8 +2019,8 @@ function viewAccount() {
    ============================================================ */
 var SETX = { msg: '', bad: false };
 function setProvider(p) { try { localStorage.setItem('kader.provider', p); } catch (e) {} }
-function provider() { try { return localStorage.getItem('kader.provider') || ''; } catch (e) { return ''; } }
-function photoUrl() { try { return localStorage.getItem('kader.photo') || ''; } catch (e) { return ''; } }
+function provider() { return lsGet('kader.provider', ''); }
+function photoUrl() { return lsGet('kader.photo', ''); }
 function setPhoto(v) {
   try { if (v) localStorage.setItem('kader.photo', v); else localStorage.removeItem('kader.photo'); } catch (e) {}
   updateAuthUI();
@@ -2423,10 +2458,8 @@ function viewTitle(id, keepScroll) {
 var RDS = { dir: 'rtl', size: 'width', mode: 'scroll' };
 var RDS_OK = { dir: ['rtl', 'ltr'], size: ['width', 'height', 'medium'], mode: ['scroll', 'page'] };
 function loadReaderSet() {
-  try {
-    var j = JSON.parse(localStorage.getItem('kader.rd') || 'null') || {}, k;
-    for (k in RDS) if (j[k] && RDS_OK[k].indexOf(j[k]) > -1) RDS[k] = j[k];
-  } catch (e) {}
+  var j = lsJSON('kader.rd', {}, isObj), k;
+  for (k in RDS) if (typeof j[k] === 'string' && RDS_OK[k].indexOf(j[k]) > -1) RDS[k] = j[k];
 }
 function applyReaderSet() {
   var d = document.documentElement;
@@ -2984,7 +3017,7 @@ var GH = {
 };
 var GHX = { busy: false };
 
-function ghToken() { try { return localStorage.getItem(GH.key) || ''; } catch (e) { return ''; } }
+function ghToken() { return lsGet(GH.key, ''); }
 function ghSetToken(v) {
   try { if (v) localStorage.setItem(GH.key, v); else localStorage.removeItem(GH.key); } catch (e) {}
 }
@@ -3112,16 +3145,16 @@ function editDraft(t, chs) {
 function snapForm() {
   if (!AD || (AD.mode !== 'new' && AD.mode !== 'edit')) return;
   var g = function (id) { var el = $(id); return el ? el.value : null; };
-  if ($('ad-ar')) AD.ar = g('ad-ar');
-  if ($('ad-en')) AD.en = g('ad-en');
-  if ($('ad-author')) AD.author = g('ad-author');
-  if ($('ad-desc')) AD.dAr = g('ad-desc');
-  if ($('ad-descen')) AD.dEn = g('ad-descen');
+  if (document.getElementById('ad-ar')) AD.ar = g('ad-ar');
+  if (document.getElementById('ad-en')) AD.en = g('ad-en');
+  if (document.getElementById('ad-author')) AD.author = g('ad-author');
+  if (document.getElementById('ad-desc')) AD.dAr = g('ad-desc');
+  if (document.getElementById('ad-descen')) AD.dEn = g('ad-descen');
 }
 function snapChapter() {
   if (!AD || AD.mode !== 'chapter') return;
-  if ($('ch-num')) AD.num = $('ch-num').value;
-  if ($('ch-name')) AD.name = $('ch-name').value;
+  if (document.getElementById('ch-num')) AD.num = document.getElementById('ch-num').value;
+  if (document.getElementById('ch-name')) AD.name = document.getElementById('ch-name').value;
 }
 
 /* ---------- the panel ---------- */
@@ -3822,7 +3855,7 @@ function addPageLink() {
 var PTR = { on: false, y0: 0, x0: 0, d: 0, axis: '', busy: false, seq: 0, th: 64, max: 96 };
 
 function ptrMount() {
-  if ($('ptr')) return;
+  if (document.getElementById('ptr')) return;
   var el = document.createElement('div');
   el.id = 'ptr';
   el.className = 'ptr';
@@ -4022,32 +4055,103 @@ function staleShell() {
   }
   return false;
 }
-function boot() {
-  if (staleShell()) return;
-  STATIC_DOC = !!pathRoute();
-  try { state.theme = localStorage.getItem('kader.theme') || state.theme; } catch (e) {}
-  try { state.lang = localStorage.getItem('kader.lang') === 'en' ? 'en' : 'ar'; } catch (e) {}
-  try { state.list = JSON.parse(localStorage.getItem('kader.list') || '[]') || []; } catch (e) {}
-  if (!state.theme) state.theme = 'dark';
-  loadSession();
-  loadReaderSet();
-  applyTheme();
-  applyReaderSet();
-  bind();
-  updateAuthUI();
-  render();     /* the chrome first, then the real data when it arrives */
-  route();      /* and whatever URL this page was opened on */
-  load();
-  if (ME.refresh) {
-    loadDoc().then(function (d) {
-      if (!d) return;
-      DOC = d;
-      ME.name = DOC.name || ME.name;
-      state.list = (DOC.lists || []).slice();
-      try { localStorage.setItem('kader.list', JSON.stringify(state.list)); } catch (e) {}
-      updateAuthUI(); render(); route();
-    }).catch(function () { clearSession(); updateAuthUI(); });
+/* ---------- build handshake ----------
+   The page and the script must come from the same build. A browser that keeps an
+   old index.html and fetches a new app.js gets a shell with elements the script
+   does not expect; that used to abort the boot and leave skeletons up forever.
+   Now it reloads once from the network, and if the reload cannot help, it draws
+   what it can and says what broke. */
+var BUILD = '11';
+var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
+function shellMismatch() {
+  var m = document.querySelector('meta[name="kader-build"]');
+  var v = m ? String(m.getAttribute('content') || '') : '';
+  if (v && v !== BUILD) return 'shell ' + v + ' / script ' + BUILD;
+  for (var i = 0; i < SHELL_NEEDS.length; i++) {
+    if (!document.getElementById(SHELL_NEEDS[i])) return 'shell missing #' + SHELL_NEEDS[i];
+  }
+  return '';
+}
+function selfHeal(why) {
+  var last = 0;
+  try { last = parseInt(sessionStorage.getItem('kader.heal') || '0', 10) || 0; } catch (e) {}
+  /* one attempt a minute: a reload loop would be worse than the stale page */
+  if (last && Date.now() - last < 60000) return false;
+  try { sessionStorage.setItem('kader.heal', String(Date.now())); } catch (e) {}
+  try {
+    var u = location.href.split('#')[0];
+    u += (u.indexOf('?') > -1 ? '&' : '?') + 'b=' + encodeURIComponent(BUILD) + location.hash;
+    location.replace(u);
+    return true;
+  } catch (e) { return false; }
+}
+var BOOTERR = null;
+function step(name, fn) {
+  try { fn(); return true; }
+  catch (e) {
+    if (!BOOTERR) BOOTERR = { at: name, msg: String((e && e.message) || e) };
+    return false;
   }
 }
+/* the page never stays on skeletons: whatever broke, it says so here */
+function showBootError() {
+  var t = {};
+  try { t = T() || {}; } catch (e) {}
+  var box = document.getElementById('empty') || document.getElementById('main');
+  if (!box) return;
+  box.innerHTML = '<div class="frame state"><span class="kick">BOOT</span><b>' +
+    esc(t.errTitle || 'تعذّر تحميل الصفحة') + '</b><p>' + esc(t.errLine || '') + '</p>' +
+    (BOOTERR ? '<p class="sync-err" dir="ltr">' + esc(BOOTERR.at + ': ' + BOOTERR.msg) + '</p>' : '') +
+    '<button class="btn ghost" type="button" data-retry="1">' + esc(t.retry || 'إعادة المحاولة') + '</button></div>';
+  box.removeAttribute('hidden');
+}
+function boot() {
+  if (staleShell()) return;
+  var why = shellMismatch();
+  if (why && selfHeal(why)) return;
+  STATIC_DOC = !!pathRoute();
+  step('storage', function () {
+    var th = lsGet('kader.theme', '');
+    if (th === 'light' || th === 'dark') state.theme = th;
+    state.lang = lsGet('kader.lang', 'ar') === 'en' ? 'en' : 'ar';
+    state.list = lsJSON('kader.list', [], isArr);
+  });
+  step('session', function () { loadSession(); loadReaderSet(); });
+  step('theme', function () { applyTheme(); applyReaderSet(); });
+  step('bind', function () { bind(); });
+  step('auth', function () { updateAuthUI(); });
+  step('render', function () { render(); });   /* the chrome first, then the data */
+  step('route', function () { route(); });     /* and whatever URL this page opened on */
+  step('load', function () { load(); });
+  if (BOOTERR) showBootError();
+  if (ME.refresh) {
+    step('doc', function () {
+      loadDoc().then(function (d) {
+        if (!d) return;
+        DOC = d;
+        ME.name = DOC.name || ME.name;
+        state.list = isArr(DOC.lists) ? DOC.lists.slice() : [];
+        lsSet('kader.list', JSON.stringify(state.list));
+        updateAuthUI(); render(); route();
+      }).catch(function () { clearSession(); updateAuthUI(); });
+    });
+  }
+}
+/* a throw anywhere before the first render must not look like a slow network */
+window.addEventListener('error', function (e) {
+  if (state.loaded || state.failed) return;
+  state.loaded = true; state.failed = true;
+  if (!BOOTERR) BOOTERR = { at: 'script', msg: String((e && e.message) || 'error') };
+  try { render(); } catch (err) {}
+  showBootError();
+});
+window.addEventListener('unhandledrejection', function (e) {
+  if (state.loaded || state.failed) return;
+  state.loaded = true; state.failed = true;
+  var r = e && e.reason;
+  if (!BOOTERR) BOOTERR = { at: 'promise', msg: String((r && r.message) || r || 'rejected') };
+  try { render(); } catch (err) {}
+  showBootError();
+});
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
