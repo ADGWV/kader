@@ -333,6 +333,8 @@ var I18N = {
     cEditFail: 'التعديل ما اتحفظش.',
     repComment: 'بلاغ عن التعليق',
     cReply: 'رد',
+    showReplies: 'عرض الردود ({n})',
+    hideReplies: 'إخفاء الردود',
     cReplyingTo: 'بترد على',
     cCancelReply: 'إلغاء الرد',
     cReplyDone: 'الرد اتنشر.',
@@ -735,6 +737,8 @@ var I18N = {
     cEditFail: 'The edit did not save.',
     repComment: 'Report this comment',
     cReply: 'Reply',
+    showReplies: 'View {n} replies',
+    hideReplies: 'Hide replies',
     cReplyingTo: 'Replying to',
     cCancelReply: 'Cancel reply',
     cReplyDone: 'Reply posted.',
@@ -1624,19 +1628,33 @@ function bind() {
       var rid = rq.getAttribute('data-creply'), rc = null;
       for (var qi = 0; qi < CMT.list.length; qi++) if (CMT.list[qi].id === rid) rc = CMT.list[qi];
       if (rc) {
-        /* one level only: answering a reply answers the comment it belongs to */
+        /* one level only: a reply to a reply stays in the same thread, and the
+           notice still goes to the person being answered */
         var rootId = rc.replyTo || rc.id;
-        var root = rc;
-        if (rc.replyTo) {
-          for (var rj = 0; rj < CMT.list.length; rj++) if (CMT.list[rj].id === rc.replyTo) root = CMT.list[rj];
-        }
-        CMT.reply = { id: rc.id, rootId: rootId, uid: root.uid || '', name: root.name || '', text: root.text || '' };
+        CMT.reply = { onId: rc.id, rootId: rootId, uid: rc.uid || '', name: rc.name || '', isReply: !!rc.replyTo };
+        if (rootId !== rc.id) CMT.open[rootId] = true;
         renderComments();
-        var box = document.getElementById('cmt-text');
-        if (box) { try { box.focus({ preventScroll: true }); } catch (err) { box.focus(); } }
+        var rbox = document.getElementById('cr-text');
+        if (rbox) { try { rbox.focus({ preventScroll: true }); } catch (err) { rbox.focus(); } }
       }
       return;
     }
+    var th = e.target && e.target.closest ? e.target.closest('[data-cthread]') : null;
+    if (th) {
+      e.preventDefault();
+      var tid = th.getAttribute('data-cthread');
+      var btnTop = th.getBoundingClientRect().top + window.pageYOffset;
+      CMT.open[tid] = !CMT.open[tid];
+      renderComments();
+      var again = document.querySelector('[data-cthread="' + tid + '"]');
+      if (again) {
+        var afterTop = again.getBoundingClientRect().top + window.pageYOffset;
+        if (Math.abs(afterTop - btnTop) > 1) window.scrollBy(0, afterTop - btnTop);
+      }
+      return;
+    }
+    var rqs = e.target && e.target.closest ? e.target.closest('[data-crq-send]') : null;
+    if (rqs) { e.preventDefault(); postReply(); return; }
     var rqc = e.target && e.target.closest ? e.target.closest('[data-crq-cancel]') : null;
     if (rqc) { e.preventDefault(); CMT.reply = null; renderComments(); return; }
     var ced = e.target && e.target.closest ? e.target.closest('[data-cedit]') : null;
@@ -1683,6 +1701,11 @@ function bind() {
   });
   document.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'au-q') { ADU.q = e.target.value; renderAdminUsers(); return; }
+    if (e.target && e.target.id === 'cr-text') {
+      var cn = document.getElementById('cr-count');
+      if (cn) cn.textContent = e.target.value.length + ' / 500';
+      return;
+    }
     if (!e.target || e.target.id !== 'cmt-text') return;
     CMT.draft = e.target.value;
     var n = document.getElementById('cmt-count');
@@ -1690,6 +1713,7 @@ function bind() {
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'cmt-text') { e.preventDefault(); postComment(); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'cr-text') { e.preventDefault(); postReply(); }
     if (e.key !== 'Escape') return;
     if ($('chsheet').getAttribute('data-open') === '1') closeChSheet();
   });
@@ -3695,7 +3719,7 @@ function paintReportsLink() {
 }
 
 /* ---------- likes and comments ---------- */
-var CMT = { id: '', list: [], busy: false, fail: false, draft: '', editing: '', reply: null };
+var CMT = { id: '', list: [], busy: false, fail: false, draft: '', editing: '', reply: null, open: {} };
 function mapComment(doc) {
   var f = doc.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
@@ -3707,7 +3731,7 @@ function commentsUrl(id) {
   return fsDocs('titles/' + encodeURIComponent(id) + '/comments') + '?pageSize=50&key=' + encodeURIComponent(FIREBASE.apiKey);
 }
 function loadComments(id) {
-  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '', editing: '', reply: CMT.id === id ? CMT.reply : null };
+  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '', editing: '', reply: CMT.id === id ? CMT.reply : null, open: CMT.id === id ? CMT.open : {} };
   renderComments();
   fsGet(commentsUrl(id)).then(function (j) {
     if (CMT.id !== id) return;
@@ -3722,10 +3746,10 @@ function loadComments(id) {
     renderComments();
   });
 }
-function commentHtml(c) {
+function commentHtml(c, isReply) {
   var t = T(), mine = !!ME.uid && c.uid === ME.uid, liked = !!ME.uid && c.likes.indexOf(ME.uid) > -1;
   var ini = String(c.name || '?').trim().charAt(0).toUpperCase() || '?';
-  return '<div class="cmt">' +
+  return '<div class="cmt' + (isReply ? ' rep' : '') + '">' +
       '<span class="av' + (c.photoUrl ? ' has' : '') + '">' +
         (c.photoUrl ? '<img src="' + esc(c.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
       '<div class="cmt-b">' +
@@ -3734,9 +3758,6 @@ function commentHtml(c) {
             : '<b>' + esc(c.name || '—') + '</b>') +
           '<small class="n">' + esc(fmtDate(c.at) || '') + '</small>' +
           (c.editedAt ? '<small class="cmt-ed">' + esc(t.cEdited) + '</small>' : '') + '</div>' +
-        (c.replyTo
-          ? '<div class="cmt-q"><b>' + esc(c.replyToName || '') + '</b> ' + esc(c.replyToText || '') + '</div>'
-          : '') +
         (CMT.editing === c.id
           ? '<div class="cmt-edit"><textarea id="ce-text" rows="3" maxlength="500">' + esc(c.text || '') + '</textarea>' +
             '<div class="cmt-ebar"><button class="btn solid sm" type="button" data-cesave="' + esc(c.id) + '">' + esc(t.cSave) + '</button>' +
@@ -3758,6 +3779,18 @@ function commentHtml(c) {
       '</div>' +
     '</div>';
 }
+/* the composer opens under the comment being answered, not at the bottom */
+function replyComposerHtml() {
+  var t = T();
+  return '<div class="cmt-inline">' +
+    '<div class="cmt-rq"><span>' + esc(t.cReplyingTo) + ' <b>' + esc((CMT.reply && CMT.reply.name) || '') + '</b></span>' +
+      '<button type="button" class="cmt-x" data-crq-cancel="1" aria-label="' + esc(t.cCancelReply) + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>' +
+    '<textarea id="cr-text" rows="2" maxlength="500" placeholder="' + esc(t.cmtPh) + '"></textarea>' +
+    '<div class="cmt-row"><small class="n" id="cr-count">0 / 500</small>' +
+      '<button class="btn solid sm" type="button" data-crq-send="1">' + esc(t.cmtSend) + '</button></div>' +
+  '</div>';
+}
 function renderComments() {
   var box = document.getElementById('cmt-body');
   if (!box) return;
@@ -3773,10 +3806,6 @@ function renderComments() {
   } else {
     write = '<div class="frame cmt-in">' +
       '<label class="sr" for="cmt-text">' + esc(t.cmtPh) + '</label>' +
-      (CMT.reply ? '<div class="cmt-rq"><span>' + esc(t.cReplyingTo) + ' <b>' + esc(CMT.reply.name || '') +
-        '</b>: ' + esc(String(CMT.reply.text || '').slice(0, 80)) + '</span>' +
-        '<button type="button" class="cmt-x" data-crq-cancel="1" aria-label="' + esc(t.cCancelReply) + '">' +
-        '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>' : '') +
       '<textarea id="cmt-text" rows="3" maxlength="500" placeholder="' + esc(t.cmtPh) + '">' + esc(CMT.draft || '') + '</textarea>' +
       '<div class="cmt-row"><small class="n" id="cmt-count">0 / 500</small>' +
         '<button class="btn solid sm" type="button" id="cmt-send">' + esc(t.cmtSend) + '</button></div>' +
@@ -3786,7 +3815,34 @@ function renderComments() {
   if (CMT.busy) list = '<div class="cmt-skel"><i></i><i></i></div>';
   else if (CMT.fail) list = '<p class="cmt-note">' + esc(t.errLine) + '</p>';
   else if (!CMT.list.length) list = '<p class="cmt-note">' + esc(t.cmtEmpty) + '</p>';
-  else list = '<div class="rows cmt-list">' + CMT.list.map(commentHtml).join('') + '</div>';
+  else {
+    /* top-level comments keep the list; replies live under their parent, newest
+       first, hidden until asked for. Nothing nests deeper than one level. */
+    var tops = CMT.list.filter(function (c) { return !c.replyTo; });
+    var kids = {};
+    CMT.list.forEach(function (c) {
+      if (!c.replyTo) return;
+      (kids[c.replyTo] = kids[c.replyTo] || []).push(c);
+    });
+    Object.keys(kids).forEach(function (k) {
+      kids[k].sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+    });
+    var withComposer = function (html, id) {
+      return html + (CMT.reply && CMT.reply.onId === id ? replyComposerHtml() : '');
+    };
+    list = '<div class="rows cmt-list">' + tops.map(function (top) {
+      var reps = kids[top.id] || [], open = !!CMT.open[top.id];
+      var head = withComposer(commentHtml(top, false), top.id);
+      var toggle = reps.length
+        ? '<button class="cmt-more" type="button" data-cthread="' + esc(top.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+          esc((open ? t.hideReplies : t.showReplies.replace('{n}', String(reps.length)))) + '</button>'
+        : '';
+      var body = open
+        ? '<div class="cmt-reps">' + reps.map(function (r) { return withComposer(commentHtml(r, true), r.id); }).join('') + '</div>'
+        : '';
+      return '<div class="cmt-thread">' + head + toggle + body + '</div>';
+    }).join('') + '</div>';
+  }
   box.innerHTML = write + list;
 }
 function toggleTitleLike(id) {
@@ -3835,6 +3891,48 @@ function toggleCommentLike(cid) {
     }).catch(function () {
       c.likes = before; renderComments(); toast(T().likeFail);
     });
+}
+function postReply() {
+  var el = document.getElementById('cr-text');
+  var t = T();
+  if (!ME.uid || !el || !CMT.reply) return;
+  if (blockedNow()) { toast(blockedNote()); return; }
+  var text = String(el.value || '').replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  if (text.length > 500) { toast(t.cmtTooLong); return; }
+  var rq = CMT.reply;
+  /* answering a reply names the person in the text, the way a thread reads */
+  /* the isolate keeps "@name" reading left to right inside an Arabic sentence */
+  var shown = rq.isReply && rq.name ? '\u2066@' + rq.name + '\u2069 ' + text : text;
+  if (shown.length > 500) shown = shown.slice(0, 500);
+  var tt = byId(CMT.id) || {};
+  fsCreate('titles/' + encodeURIComponent(CMT.id) + '/comments', {
+    uid: fstr(ME.uid),
+    name: fstr(displayName()),
+    photoUrl: fstr(photoShown()),
+    text: fstr(shown),
+    at: fstr(new Date().toISOString()),
+    likes: farr([]),
+    replyTo: fstr(rq.rootId),
+    replyToUid: fstr(rq.uid || ''),
+    replyToName: fstr(rq.name || '')
+  }).then(function (doc) {
+    CMT.list.unshift(mapComment(doc));
+    CMT.open[rq.rootId] = true;
+    CMT.reply = null;
+    if (rq.uid && rq.uid !== ME.uid) {
+      notifyUser(rq.uid, {
+        type: fstr('reply'), from: fstr(ME.uid), fromName: fstr(displayName()), fromPhoto: fstr(photoShown()),
+        titleId: fstr(CMT.id), titleName: fstr(state.lang === 'en' ? (tt.en || tt.ar || '') : (tt.ar || tt.en || '')),
+        commentId: fstr(rq.rootId), commentText: fstr(shown.slice(0, 120)),
+        at: fstr(new Date().toISOString()), read: fBool(false)
+      });
+    }
+    renderComments();
+    toast(t.cReplyDone);
+  }).catch(function (e) {
+    toast(t.cmtFail + ' ' + String((e && e.message) || e));
+  });
 }
 function postComment() {
   var el = document.getElementById('cmt-text');
@@ -5672,7 +5770,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '21';
+var BUILD = '22';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
