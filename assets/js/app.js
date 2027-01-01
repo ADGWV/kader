@@ -130,6 +130,26 @@ var I18N = {
     errMany: 'محاولات كثيرة. جرّب بعد قليل.',
     errDisabled: 'هذا الحساب موقوف.',
     errGeneric: 'تعذّر إتمام الطلب. حاول مرة أخرى.',
+    exploreTitle: 'استكشف',
+    exploreDesc: 'كل العناوين، مع تصفية بالتصنيف والحالة والترتيب.',
+    searchTitle: 'بحث',
+    searchDesc: 'ابحث عن عنوان بالعربية أو الإنجليزية أو باسم المؤلف.',
+    resultsLabel: 'النتائج',
+    allGenres: 'كل التصنيفات',
+    allStatus: 'كل الحالات',
+    fStatus: 'الحالة',
+    fSort: 'الترتيب',
+    sortUpdate: 'الأحدث تحديثًا',
+    sortRank: 'الأعلى تقييمًا',
+    sortNew: 'الأحدث إصدارًا',
+    sortAlpha: 'أبجديًا',
+    clearFilters: 'مسح التصفية',
+    noHits: 'لا عنوان بهذه التصفية',
+    noHitsLine: 'جرّب تصنيفًا آخر، أو امسح التصفية.',
+    searchNone: 'لا نتائج مطابقة',
+    searchNoneLine: 'جرّب كلمة أقصر، أو اسم المؤلف.',
+    searchHintLine: 'اكتب اسم عنوان بالعربية أو الإنجليزية، أو اسم المؤلف.',
+    loading: 'جارٍ التحميل…',
     noGenreHits: 'لا عناوين في هذا التصنيف',
     noGenreLine: 'التصنيف موجود لكن لا يوجد عنوان منشور فيه بعد.',
     clear: 'إزالة التصفية'
@@ -239,6 +259,26 @@ var I18N = {
     errMany: 'Too many attempts. Try again shortly.',
     errDisabled: 'This account is disabled.',
     errGeneric: 'Could not complete that. Try again.',
+    exploreTitle: 'Explore',
+    exploreDesc: 'Every title, filtered by genre, status and order.',
+    searchTitle: 'Search',
+    searchDesc: 'Search by Arabic or English title, or by author.',
+    resultsLabel: 'Results',
+    allGenres: 'All genres',
+    allStatus: 'Any status',
+    fStatus: 'Status',
+    fSort: 'Order',
+    sortUpdate: 'Latest update',
+    sortRank: 'Top ranked',
+    sortNew: 'Newest',
+    sortAlpha: 'A to Z',
+    clearFilters: 'Clear filters',
+    noHits: 'No title matches these filters',
+    noHitsLine: 'Try another genre, or clear the filters.',
+    searchNone: 'No matching titles',
+    searchNoneLine: 'Try a shorter word, or the author name.',
+    searchHintLine: 'Type a title in Arabic or English, or an author name.',
+    loading: 'Loading…',
     noGenreHits: 'No titles in this genre',
     noGenreLine: 'The genre exists, but nothing is published in it yet.',
     clear: 'Clear filter'
@@ -290,6 +330,8 @@ function normGenre(x) {
 }
 
 /* ---------- state ---------- */
+/* true when this document is one of the generated title pages, not the app root */
+var STATIC_DOC = false;
 var state = {
   lang: 'ar',
   theme: 'dark',
@@ -298,6 +340,8 @@ var state = {
   loaded: false,
   failed: false,
   query: '',
+  ex: { genre: '', status: '', sort: '' },
+  sq: '',
   genre: null,
   list: []
 };
@@ -352,9 +396,8 @@ function applyLang() {
   if (lt) lt.textContent = ar ? 'EN' : 'ع';
   var lb = $('lang-btn');
   if (lb) lb.setAttribute('aria-label', T().langBtn);
-  var qd = $('q-desk'), qm = $('q-mob');
+  var qd = $('q-desk');
   if (qd) qd.placeholder = T().searchPh;
-  if (qm) qm.placeholder = T().searchPh;
   var sb = $('search-btn');
   if (sb) sb.setAttribute('aria-label', T().searchBtn);
   var fl = $('foot-l'), fr = $('foot-r');
@@ -372,11 +415,13 @@ function renderNav() {
     (has('library') ? '<a href="#library">' + esc(t.nav.library) + '</a>' : '') +
     (has('ranked') ? '<a href="#ranked">' + esc(t.nav.ranked) + '</a>' : '') +
     (has('genres') ? '<a href="#genres">' + esc(t.nav.genres) + '</a>' : '');
-  var rt = parseRoute(), act = rt.view === 'lists' ? 'lists' : rt.view === 'account' ? 'account' : 'home';
+  var rt = parseRoute();
+  var act = rt.view === 'lists' ? 'lists' : rt.view === 'account' ? 'account'
+    : (rt.view === 'explore' || rt.view === 'search') ? 'explore' : 'home';
   var on = function (k) { return act === k ? ' on' : ''; };
   $('tabbar').innerHTML =
     '<a class="tab' + on('home') + '" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>' + esc(t.tabs.home) + '</span></a>' +
-    '<a class="tab' + on('explore') + '" href="#top" data-search="1"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>' + esc(t.tabs.explore) + '</span></a>' +
+    '<a class="tab' + on('explore') + '" href="' + L('/explore') + '"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>' + esc(t.tabs.explore) + '</span></a>' +
     '<a class="tab' + on('lists') + '" href="' + L('/lists') + '"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>' + esc(t.tabs.lists) + '</span></a>' +
     '<a class="tab' + on('account') + '" href="' + L('/account') + '"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>' + esc(t.tabs.account) + '</span></a>';
   $('lbl-continue').innerHTML = '<b>' + esc(t.continueLabel) + '</b>';
@@ -386,7 +431,6 @@ function renderNav() {
   $('lbl-ranked').innerHTML = '<b>' + esc(t.rankedLabel) + '</b>';
   $('lbl-genres').innerHTML = '<b>' + esc(t.genresLabel) + '</b>';
   $('sys-state').textContent = state.failed ? t.sysLocal : t.sysOnline;
-  $('sheet-title').textContent = t.searchBtn;
 }
 
 function renderHero() {
@@ -474,19 +518,15 @@ function rowHtml(item) {
 }
 
 function visibleTitles() {
-  var q = state.query.trim().toLowerCase();
   return state.titles.filter(function (t) {
     if (state.genre && (t.genres || []).indexOf(state.genre) === -1) return false;
-    if (!q) return true;
-    var hay = [t.ar, t.en, t.dAr, t.dEn, (t.genres || []).map(gname).join(' '), (t.genres || []).join(' ')]
-      .join(' ').toLowerCase();
-    return hay.indexOf(q) > -1;
+    return true;
   });
 }
 
 function renderLibrary() {
   var list = visibleTitles();
-  var filtered = !!(state.genre || state.query.trim());
+  var filtered = !!state.genre;
   /* the featured title is in the list like any other, just not pinned to the first row */
   if (!filtered && list.length > 1) {
     list = list.filter(function (t) { return t.id !== state.heroId; })
@@ -560,28 +600,215 @@ function render() {
   renderActive();
 }
 
-/* ---------- search sheet ---------- */
-function renderSheet() {
-  var q = state.query.trim(), box = $('sheet-res');
-  if (!q) { box.innerHTML = '<div class="empty">' + esc(T().searchHint) + '</div>'; return; }
-  var hits = visibleTitles();
-  box.innerHTML = hits.length ? hits.map(rowHtml).join('') : '<div class="empty">' + esc(T().searchEmpty) + '</div>';
+/* ---------- explore and search ---------- */
+/* Arabic search has to ignore the things people do not type: harakat, and the
+   alef / ya / ta marbuta shapes that vary from keyboard to keyboard. */
+function normAr(v) {
+  return String(v == null ? '' : v).toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647');
 }
-function openSheet() {
-  $('sheet').setAttribute('data-open', '1');
-  renderSheet();
-  var m = $('q-mob');
-  m.value = state.query;
-  setTimeout(function () { m.focus(); }, 40);
+function searchTitles(q) {
+  var n = normAr(q).trim();
+  if (!n) return [];
+  return state.titles.filter(function (t) {
+    var hay = normAr([t.ar, t.en, t.author].join(' '));
+    return hay.indexOf(n) > -1;
+  });
 }
-function closeSheet() {
-  $('sheet').setAttribute('data-open', '0');
-  if (state.query) {
-    state.query = '';
-    $('q-mob').value = '';
-    $('q-desk').value = '';
-    renderLibrary();
+var SORTS = ['update', 'rank', 'new', 'alpha'];
+function sortTitles(list, sort) {
+  var arr = list.slice();
+  if (sort === 'rank') {
+    arr.sort(function (a, b) { return (b.rating || 0) - (a.rating || 0) || (b.ch || 0) - (a.ch || 0); });
+  } else if (sort === 'new') {
+    arr.sort(function (a, b) { return (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0) || String(b.created || '').localeCompare(String(a.created || '')); });
+  } else if (sort === 'alpha') {
+    arr.sort(function (a, b) { return name(a).localeCompare(name(b), state.lang === 'ar' ? 'ar' : 'en'); });
+  } else {
+    arr.sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')) || (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0); });
   }
+  return arr;
+}
+function stKey(t) {
+  var s = String(t.status || '');
+  if (s === '\u0645\u0643\u062A\u0645\u0644' || s.toLowerCase() === 'completed') return 'completed';
+  if (s) return 'ongoing';
+  return '';
+}
+function card3Html(t, withMeta) {
+  var cover = t.cover || '';
+  return '<div class="card3">' +
+      '<a href="' + TP(t.id) + '">' +
+        '<span class="art">' + (cover ? '<img src="' + esc(cover) + '" alt="' + esc(name(t)) + '" loading="lazy" decoding="async" width="300" height="450">' : '') + '</span>' +
+        '<span class="nm">' + esc(name(t)) + '</span>' +
+      '</a>' +
+      (withMeta ? '<span class="cmeta">' + metaLine(t) + '</span>' : '') +
+    '</div>';
+}
+function metaLine(t) {
+  var bits = [];
+  if (t.ch) bits.push(nnum(t.ch) + ' ' + esc(T().chapters));
+  if (t.status) bits.push(esc(statusLabel(t)));
+  return bits.join(' <span class="sep">\u00B7</span> ');
+}
+function gridHtml(list, withMeta) {
+  return '<div class="grid3">' + list.map(function (t) { return card3Html(t, withMeta); }).join('') + '</div>';
+}
+function offlineCard() {
+  return '<div class="frame state" style="margin-top:12px"><span class="kick">SYS:LOCAL</span><b>' + esc(T().errTitle) +
+    '</b><p>' + esc(T().errLine) + '</p>' +
+    '<button class="btn ghost" type="button" data-retry="1">' + esc(T().retry) + '</button></div>';
+}
+
+/* --- explore --- */
+function exploreHtml() {
+  var t = T(), ex = state.ex;
+  var genres = {};
+  state.titles.forEach(function (x) { (x.genres || []).forEach(function (g) { genres[g] = (genres[g] || 0) + 1; }); });
+  var keys = Object.keys(genres).sort(function (a, b) { return genres[b] - genres[a]; });
+  var chips = '<button class="fchip' + (ex.genre ? '' : ' on') + '" type="button" data-fgenre="">' + esc(t.allGenres) + '</button>' +
+    keys.map(function (k) {
+      return '<button class="fchip' + (ex.genre === k ? ' on' : '') + '" type="button" data-fgenre="' + esc(k) + '">' +
+        esc(gname(k)) + ' <em>' + esc(num(genres[k])) + '</em></button>';
+    }).join('');
+  return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.exploreTitle) + '</b>' +
+      '<span class="chip" id="ex-count" style="pointer-events:none">' + esc(num(exCount())) + '</span></div>' +
+    '<div class="fbar">' +
+      '<div class="fchips" id="ex-genres">' + chips + '</div>' +
+      '<div class="frow">' +
+        '<label class="sel"><span>' + esc(t.fStatus) + '</span>' +
+          '<select id="ex-status">' +
+            '<option value=""' + (ex.status ? '' : ' selected') + '>' + esc(t.allStatus) + '</option>' +
+            '<option value="ongoing"' + (ex.status === 'ongoing' ? ' selected' : '') + '>' + esc(t.statusOngoing) + '</option>' +
+            '<option value="completed"' + (ex.status === 'completed' ? ' selected' : '') + '>' + esc(t.statusCompleted) + '</option>' +
+          '</select></label>' +
+        '<label class="sel"><span>' + esc(t.fSort) + '</span>' +
+          '<select id="ex-sort">' +
+            '<option value="update"' + (ex.sort === 'update' ? ' selected' : '') + '>' + esc(t.sortUpdate) + '</option>' +
+            '<option value="rank"' + (ex.sort === 'rank' ? ' selected' : '') + '>' + esc(t.sortRank) + '</option>' +
+            '<option value="new"' + (ex.sort === 'new' ? ' selected' : '') + '>' + esc(t.sortNew) + '</option>' +
+            '<option value="alpha"' + (ex.sort === 'alpha' ? ' selected' : '') + '>' + esc(t.sortAlpha) + '</option>' +
+          '</select></label>' +
+        '<button class="fclear" type="button" id="ex-clear" title="' + esc(t.clearFilters) + '" aria-label="' + esc(t.clearFilters) + '"' +
+          (ex.genre || ex.status || ex.sort !== 'update' ? '' : ' hidden') + '>' +
+          '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="ex-body"></div>';
+}
+function exList() {
+  var ex = state.ex;
+  return sortTitles(state.titles.filter(function (t) {
+    if (ex.genre && (t.genres || []).indexOf(ex.genre) === -1) return false;
+    if (ex.status && stKey(t) !== ex.status) return false;
+    return true;
+  }), ex.sort);
+}
+function exCount() { return exList().length; }
+function renderExploreBody() {
+  var box = $('ex-body');
+  if (!box) return;
+  var t = T();
+  if (!state.loaded && !state.failed) { box.innerHTML = '<p class="loadline">' + esc(t.loading) + '</p>'; return; }
+  if (state.failed && !state.titles.length) { box.innerHTML = offlineCard(); return; }
+  var list = exList();
+  if (!list.length) {
+    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.noHits) +
+      '</b><p>' + esc(t.noHitsLine) + '</p>' +
+      '<button class="btn ghost" type="button" id="ex-clear2">' + esc(t.clearFilters) + '</button></div>';
+    return;
+  }
+  box.innerHTML = gridHtml(list, true);
+}
+function viewExplore() {
+  $('view-explore').innerHTML = exploreHtml();
+  renderExploreBody();
+  var c = $('ex-count'); if (c) c.textContent = num(exCount());
+}
+function setExplore(key, val) {
+  state.ex[key] = val;
+  var p = '#/' + state.lang + '/explore' + exQuery(state.ex);
+  try { history.replaceState(null, '', p); } catch (e) { location.hash = p; }
+  var box = $('view-explore');
+  if (!box) return;
+  var head = box.querySelector('.lbl .chip');
+  if (head) head.textContent = num(exCount());
+  var chips = box.querySelectorAll('[data-fgenre]');
+  for (var i = 0; i < chips.length; i++) {
+    var k = chips[i].getAttribute('data-fgenre');
+    chips[i].classList.toggle('on', k === state.ex.genre);
+  }
+  var clr = $('ex-clear');
+  if (clr) clr.hidden = !(state.ex.genre || state.ex.status || state.ex.sort !== 'update');
+  renderExploreBody();
+}
+function clearFilters() {
+  state.ex = { genre: '', status: '', sort: 'update' };
+  try { history.replaceState(null, '', '#/' + state.lang + '/explore'); } catch (e) {}
+  viewExplore();
+}
+
+/* --- search --- */
+function searchHtml() {
+  var t = T();
+  return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.searchTitle) + '</b></div>' +
+    '<div class="srchbar">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>' +
+      '<input id="q-page" type="search" autocomplete="off" enterkeyhint="search" value="' + esc(state.sq) + '" placeholder="' + esc(t.searchPh) + '">' +
+      '<button class="sq" id="q-clear" type="button" aria-label="' + esc(t.clear) + '"' + (state.sq ? '' : ' hidden') + '>' +
+        '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>' +
+    '</div>' +
+    '<div id="sr-body"></div>';
+}
+function viewSearch() {
+  $('view-search').innerHTML = searchHtml();
+  var d = $('q-desk');
+  if (d) d.value = state.sq;
+  renderSearchBody();
+}
+function renderSearchBody() {
+  var box = $('sr-body');
+  if (!box) return;
+  var t = T(), q = state.sq.trim(), clr = $('q-clear');
+  if (clr) clr.hidden = !q;
+  if (!state.loaded && !state.failed) { box.innerHTML = '<p class="loadline">' + esc(t.loading) + '</p>'; return; }
+  if (state.failed && !state.titles.length) { box.innerHTML = offlineCard(); return; }
+  if (!q) {
+    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">SEARCH</span><b>' + esc(t.searchHint) +
+      '</b><p>' + esc(t.searchHintLine) + '</p></div>';
+    return;
+  }
+  var hits = searchTitles(q);
+  if (!hits.length) {
+    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' +
+      esc(t.searchNone) + '</b><p>' + esc(t.searchNoneLine) + '</p>' +
+      '<button class="btn ghost" type="button" id="q-clear2">' + esc(t.clear) + '</button></div>';
+    return;
+  }
+  box.innerHTML = '<div class="lbl" style="margin-top:14px"><b>' + esc(t.resultsLabel) + '</b>' +
+    '<span class="chip" style="pointer-events:none">' + esc(num(hits.length)) + '</span></div>' + gridHtml(hits, true);
+}
+var sqT = null;
+function goSearch(q, src) {
+  q = String(q == null ? '' : q).trim();
+  state.sq = q;
+  var p = '#/' + state.lang + '/search' + searchQuery(q);
+  if (parseRoute().view === 'search') {
+    try { history.replaceState(null, '', p); } catch (e) { location.hash = p; }
+    var d = $('q-desk'), m = $('q-page');
+    if (d && src !== 'desk') d.value = q;
+    if (m && src !== 'page') m.value = q;
+    renderSearchBody();
+  } else {
+    location.hash = p;
+  }
+}
+function onSearchInput(v, src) {
+  clearTimeout(sqT);
+  sqT = setTimeout(function () { goSearch(v, src); }, 220);
 }
 
 /* ---------- toast ---------- */
@@ -678,10 +905,9 @@ function bind() {
     applyLang();
     render();
     requestAnimationFrame(function () { window.scrollTo(0, y); });
-    if ($('sheet').getAttribute('data-open') === '1') renderSheet();
   });
   var sbtn = $('search-btn');
-  if (sbtn) sbtn.addEventListener('click', openSheet);
+  if (sbtn) sbtn.addEventListener('click', function () { location.hash = '#/' + state.lang + '/search'; });
   $('user-btn').addEventListener('click', function () { go(L('/account')); });
   document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('#auth-go,#auth-google,#auth-reset,#auth-out,[data-auth-tab]') : null;
@@ -704,12 +930,9 @@ function bind() {
     var id = e.target && e.target.id;
     if (id === 'f-email' || id === 'f-pass' || id === 'f-name') { e.preventDefault(); submitAuth(); }
   });
-  $('sheet-close').addEventListener('click', closeSheet);
-  $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if ($('chsheet').getAttribute('data-open') === '1') { closeChSheet(); return; }
-    if ($('sheet').getAttribute('data-open') === '1') closeSheet();
+    if ($('chsheet').getAttribute('data-open') === '1') closeChSheet();
   });
   window.addEventListener('hashchange', route);
   window.addEventListener('scroll', rdScroll, { passive: true });
@@ -723,19 +946,33 @@ function bind() {
   $('chsheet-close').addEventListener('click', closeChSheet);
   $('chsheet').addEventListener('click', function (e) { if (e.target === $('chsheet')) closeChSheet(); });
 
-  var qm = $('q-mob');
-  qm.addEventListener('input', function () { state.query = qm.value; $('q-desk').value = qm.value; renderSheet(); });
-  $('q-desk').addEventListener('input', function (e) { state.query = e.target.value; qm.value = e.target.value; renderLibrary(); });
+  /* one search path for the header box and the search page */
+  $('q-desk').addEventListener('input', function (e) { onSearchInput(e.target.value, 'desk'); });
   $('q-desk').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      state.query = e.target.value; renderLibrary();
-      var lib = document.getElementById('library');
-      if (lib && !lib.hasAttribute('hidden')) lib.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (e.key === 'Enter') { clearTimeout(sqT); goSearch(e.target.value, 'desk'); }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'q-page') onSearchInput(e.target.value, 'page');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'q-page') { clearTimeout(sqT); goSearch(e.target.value, 'page'); }
+  });
+  document.addEventListener('change', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'ex-status') setExplore('status', e.target.value);
+    else if (id === 'ex-sort') setExplore('sort', e.target.value || 'update');
+  });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('#q-clear,#q-clear2,#ex-clear,#ex-clear2') : null;
+    if (!el) return;
+    e.preventDefault();
+    if (el.id === 'ex-clear' || el.id === 'ex-clear2') { clearFilters(); return; }
+    goSearch('', 'clear');
+    var m = $('q-page'); if (m) { m.value = ''; m.focus(); }
   });
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-act],[data-genre],[data-stub],[data-clear],[data-retry],[data-search]') : null;
+    var el = e.target.closest ? e.target.closest('[data-act],[data-genre],[data-fgenre],[data-stub],[data-clear],[data-retry],[data-search]') : null;
     if (!el) return;
     if (el.hasAttribute('data-retry')) { e.preventDefault(); load(); return; }
     if (el.hasAttribute('data-clear')) {
@@ -751,7 +988,13 @@ function bind() {
       if (state.genre && lib && !lib.hasAttribute('hidden')) lib.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    if (el.hasAttribute('data-search')) { e.preventDefault(); openSheet(); return; }
+    if (el.hasAttribute('data-search')) { e.preventDefault(); location.hash = '#/' + state.lang + '/search'; return; }
+    if (el.hasAttribute('data-fgenre')) {
+      e.preventDefault();
+      var fg = el.getAttribute('data-fgenre');
+      setExplore('genre', fg === state.ex.genre ? '' : fg);
+      return;
+    }
     if (el.hasAttribute('data-stub')) {
       e.preventDefault();
       toast(el.getAttribute('data-stub') === 'lists' ? T().toastLists : T().toastAccount);
@@ -772,7 +1015,7 @@ function bind() {
       renderActive();
       return;
     }
-    if (act === 'read') { e.preventDefault(); closeSheet(); openReader(el.getAttribute('data-id')); return; }
+    if (act === 'read') { e.preventDefault(); openReader(el.getAttribute('data-id')); return; }
     if (act === 'copy') {
       e.preventDefault();
       var du = el.getAttribute('data-url');
@@ -809,9 +1052,29 @@ function pathRoute() {
   return null;
 }
 function titlePath(lang, id) { return BASE + lang + '/title/' + encodeURIComponent(id) + '/'; }
+function qsParse(str) {
+  var out = {}, parts = String(str || '').split('&'), i, kv;
+  for (i = 0; i < parts.length; i++) {
+    if (!parts[i]) continue;
+    kv = parts[i].split('=');
+    try { out[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' ')); } catch (e) {}
+  }
+  return out;
+}
+/* only the values that differ from the default go into the address */
+function exQuery(ex) {
+  var out = [];
+  if (ex.genre) out.push('genre=' + encodeURIComponent(ex.genre));
+  if (ex.status) out.push('status=' + encodeURIComponent(ex.status));
+  if (ex.sort && ex.sort !== 'update') out.push('sort=' + encodeURIComponent(ex.sort));
+  return out.length ? '?' + out.join('&') : '';
+}
+function searchQuery(q) { return q ? '?q=' + encodeURIComponent(q) : ''; }
 function parseRoute() {
   var h = String(location.hash || '').replace(/^#/, '');
-  var lang = null, m;
+  var lang = null, m, qs = '', qi = h.indexOf('?');
+  if (qi > -1) { qs = h.slice(qi + 1); h = h.slice(0, qi); }
+  var Q = qsParse(qs);
   if ((m = h.match(/^\/(ar|en)(?=\/|$)/))) { lang = m[1]; h = h.slice(m[0].length); }
   if (!h) h = '/';
   if (h === '/' || h === 'top') return { view: 'home', lang: lang };
@@ -819,6 +1082,8 @@ function parseRoute() {
   if ((m = h.match(/^\/read\/([^\/]+)\/([^\/]+)\/?$/))) return { view: 'read', id: decodeURIComponent(m[1]), ch: decodeURIComponent(m[2]), lang: lang };
   if ((m = h.match(/^\/genre\/([^\/]+)\/?$/))) return { view: 'home', genre: decodeURIComponent(m[1]), lang: lang };
   if ((m = h.match(/^\/lists\/?$/))) return { view: 'lists', lang: lang };
+  if ((m = h.match(/^\/explore\/?$/))) return { view: 'explore', lang: lang, ex: { genre: Q.genre || '', status: Q.status || '', sort: Q.sort || 'update' } };
+  if ((m = h.match(/^\/search\/?$/))) return { view: 'search', lang: lang, sq: Q.q || '' };
   if ((m = h.match(/^\/account\/?$/))) return { view: 'account', lang: lang };
   if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
   return { view: 'home', lang: lang };
@@ -829,6 +1094,8 @@ function pathFor(r) {
   if (r.view === 'read') return '#/' + lg + '/read/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(r.ch);
   if (r.view === 'lists') return '#/' + lg + '/lists';
   if (r.view === 'account') return '#/' + lg + '/account';
+  if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
+  if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
   if (r.view === 'home' && r.genre) return '#/' + lg + '/genre/' + encodeURIComponent(r.genre);
   return '#/' + lg;
 }
@@ -844,8 +1111,13 @@ function canon(r) {
     return;
   }
   var p = pathFor(r);
-  if (location.href.split('#')[0] !== BASE) {
-    try { history.replaceState(null, '', p); return; } catch (e) {}
+  if (STATIC_DOC) {
+    /* we are standing on a generated title page. Its shell is the same app, so
+       the address can move back to the root without reloading the document;
+       only if that is refused do we navigate for real. */
+    try { history.replaceState(null, '', BASE + p); return; } catch (e) {}
+    try { location.replace(BASE + p); } catch (e2) { location.href = BASE + p; }
+    return;
   }
   if (String(location.hash) === p) return;
   try { history.replaceState(null, '', p); } catch (e) { location.hash = p; }
@@ -1337,10 +1609,14 @@ function setView(name) {
   show('view-title', name === 'title');
   show('view-lists', name === 'lists');
   show('view-account', name === 'account');
+  show('view-explore', name === 'explore');
+  show('view-search', name === 'search');
   if (name !== 'read' && RD) { RD = null; $('rd-pages').innerHTML = ''; }
 }
 function route() {
-  var r = pathRoute() || parseRoute();
+  /* a real title path wins only on a cold open; once there is a hash, the hash is the route */
+  var hh = String(location.hash || '');
+  var r = (!hh || hh === '#' || hh === '#/') ? (pathRoute() || parseRoute()) : parseRoute();
   if (r.lang) state.lang = r.lang;
   applyLang();
   renderNav();
@@ -1365,9 +1641,19 @@ function route() {
   } else if (r.view === 'account') {
     setView('account');
     viewAccount();
+  } else if (r.view === 'explore') {
+    state.ex = r.ex || { genre: '', status: '', sort: 'update' };
+    setMeta(T().exploreTitle, T().exploreDesc);
+    setView('explore');
+    if (!state.loaded && !state.failed) load(); else viewExplore();
+  } else if (r.view === 'search') {
+    state.sq = r.sq || '';
+    setMeta(T().searchTitle, T().searchDesc);
+    setView('search');
+    if (!state.loaded && !state.failed) load(); else viewSearch();
   }
   closeChSheet();
-  canon(pathRoute() || parseRoute());
+  canon(r);
 }
 function renderActive() {
   var r = parseRoute();
@@ -1375,6 +1661,8 @@ function renderActive() {
   else if (r.view === 'read') viewReader(r.id, r.ch, true);
   else if (r.view === 'lists') viewLists();
   else if (r.view === 'account') viewAccount();
+  else if (r.view === 'explore') viewExplore();
+  else if (r.view === 'search') viewSearch();
 }
 function openReader(id) {
   getChapters(id).then(function (chs) {
@@ -1607,7 +1895,19 @@ function closeChSheet() {
 }
 
 /* ---------- boot ---------- */
+/* A generated title page carries its own copy of the shell. If that copy came
+   from an older build, this script would wire itself into markup that no longer
+   matches. Send the visitor to the live app instead of a half-working page. */
+function staleShell() {
+  var pr = pathRoute();
+  if (pr && !document.getElementById('view-explore')) {
+    try { location.replace(BASE + '#/' + pr.lang + '/title/' + encodeURIComponent(pr.id)); return true; } catch (e) {}
+  }
+  return false;
+}
 function boot() {
+  if (staleShell()) return;
+  STATIC_DOC = !!pathRoute();
   try { state.theme = localStorage.getItem('kader.theme') || state.theme; } catch (e) {}
   try { state.lang = localStorage.getItem('kader.lang') === 'en' ? 'en' : 'ar'; } catch (e) {}
   try { state.list = JSON.parse(localStorage.getItem('kader.list') || '[]') || []; } catch (e) {}
