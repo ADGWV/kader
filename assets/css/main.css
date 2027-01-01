@@ -4,11 +4,14 @@
 @font-face{font-family:'Almarai';src:url('../fonts/Almarai-800.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
 @font-face{font-family:'Plex Mono';src:url('../fonts/PlexMono-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Plex Mono';src:url('../fonts/PlexMono-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+/* display face: Kufam 900, SIL OFL 1.1 (assets/fonts/Kufam-OFL.txt).
+   swap, so a missing file falls back to Cairo rather than showing nothing. */
+@font-face{font-family:'Kufam';src:url('../fonts/Kufam-900.woff2') format('woff2');font-weight:900;font-style:normal;font-display:swap}
 
 :root{
   --mono:'Plex Mono',ui-monospace,SFMono-Regular,"Roboto Mono",Menlo,Consolas,monospace;
   --sans:'Almarai',system-ui,-apple-system,"Segoe UI",sans-serif;
-  --disp:'Cairo','Almarai',system-ui,sans-serif;
+  --disp:'Kufam','Cairo','Almarai',system-ui,sans-serif;
   --sx:5px;
   --r:0px;
 }
@@ -1201,3 +1204,187 @@ html[dir="ltr"] .au-tx small[dir="ltr"]{text-align:left}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .ad-slug{overflow-wrap:anywhere;word-break:break-word}
 .ad-slug span{overflow-wrap:anywhere}
+
+/* ============================================================
+   stage 26 — one button system
+   Every control in the site is one of five roles on one scale:
+     .btn            secondary (outline, the default)
+     .btn.solid      primary (filled ink)
+     .btn.ghost      quiet (hairline border, no weight)
+     .btn.danger     destructive (accent)
+     .btn.icon       icon-only square
+   Sizes: default 40px, .sm 32px. Radius 0 everywhere (the site is sharp).
+   One focus ring, one disabled treatment, one pressed movement.
+   Anything that looks different on purpose is listed at the end as a variant.
+   ============================================================ */
+:root{
+  --btn-h:40px; --btn-h-sm:32px; --btn-h-xs:26px;
+  --btn-px:16px; --btn-px-sm:10px; --btn-px-xs:8px;
+  --btn-fs:12.5px; --btn-fs-sm:11px; --btn-fs-xs:10.5px;
+  --btn-bw:2px; --btn-gap:7px;
+  --btn-shadow:4px 4px 0 var(--sh2); --btn-shadow-sm:3px 3px 0 var(--sh);
+}
+.btn,.btn:link,.btn:visited{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--btn-gap);
+  height:var(--btn-h);min-height:var(--btn-h);padding:0 var(--btn-px);
+  border:var(--btn-bw) solid var(--ink);border-radius:0;box-shadow:none;
+  background:transparent;color:var(--ink);text-decoration:none;
+  font-family:var(--sans);font-weight:800;font-size:var(--btn-fs);line-height:1;
+  white-space:nowrap;cursor:pointer;
+  transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 60ms ease;
+}
+.btn .ico{width:15px;height:15px;flex:0 0 15px}
+.btn:hover{border-color:var(--ink);background:var(--panel2)}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:var(--btn-shadow)}
+.btn.solid:hover{background:var(--ink);color:var(--bg);opacity:.92}
+.btn.ghost{border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--ink);background:var(--panel2)}
+.btn.danger{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);box-shadow:var(--btn-shadow-sm)}
+.btn.danger:hover{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);opacity:.92}
+.btn.ghost.danger{background:transparent;color:var(--acc);border-color:var(--acc);box-shadow:none}
+.btn.ghost.danger:hover{background:transparent;color:var(--acc);border-color:var(--acc);opacity:.85}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+.btn.on .ico{color:var(--acc)}
+.btn.icon{width:var(--btn-h);min-width:var(--btn-h);padding:0}
+.btn.sm{height:var(--btn-h-sm);min-height:var(--btn-h-sm);padding:0 var(--btn-px-sm);
+  font-size:var(--btn-fs-sm);gap:5px;box-shadow:var(--btn-shadow-sm)}
+.btn.sm .ico{width:13px;height:13px;flex:0 0 13px}
+.btn.sm.icon{width:var(--btn-h-sm);min-width:var(--btn-h-sm);padding:0}
+.btn.xs{height:var(--btn-h-xs);min-height:var(--btn-h-xs);padding:0 var(--btn-px-xs);
+  font-size:var(--btn-fs-xs);gap:4px;box-shadow:none}
+.btn.solid:active,.btn.danger:active,.btn.ghost:active,.btn:active{
+  transform:translate(1px,1px);box-shadow:none
+}
+.btn:focus-visible,.btn.solid:focus-visible,.btn.ghost:focus-visible{
+  outline:2px solid var(--acc);outline-offset:2px
+}
+.btn[disabled],.btn.is-off,.btn.off{opacity:.45;pointer-events:none;box-shadow:none;transform:none}
+.btn.block{width:100%}
+/* the modal bar and the two-row action strips share one gap */
+.mact .btn,.au-acts .btn,.rdnav .btn{flex:1;justify-content:center}
+
+/* ---- the same scale for the controls that are not .btn ---- */
+/* comment actions: quiet, hairline on hover, one size */
+.cmt-e,.cmt-d,.cmt-f,.cmt-l{
+  display:inline-flex;align-items:center;gap:4px;
+  height:var(--btn-h-xs);padding:0 var(--btn-px-xs);
+  border:1px solid transparent;border-radius:0;background:none;
+  font-family:var(--sans);font-weight:800;font-size:var(--btn-fs-xs);line-height:1;
+  color:var(--dim);text-decoration:none;cursor:pointer
+}
+.cmt-e:hover,.cmt-d:hover,.cmt-f:hover,.cmt-l:hover{border-color:var(--line);color:var(--ink)}
+.cmt-e:active,.cmt-d:active,.cmt-f:active,.cmt-l:active{transform:translate(1px,1px)}
+.cmt-e:focus-visible,.cmt-d:focus-visible,.cmt-f:focus-visible,.cmt-l:focus-visible{
+  outline:2px solid var(--acc);outline-offset:1px
+}
+.cmt-l .ico{width:12px;height:12px}
+.cmt-d{text-decoration:none}
+/* icon-only squares in the shell keep the button height */
+.sq{width:var(--btn-h);height:var(--btn-h);min-width:var(--btn-h)}
+.fclear{width:var(--btn-h);height:var(--btn-h);border:var(--btn-bw) solid var(--line)}
+.fclear:hover{border-color:var(--ink)}
+/* segmented control and dropdown share the height and the type */
+.seg-b{min-height:var(--btn-h-sm);padding:0 6px;font-size:var(--btn-fs-sm)}
+.dd-btn{min-height:var(--btn-h);font-size:var(--btn-fs)}
+/* filter chips: one height, one padding, one weight */
+.fchip{height:var(--btn-h-sm);padding:0 var(--btn-px-sm);font-size:var(--btn-fs-sm)}
+/* the admin chapter rows: square hit targets on the same scale */
+.tctl button{height:var(--btn-h-sm);min-width:var(--btn-h-sm);padding:0;display:grid;place-items:center;
+  border:1px solid transparent;border-radius:0;background:none;color:var(--ink);
+  font-family:var(--mono);font-size:13px;line-height:1;cursor:pointer}
+.tctl button:hover{border-color:var(--line)}
+.tctl button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.tctl button:disabled{opacity:.35;pointer-events:none}
+.tctl .tdel{color:var(--acc)}
+/* auth tabs and the bottom tab bar: same type weight, their own shape */
+.authtabs button{font-size:var(--btn-fs);font-weight:800}
+.tab{font-size:9.5px;font-weight:800}
+.tab:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+/* the settings row that holds two small buttons */
+.upctl{gap:var(--btn-px-sm)}
+.upctl .btn{min-width:0}
+
+/* ============================================================
+   stage 26 — one field system
+   Every control that takes typing looks the same in both themes:
+   the site's field background, its border, the site font, one height
+   and padding, a muted placeholder, a disabled state and an error state.
+   Nothing keeps the browser's own look. Checkboxes, radios, file pickers
+   and the range are drawn by the site elsewhere and are excluded here.
+   ============================================================ */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+textarea,
+select{
+  display:block;width:100%;min-height:var(--btn-h);
+  padding:10px 11px;border:var(--btn-bw) solid var(--line);border-radius:0;
+  background:var(--panel2);color:var(--ink);
+  font-family:var(--sans);font-size:13px;line-height:1.7;
+  appearance:none;-webkit-appearance:none;
+  transition:border-color 120ms ease,background-color 120ms ease
+}
+html[lang="en"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+html[lang="en"] textarea,
+html[lang="en"] select{font-family:var(--mono);font-size:12.5px}
+textarea{min-height:78px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);background:var(--panel)}
+input:hover:not(:disabled),textarea:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--dim);opacity:1}
+input:disabled,textarea:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+input.bad,textarea.bad,select.bad,input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--acc)}
+/* the live counter under a field with a limit */
+.fcount{display:flex;justify-content:flex-end;margin-top:6px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--dim)}
+.fcount.full{color:var(--acc)}
+/* a field's own error line, same shape as the note */
+.ferr{margin-top:6px;font-family:var(--sans);font-weight:800;font-size:11px;line-height:1.7;color:var(--acc)}
+
+/* ============================================================
+   stage 27 — rhythm and the remaining one-offs
+   Documented roles, so a difference is a decision:
+     panel     2px border in --line   (.frame, .admrows, .replist, .cmt-list, .setpane)
+     row       1px border in --line   (list rows inside a panel, dividers)
+     badge     21px tall, 10.5px/800, 1px border  (.rl, .rl-ban, .chip)
+     eyebrow   11.5px/800, 10px under  (.lbl)
+   Variants kept on purpose: .frame.state.sm (a smaller empty state),
+   .rl-ban (the deleted-title badge), .tab and .seg (their own shapes).
+   ============================================================ */
+/* one badge, three uses */
+.rl,.rl-ban,.chip{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:21px;min-height:21px;padding:0 7px;
+  border:1px solid var(--line);border-radius:0;background:transparent;
+  font-family:var(--sans);font-weight:800;font-size:10.5px;line-height:1;
+  color:var(--ink);white-space:nowrap;vertical-align:middle
+}
+.rl-ban{border-color:var(--ink)}
+.lbl .chip{margin-inline-start:6px;pointer-events:none}
+/* panels share one border and one background */
+.frame,.admrows,.replist,.cmt-list,.setpane,.tsec .cmt-in{border:2px solid var(--line)}
+.frame{border-color:var(--line)}
+/* rows inside a panel are hairlines, never a second panel */
+.adm-row,.urow,.cmt,.rep-row{border-bottom-width:1px}
+.adm-row:last-child,.urow:last-child,.cmt:last-child,.rep-row:last-child{border-bottom:0}
+/* one skeleton, one speed */
+.urow.skel i,.skelgrid .skel i,.skel-line i,.cmt-skel i{
+  background:linear-gradient(100deg,transparent 30%,var(--sh) 50%,transparent 70%);
+  background-size:200% 100%;animation:sk 1.5s linear infinite
+}
+/* the toast: one shape */
+.toast{padding:10px 14px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);
+  font-family:var(--sans);font-weight:800;font-size:12px;line-height:1.5;box-shadow:4px 4px 0 var(--sh2)}
+/* one rhythm for section headers */
+.lbl{margin-bottom:10px}
+.lbl.sec{margin-top:18px}
+/* the tab bar and the reader chrome keep one height */
+.tabs,.tabbar{min-height:56px}
+.rdtop{min-height:52px}
+/* the display face has a taller glyph box than Cairo: give the wordmark room
+   so its descender never meets the latin line under it */
+.logo b{line-height:1.16;padding-bottom:1px}
+.hero h2,.thead h1,.prof-n,.state b{line-height:1.34}
+/* stage 28: the email move, and one member's email shown on demand */
+.mailmove{margin-top:12px;text-align:start}
+.mailmove p{margin:6px 0 10px;font-size:12px;line-height:1.8;color:var(--dim)}
+.mailmove .btn{align-self:flex-start}
+.au-mailrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.au-mailv{color:var(--ink)}
