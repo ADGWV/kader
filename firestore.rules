@@ -87,6 +87,24 @@ service cloud.firestore {
         && request.resource.data.handle.size() >= 3
         && request.resource.data.handle.size() <= 20;
     }
+    // added (build 29): the shape of an honest like. The caller's own entry appears
+    // or disappears, nobody else's entry moves, and likesCount moves by exactly one
+    // in the same direction. The client sends this as one atomic commit (arrayUnion
+    // or arrayRemove plus increment), so two people liking at once both land.
+    function likeMovedOnce() {
+      return request.resource.data.get('likesCount', 0) >= 0 && (
+        (request.resource.data.get('likedBy', []).hasAny([request.auth.uid])
+          && !resource.data.get('likedBy', []).hasAny([request.auth.uid])
+          && request.resource.data.get('likedBy', []).size() == resource.data.get('likedBy', []).size() + 1
+          && request.resource.data.get('likedBy', []).hasAll(resource.data.get('likedBy', []))
+          && request.resource.data.get('likesCount', 0) == resource.data.get('likesCount', 0) + 1)
+        || (!request.resource.data.get('likedBy', []).hasAny([request.auth.uid])
+          && resource.data.get('likedBy', []).hasAny([request.auth.uid])
+          && request.resource.data.get('likedBy', []).size() == resource.data.get('likedBy', []).size() - 1
+          && resource.data.get('likedBy', []).hasAll(request.resource.data.get('likedBy', []))
+          && request.resource.data.get('likesCount', 0) == resource.data.get('likesCount', 0) - 1)
+      );
+    }
     // مسئول and مشرف: delete any comment
     function canModerate() { return signedIn() && (myRole() == 'admin' || myRole() == 'mod'); }
     // مسئول and ناشر: add and edit titles and chapters, and notify list owners
@@ -215,10 +233,13 @@ service cloud.firestore {
       // evaluated left to right and canPublish() costs a document read: a like or a
       // chapter-count recompute never pays for it.
       allow update: if
-        // changed: a blocked or deleted member cannot like or unlike
+        // changed (build 29): a blocked or deleted member cannot like or unlike, and a
+        // like now has to be one entry for the caller plus one step on the counter, in
+        // the same write. Before this, any member could write any count.
         (signedIn()
             && notBlocked()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likesCount']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likesCount'])
+            && likeMovedOnce())
         // the reader recomputes the chapter count on open; allow only that one field, only as a non-negative number
         || (signedIn()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['chaptersCount'])
