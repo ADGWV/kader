@@ -1,155 +1,124 @@
 #!/usr/bin/env node
-/* Build one real, static HTML document per title per language, so a shared link
-   previews with that manga's name and banner instead of the generic site card.
-   Crawlers (WhatsApp, Telegram, X, Facebook) never read past a # and never run JS,
-   so the card has to exist in the served HTML.
+/* One build number, three places, no drift.
 
-   Run it after adding or editing a title:
-     node tools/gen-title-pages.mjs
-   Writes  ar/title/<id>/index.html and en/title/<id>/index.html next to index.html. */
+   The number lives in build.json. This script writes it into
+   - <meta name="kader-build" content="N"> on every page shell,
+   - the ?v=N query on the stylesheet and the script tag,
+   - var BUILD = 'N' in assets/js/app.js,
+   and --check fails (exit 1) when any of those disagree, so a stage
+   cannot ship with a shell from one build and an asset URL from another.
 
-import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
-import { check as checkStamp } from './build-stamp.mjs';
+   Run after bumping build.json:
+     node tools/build-stamp.mjs
+   Verify before shipping (CI does this too):
+     node tools/build-stamp.mjs --check */
+
+import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = process.env.KADER_SITE_URL || 'https://adgwv.github.io/kader/';
-const PROJECT = process.env.KADER_PROJECT || 'vanitas-manga';
-const KEY = process.env.KADER_API_KEY || 'AIzaSyBsUgAqgBRuSdggBq706jXlJ_EM451B8hI';
-const COLLECTION = `${SITE.replace(/\/$/, '')}/titles`;
 const LANGS = ['ar', 'en'];
-const OG_DEFAULT = SITE + 'assets/og.png';
-const SITE_DESC = 'كادر: منصة مانجا عربية. KADER: an Arabic manga library.';
 
-const esc = (s) => String(s == null ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-function fieldVal(f) {
-  if (!f) return null;
-  if ('stringValue' in f) return f.stringValue;
-  if ('integerValue' in f) return parseInt(f.integerValue, 10);
-  if ('doubleValue' in f) return f.doubleValue;
-  if ('booleanValue' in f) return f.booleanValue;
-  if ('timestampValue' in f) return f.timestampValue;
-  if ('arrayValue' in f) return ((f.arrayValue && f.arrayValue.values) || []).map(fieldVal);
-  return null;
+export async function buildNumber(root = ROOT) {
+  const raw = JSON.parse(await readFile(join(root, 'build.json'), 'utf8'));
+  const n = Number(raw.build);
+  if (!Number.isInteger(n) || n <= 0) throw new Error('build.json has no usable "build" number');
+  return n;
 }
 
-function mapTitle(doc) {
-  const f = doc.fields || {}, o = {};
-  for (const k in f) o[k] = fieldVal(f[k]);
-  const id = String(doc.name || '').split('/').pop();
-  const ar = o.nameAr || o.title || '';
-  const en = o.nameEn || '';
-  return {
-    id,
-    ar, en,
-    descAr: o.desc || o.descAr || o.description || '',
-    descEn: o.descEn || o.descriptionEn || '',
-    cover: o.coverUrl || '',
-    banner: o.coverWideUrl || o.bannerUrl || o.coverWide || o.banner || '',
-    updated: o.updatedAt || ''
-  };
-}
-
-async function fetchTitles() {
-  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/titles?pageSize=300&key=${encodeURIComponent(KEY)}`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Firestore ${r.status}`);
-  const j = await r.json();
-  return (j.documents || []).map(mapTitle).filter((t) => t.ar || t.en);
-}
-
-function shareBlock(t, lang) {
-  const name = lang === 'ar' ? (t.ar || t.en) : (t.en || t.ar);
-  const other = lang === 'ar' ? t.en : t.ar;
-  const title = other ? `${name} — ${other}` : name;
-  let desc = (lang === 'ar' ? (t.descAr || t.descEn) : (t.descEn || t.descAr)) || '';
-  if (desc.trim().length < 5) desc = SITE_DESC;
-  const image = t.banner || t.cover || OG_DEFAULT;
-  const sized = image === OG_DEFAULT ? ['<meta property="og:image:type" content="image/png">',
-    '<meta property="og:image:width" content="1200">',
-    '<meta property="og:image:height" content="630">'] : [];
-  const url = `${SITE}${lang}/title/${encodeURIComponent(t.id)}/`;
-  const alt = name;
-  return [
-    `<link rel="canonical" href="${esc(url)}">`,
-    `<meta property="og:type" content="article">`,
-    `<meta property="og:site_name" content="كادر — KADER">`,
-    `<meta property="og:title" content="${esc(title)}">`,
-    `<meta property="og:description" content="${esc(desc)}">`,
-    `<meta property="og:url" content="${esc(url)}">`,
-    `<meta property="og:locale" content="${lang === 'ar' ? 'ar_AR' : 'en_US'}">`,
-    `<meta property="og:locale:alternate" content="${lang === 'ar' ? 'en_US' : 'ar_AR'}">`,
-    `<meta property="og:image" content="${esc(image)}">`,
-    `<meta property="og:image:secure_url" content="${esc(image)}">`,
-    ...sized,
-    `<meta property="og:image:alt" content="${esc(alt)}">`,
-    `<meta name="twitter:card" content="summary_large_image">`,
-    `<meta name="twitter:title" content="${esc(title)}">`,
-    `<meta name="twitter:description" content="${esc(desc)}">`,
-    `<meta name="twitter:image" content="${esc(image)}">`,
-    `<meta name="twitter:image:alt" content="${esc(alt)}">`
-  ].join('\n');
-}
-
-function render(template, t, lang) {
-  const name = lang === 'ar' ? (t.ar || t.en) : (t.en || t.ar);
-  const other = lang === 'ar' ? t.en : t.ar;
-  let desc = (lang === 'ar' ? (t.descAr || t.descEn) : (t.descEn || t.descAr)) || '';
-  if (desc.trim().length < 5) desc = SITE_DESC;
-  const depth = '../../../';
-  let html = template;
-
-  html = html.replace(/<html lang="[^"]*" dir="[^"]*"/,
-    `<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"`);
-  html = html.replace(/<title>[^<]*<\/title>/,
-    `<title>${esc(other ? `${name} — ${other}` : name)}</title>`);
-  html = html.replace(/<meta name="description" content="[^"]*">/,
-    `<meta name="description" content="${esc(desc)}">`);
-  html = html.replace(/<!--share-->[\s\S]*?<!--\/share-->/, `<!--share-->\n${shareBlock(t, lang)}\n<!--/share-->`);
-  /* assets sit three levels up from <lang>/title/<id>/ */
-  html = html.replace(/(href|src)="assets\//g, `$1="${depth}assets/`);
-  html = html.replace('<script>\n/* set language + theme before first paint so nothing flashes */',
-    `<script>window.KADER_BOOT={lang:'${lang}',id:${JSON.stringify(t.id)}};</script>\n<script>\n/* set language + theme before first paint so nothing flashes */`);
-  return html;
-}
-
-const template = await readFile(join(ROOT, 'index.html'), 'utf8');
-if (!template.includes('<!--share-->')) throw new Error('index.html is missing the <!--share--> markers');
-const titles = await fetchTitles();
-let written = 0;
-for (const t of titles) {
+/* every page shell: the root one, plus one per title per language */
+async function shells(root = ROOT) {
+  const out = [join(root, 'index.html')];
   for (const lang of LANGS) {
-    const dir = join(ROOT, lang, 'title', t.id);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, 'index.html'), render(template, t, lang), 'utf8');
-    written++;
+    const dir = join(root, lang, 'title');
+    if (!existsSync(dir)) continue;
+    for (const name of await readdir(dir)) {
+      const p = join(dir, name, 'index.html');
+      if (existsSync(p)) out.push(p);
+    }
+  }
+  return out;
+}
+
+const META = /(<meta\b[^>]*\bname="kader-build"[^>]*\bcontent=")([^"]*)(")/;
+const BUILD_CONST = /(var BUILD = ')([^']*)(';)/;
+const ASSETS = ['css/main.css', 'js/app.js'];
+
+const esc = (f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function assetRe(file, capture) {
+  const q = capture ? '(?:\\?v=([0-9]+))?' : '(?:\\?v=[0-9]*)?';
+  return new RegExp('((?:href|src)="((?:\\.\\.\\/)*)assets\\/' + esc(file) + ')' + q + '"');
+}
+/* the ?v= number on one asset URL, or null when the tag has no query at all */
+function assetQuery(html, file) {
+  const m = html.match(assetRe(file, true));
+  return m ? (m[3] || null) : null;
+}
+function setAssetQuery(html, file, v) {
+  return html.replace(assetRe(file, false), (m, head) => head + '?v=' + v + '"');
+}
+function read1(text, re) {
+  const m = text.match(re);
+  return m ? m[2] : null;
+}
+
+export async function stamp(root = ROOT) {
+  const n = await buildNumber(root);
+  const v = String(n);
+  const touched = [];
+  for (const p of await shells(root)) {
+    const before = await readFile(p, 'utf8');
+    let html = before.replace(META, (m, a, _old, c) => a + v + c);
+    for (const f of ASSETS) html = setAssetQuery(html, f, v);
+    if (html !== before) { await writeFile(p, html, 'utf8'); touched.push(p); }
+  }
+  const appPath = join(root, 'assets/js/app.js');
+  const app = await readFile(appPath, 'utf8');
+  if (!BUILD_CONST.test(app)) throw new Error('assets/js/app.js has no "var BUILD = \'N\';" line to stamp');
+  const nextApp = app.replace(BUILD_CONST, (m, a, _old, c) => a + v + c);
+  if (nextApp !== app) { await writeFile(appPath, nextApp, 'utf8'); touched.push(appPath); }
+  return { build: n, touched };
+}
+
+export async function check(root = ROOT) {
+  const n = await buildNumber(root);
+  const v = String(n);
+  const problems = [];
+  const lines = [];
+  for (const p of await shells(root)) {
+    const html = await readFile(p, 'utf8');
+    const meta = read1(html, META);
+    const css = assetQuery(html, 'css/main.css');
+    const js = assetQuery(html, 'js/app.js');
+    const rel = p.slice(root.length + 1);
+    lines.push(`${rel}: meta=${meta === null ? 'MISSING' : meta} css=${css === null ? 'NO QUERY' : css} js=${js === null ? 'NO QUERY' : js}`);
+    if (meta !== v) problems.push(`${rel}: meta build ${meta === null ? 'is missing' : meta} but build.json says ${v}`);
+    if (css !== v) problems.push(`${rel}: stylesheet query ${css === null ? 'is missing' : css} but build.json says ${v}`);
+    if (js !== v) problems.push(`${rel}: script query ${js === null ? 'is missing' : js} but build.json says ${v}`);
+  }
+  const app = await readFile(join(root, 'assets/js/app.js'), 'utf8');
+  const constN = read1(app, BUILD_CONST);
+  lines.push(`assets/js/app.js: BUILD=${constN === null ? 'MISSING' : constN}`);
+  if (constN !== v) problems.push(`assets/js/app.js: BUILD ${constN === null ? 'is missing' : constN} but build.json says ${v}`);
+  return { build: n, ok: problems.length === 0, problems, lines };
+}
+
+const invoked = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+if (invoked) {
+  if (process.argv.includes('--check')) {
+    const r = await check();
+    r.lines.forEach((l) => console.log(l));
+    if (!r.ok) {
+      r.problems.forEach((p) => console.error('FAIL ' + p));
+      console.error(`build stamp mismatch: every page and asset URL must carry build ${r.build}`);
+      process.exit(1);
+    }
+    console.log(`build stamp ok: ${r.build}`);
+  } else {
+    const r = await stamp();
+    console.log(`stamped build ${r.build} into ${r.touched.length} file(s)`);
+    r.touched.forEach((p) => console.log('  ' + p.slice(ROOT.length + 1)));
   }
 }
-/* a deleted title must not keep a page: prune every <lang>/title/<id>/ whose id
-   is no longer in the collection, or a shared link keeps previewing a manga that
-   is gone. */
-const live = new Set(titles.map((t) => String(t.id)));
-let pruned = 0;
-for (const lang of LANGS) {
-  const dir = join(ROOT, lang, 'title');
-  let names = [];
-  try { names = await readdir(dir); } catch (e) { continue; }
-  for (const name of names) {
-    if (live.has(name)) continue;
-    await rm(join(dir, name), { recursive: true, force: true });
-    pruned++;
-  }
-}
-/* the pages are copied from index.html, so a stale shell would copy a stale
-   build number into every one of them: refuse instead */
-const stamp = await checkStamp(ROOT);
-if (!stamp.ok) {
-  stamp.problems.forEach((p) => console.error('FAIL ' + p));
-  throw new Error('build stamp mismatch after generating title pages: run node tools/build-stamp.mjs');
-}
-console.log(`wrote ${written} page(s) for ${titles.length} title(s) into ${ROOT}/{ar,en}/title/<id>/index.html` +
-  (pruned ? `, pruned ${pruned} stale page(s)` : ''));
