@@ -134,12 +134,14 @@ var I18N = {
     upLinkPh: 'https://…',
     upLinkBad: 'اللينك لازم يبدأ بـ https:// ومن غير مسافات.',
     upLinkOk: 'اللينك اتسجل',
-    upDelay: 'الصورة بتظهر بعد ما GitHub Pages يعيد البناء، خلال دقيقة تقريبًا.',
+    upDelay: 'الصورة بتظهر على طول بعد الرفع، من غير انتظار.',
+    setHost: 'رابط الصور',
+    setHostNote: 'الصور بتتقرأ من raw.githubusercontent.com، فالملف بيبان لحظة ما الـcommit يتسجل. لو الرابط ده مافتحش عند حد، الموقع بيجرّب نفس المسار على دومين الموقع لوحده.',
     upStatusLbl: 'الرفع',
     upStatusOk: 'جيتهاب · متظبط',
     upStatusNo: 'جيتهاب · محتاج توكن',
     setTitle: 'إعدادات الرفع',
-    setLead: 'الأغلفة وصفحات الشابترات بتترفع في مستودع الموقع نفسه على GitHub وتتقرأ من نفس الدومين. محتاج توكن جيتهاب مرة واحدة على الجهاز ده.',
+    setLead: 'الأغلفة وصفحات الشابترات بتترفع في مستودع الموقع نفسه على GitHub وبتتحفظ برابط مباشر من المستودع. محتاج توكن جيتهاب مرة واحدة على الجهاز ده.',
     setRepo: 'المستودع',
     setDir: 'مكان الصور',
     setTokLbl: 'توكن جيتهاب',
@@ -168,6 +170,10 @@ var I18N = {
     chLinkLbl: 'لينك صفحة',
     chLinkAdd: 'أضف الصفحة',
     chLinkOk: 'الصفحة اتضافت',
+    ptrPull: 'اسحب للتحديث',
+    ptrRelease: 'سيب للتحديث',
+    ptrBusy: 'جارٍ التحديث',
+    ptrDone: 'تم التحديث',
     chSec: 'الشابترات',
     chNew: 'شابتر جديد',
     chEdit: 'تعديل الشابتر',
@@ -373,12 +379,14 @@ var I18N = {
     upLinkPh: 'https://…',
     upLinkBad: 'The link must start with https:// and contain no spaces.',
     upLinkOk: 'Link saved',
-    upDelay: 'The image shows up once GitHub Pages rebuilds, about a minute.',
+    upDelay: 'The image appears as soon as it is uploaded, with no wait.',
+    setHost: 'Image host',
+    setHostNote: 'Images are read from raw.githubusercontent.com, so a file shows up the moment the commit lands. If that host does not open for someone, the site falls back to the same path on its own domain by itself.',
     upStatusLbl: 'Uploads',
     upStatusOk: 'GitHub · ready',
     upStatusNo: 'GitHub · token needed',
     setTitle: 'Upload settings',
-    setLead: 'Covers and chapter pages go into the site\'s own repository on GitHub and are served from the same domain. This needs a GitHub token once, on this device.',
+    setLead: 'Covers and chapter pages go into the site\'s own repository on GitHub and are saved with a direct link from it. This needs a GitHub token once, on this device.',
     setRepo: 'Repository',
     setDir: 'Image folder',
     setTokLbl: 'GitHub token',
@@ -407,6 +415,10 @@ var I18N = {
     chLinkLbl: 'Page link',
     chLinkAdd: 'Add page',
     chLinkOk: 'Page added',
+    ptrPull: 'Pull to refresh',
+    ptrRelease: 'Release to refresh',
+    ptrBusy: 'Refreshing',
+    ptrDone: 'Updated',
     chSec: 'Chapters',
     chNew: 'New chapter',
     chEdit: 'Edit chapter',
@@ -1179,6 +1191,7 @@ function bind() {
     if (RD && RD.ch) copyLink('/read/' + encodeURIComponent(RD.id) + '/' + encodeURIComponent(RD.ch.num));
   });
   bindDd();
+  bindPtr();
   bindAdmin();
   bindNative();
   bindModal();
@@ -2525,7 +2538,10 @@ var GH = {
   repo: 'kader',
   branch: 'main',
   dir: 'assets/uploads/',
-  base: 'https://adgwv.github.io/kader/assets/uploads/',
+  /* where a stored URL points: raw serves the file the moment the commit lands,
+     where Pages only has it after a rebuild. Same repo path either way. */
+  raw: 'https://raw.githubusercontent.com/ADGWV/kader/main/',
+  pages: 'https://adgwv.github.io/kader/',
   max: 3 * 1024 * 1024,
   key: 'kader.gh'
 };
@@ -2540,10 +2556,26 @@ function ghApi(path) {
   return 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/' +
     String(path).split('/').map(encodeURIComponent).join('/');
 }
-function ghPageUrl(path) {
-  var p = String(path || '');
-  if (p.indexOf(GH.dir) === 0) p = p.slice(GH.dir.length);
-  return GH.base + p;
+/* path is the full repo path (assets/uploads/...), and GH.raw already ends at
+   the branch, so the stored URL is the repo path on the raw host */
+function ghRawUrl(path) {
+  return GH.raw + String(path || '').replace(/^\/+/, '');
+}
+/* the same file on the Pages domain: the fallback for a raw URL that fails */
+function ghTwin(url) {
+  var u = String(url || '');
+  return u.indexOf(GH.raw) === 0 ? GH.pages + u.slice(GH.raw.length) : '';
+}
+/* one listener for every <img> in the app: a raw URL that does not load swaps to
+   the same path on the site's own domain instead of showing a broken icon.
+   data-fb stops it from looping if that fails too. */
+function imgFallback(e) {
+  var t = e.target;
+  if (!t || t.tagName !== 'IMG' || t.getAttribute('data-fb')) return;
+  var alt = ghTwin(t.getAttribute('src'));
+  if (!alt) return;
+  t.setAttribute('data-fb', '1');
+  t.setAttribute('src', alt);
 }
 function upErrText(code, status, body) {
   var t = T();
@@ -2619,7 +2651,7 @@ function uploadFile(file, dir, onp) {
     var put = function (n) {
       var path = GH.dir + d + '/' + ghName(file, n);
       return ghPut(path, b64, onp).then(function () {
-        return ghPageUrl(path);
+        return ghRawUrl(path);
       }).catch(function (e) {
         /* a name collision, or the branch head moved while we were writing: one more go */
         if (!n && (e.status === 409 || e.status === 422 || e.status === 502 || e.status === 504)) return put(1);
@@ -3220,6 +3252,8 @@ function adminSettingsHtml() {
         '<b dir="ltr">' + esc(GH.owner + '/' + GH.repo) + '</b></div>' +
       '<div class="ghrow"><span class="kick">' + esc(t.setDir) + '</span>' +
         '<b dir="ltr">' + esc(GH.dir) + '</b></div>' +
+      '<div class="ghrow wide"><span class="kick">' + esc(t.setHost) + '</span>' +
+        '<b dir="ltr">' + esc(GH.raw.replace(/^https:\/\//, '')) + '</b></div>' +
       '<div class="ghrow"><span class="kick">' + esc(t.upStatusLbl) + '</span>' +
         '<b class="' + (has ? 'okline' : 'badline') + '">' + esc(has ? t.setTokSaved : t.setTokNone) + '</b></div>' +
       '<div class="field" style="margin-top:16px"><label for="gh-tok">' + esc(t.setTokLbl) + '</label>' +
@@ -3235,7 +3269,7 @@ function adminSettingsHtml() {
       '<div class="lbl" style="margin-top:24px"><b>' + esc(t.setSteps) + '</b></div>' +
       '<ol class="ghsteps">' + steps + '</ol>' +
       '<p class="ghwarn">' + esc(t.setWarn) + '</p>' +
-      '<p class="ghdim">' + esc(t.upDelay) + '</p>' +
+      '<p class="ghdim">' + esc(t.setHostNote) + '</p>' +
     '</div></div>';
 }
 function viewAdminSettings() {
@@ -3308,6 +3342,141 @@ function addPageLink() {
   if (el) el.value = '';
   repaintStrip();
   if (msg) { msg.className = 'upmsg ok'; msg.textContent = t.chLinkOk; }
+}
+
+/* ---------- pull to refresh ----------
+   overscroll-behavior-y:none keeps the browser's own indicator away, so this is
+   the site's: a mono strip under the header that fills as you pull and reloads
+   the view you are on. It never runs in the reader, never while a horizontal
+   strip or a sheet has the touch, and never while an admin form is on screen:
+   a pull must not throw away typing. */
+var PTR = { on: false, y0: 0, x0: 0, d: 0, axis: '', busy: false, seq: 0, th: 64, max: 96 };
+
+function ptrMount() {
+  if ($('ptr')) return;
+  var el = document.createElement('div');
+  el.id = 'ptr';
+  el.className = 'ptr';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML =
+    '<span class="ptr-k">REFRESH</span>' +
+    '<span class="ptr-a"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></span>' +
+    '<span class="ptr-t" id="ptr-t"></span>' +
+    '<i class="ptr-bar"><b></b></i>';
+  document.body.appendChild(el);
+  ptrMeasure();
+  window.addEventListener('resize', ptrMeasure);
+  window.addEventListener('load', ptrMeasure);
+}
+/* the strip hangs just under the header. A pull only starts at the very top of
+   the page, where the status strip above the brand is still on screen, so the
+   brand's bottom edge in viewport coordinates is the right number to use. */
+function ptrMeasure() {
+  var b = document.querySelector('.brand');
+  if (!b) return;
+  var top = Math.round(b.getBoundingClientRect().bottom);
+  if (top > 0) document.documentElement.style.setProperty('--hdr-h', top + 'px');
+}
+function ptrBar(pct) {
+  var el = $('ptr');
+  var b = el && el.querySelector('.ptr-bar b');
+  if (b) b.style.width = Math.round(pct * 100) + '%';
+}
+function ptrSet(d) {
+  var el = $('ptr');
+  if (!el) return;
+  var h = el.offsetHeight || 40;
+  var pct = Math.min(1, d / PTR.th);
+  el.style.transform = 'translateY(' + (Math.min(d, h) - h) + 'px)';
+  el.setAttribute('data-on', d > 0 ? '1' : '0');
+  el.setAttribute('data-ready', pct >= 1 ? '1' : '0');
+  ptrBar(pct);
+  var t = $('ptr-t');
+  if (t && !PTR.busy) t.textContent = pct >= 1 ? T().ptrRelease : T().ptrPull;
+}
+function ptrHide() {
+  var el = $('ptr');
+  if (!el) return;
+  el.style.transform = '';
+  el.setAttribute('data-on', '0');
+  el.setAttribute('data-ready', '0');
+  el.setAttribute('data-busy', '0');
+  ptrBar(0);
+}
+/* what a pull actually reloads: the catalogue, and the document behind the
+   account and the lists. The reader is left alone and an open form is never
+   rebuilt under the person typing in it. */
+function pullRefresh() {
+  var r = parseRoute();
+  if (r.view === 'read') return Promise.resolve(false);
+  if (r.view === 'admin' && AD) return Promise.resolve(false);
+  var first = (ME.refresh && (r.view === 'account' || r.view === 'lists'))
+    ? loadDoc().catch(function () { return null; })
+    : Promise.resolve(null);
+  return first.then(function () { return refreshTitles(); }).then(function () { return true; });
+}
+function ptrRun() {
+  var el = $('ptr'), t = $('ptr-t');
+  var seq = ++PTR.seq;
+  PTR.busy = true;
+  if (el) { el.setAttribute('data-busy', '1'); el.setAttribute('data-on', '1'); el.style.transform = 'translateY(0)'; }
+  if (t) t.textContent = T().ptrBusy;
+  ptrBar(1);
+  pullRefresh().then(function () {
+    PTR.busy = false;
+    if (seq !== PTR.seq) return;
+    if (t) t.textContent = T().ptrDone;
+    if (el) el.setAttribute('data-busy', '0');
+    setTimeout(function () { if (seq === PTR.seq && !PTR.busy) ptrHide(); }, 900);
+  });
+}
+function ptrNoTouch(t) {
+  if (!t || !t.closest) return false;
+  return !!t.closest('.fchips,.dd-menu,.sheet,#modal,.tabbar,.chsheet,.ptr,input,textarea,select,[contenteditable]');
+}
+function ptrStart(e) {
+  PTR.on = false; PTR.d = 0; PTR.axis = '';
+  if (PTR.busy || e.touches.length !== 1) return;
+  if (document.body.getAttribute('data-view') === 'read') return;
+  /* a form on screen: the gesture does not even start, so nobody sees a
+     "refresh" that deliberately does nothing */
+  if (document.body.getAttribute('data-view') === 'admin' && AD && AD.mode) return;
+  if ((window.pageYOffset || document.documentElement.scrollTop || 0) > 0) return;
+  if (ptrNoTouch(e.target)) return;
+  ptrMeasure();
+  PTR.on = true;
+  PTR.y0 = e.touches[0].clientY;
+  PTR.x0 = e.touches[0].clientX;
+}
+function ptrMove(e) {
+  if (!PTR.on || PTR.busy || e.touches.length !== 1) return;
+  var dy = e.touches[0].clientY - PTR.y0;
+  var dx = e.touches[0].clientX - PTR.x0;
+  if (!PTR.axis) {
+    if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+    /* a sideways drag belongs to whatever strip is under the finger */
+    PTR.axis = Math.abs(dy) > Math.abs(dx) * 1.4 ? 'y' : 'x';
+  }
+  if (PTR.axis !== 'y') { PTR.on = false; return; }
+  if (dy <= 0) { if (PTR.d) { PTR.d = 0; ptrHide(); } return; }
+  if ((window.pageYOffset || 0) > 0) { PTR.on = false; ptrHide(); return; }
+  PTR.d = Math.min(PTR.max, dy * 0.55);
+  if (e.cancelable) e.preventDefault();
+  ptrSet(PTR.d);
+}
+function ptrEnd() {
+  if (!PTR.on) return;
+  PTR.on = false;
+  if (PTR.d >= PTR.th) ptrRun(); else ptrHide();
+  PTR.d = 0;
+}
+function bindPtr() {
+  ptrMount();
+  document.addEventListener('touchstart', ptrStart, { passive: true });
+  document.addEventListener('touchmove', ptrMove, { passive: false });
+  document.addEventListener('touchend', ptrEnd, { passive: true });
+  document.addEventListener('touchcancel', ptrEnd, { passive: true });
+  document.addEventListener('error', imgFallback, true);
 }
 
 /* ---------- events ---------- */
