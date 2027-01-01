@@ -149,6 +149,14 @@ service cloud.firestore {
                   && (request.resource.data.followersCount == resource.data.get('followersCount', 0) + 1
                       || request.resource.data.followersCount == resource.data.get('followersCount', 0) - 1)
                 )
+             // changed (build 29 patch): the email migration removes the field from
+             // the public document. Only the panel identity, only that one key in the
+             // diff, and only in the removing direction: nothing may add it back.
+             // isAdmin() is listed for the same reason as above; the isOwner() path
+             // keeps the narrow shape for a panel account that is not in adminUids().
+             || ((isAdmin() || isOwner())
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email'])
+                 && !request.resource.data.keys().hasAny(['email']))
              // added: the panel sets a member's role, and blocks or unblocks them
              || (isOwner()
                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']))
@@ -179,7 +187,12 @@ service cloud.firestore {
       // The public document carries no email at all.
       match /private/{docId} {
         allow read: if signedIn() && (request.auth.uid == uid || isOwner());
-        allow write: if signedIn() && request.auth.uid == uid && notBlocked();
+        // changed (build 29 patch): the panel moves a member's email into this
+        // document for them. isOwner() alone is not enough: it is the token email
+        // claim, and the panel identity signed in on the live site did not carry it,
+        // so the write was refused with 403 and the member counted as failed. The
+        // predicate that actually governs the panel's writes elsewhere is isAdmin().
+        allow write: if signedIn() && (request.auth.uid == uid || isAdmin() || isOwner()) && notBlocked();
       }
 
       match /list/{itemId} {
