@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كادر — KADER</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0A0A'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23F2E9D8' stroke-width='3'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23E8B04B'/%3E%3C/svg%3E">
+<style>
+  html,body{margin:0;height:100%;background:#0A0A0A;color:#F2E9D8;
+    font-family:ui-monospace,Menlo,Consolas,monospace;display:grid;place-items:center}
+  .b{border:2px solid #F2E9D8;padding:22px 20px;max-width:340px;box-shadow:5px 5px 0 rgba(242,233,216,.26)}
+  b{display:block;font-size:14px;margin-bottom:8px}
+  p{margin:0 0 14px;font-size:12px;line-height:1.7;color:#CFC7B6}
+  a{color:#E8B04B}
+</style>
+</head>
+<body>
+<div class="b">
+  <b id="t">هذا الرابط غير موجود</b>
+  <p id="m">الصفحة قد تكون قديمة، أو أن العنوان أُضيف للتوّ ولم تُبنَ صفحته بعد.</p>
+  <a id="l" href="/kader/">رجوع إلى كادر</a>
+</div>
+<script>
+/* GitHub Pages serves this file for any path that has no page yet. A title
+   page is generated every half hour, so a fresh title can briefly have none:
+   send the visitor to the live route instead of a dead end. */
+(function () {
+  var base = '/kader/';
+  var p = String(location.pathname || '').replace(/\/+$/, '');
+  var m = p.match(/\/(ar|en)\/title\/([^\/]+)$/);
+  if (m) {
+    location.replace(base + '#/' + m[1] + '/title/' + encodeURIComponent(decodeURIComponent(m[2])));
+    return;
+  }
+  var en = (document.documentElement.lang === 'en');
+  document.getElementById('l').setAttribute('href', base);
+})();
+</script>
+</body>
+</html>
