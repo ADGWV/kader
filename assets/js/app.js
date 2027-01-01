@@ -17,8 +17,14 @@ var FS_TITLES = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.proje
 /* the site root, worked out from where this script was loaded from.
    A generated title page loads ../../../assets/js/app.js, so BASE is still the root. */
 var BASE = (function () {
+  /* the site root, worked out from where this script was loaded from.
+     It does not assume the file is called app.js: any name under assets/js/
+     resolves to the same root, so renaming the script cannot break the site. */
   var src = (document.currentScript && document.currentScript.src) || '';
-  if (src) return src.replace(/assets\/js\/app\.js.*$/, '');
+  var s = String(src).split('#')[0].split('?')[0];
+  var i = s.indexOf('/assets/js/');
+  if (i >= 0) return s.slice(0, i + 1);
+  if (s) return s.replace(/[^\/]*$/, '');
   var u = String(location.href).split('#')[0];
   return u.replace(/[^\/]*$/, '');
 })();
@@ -257,7 +263,15 @@ var I18N = {
     cmtDelLine: 'التعليق هيتمسح نهائيًا.',
     cmtTooLong: 'التعليق طويل — ٥٠٠ حرف بالكتير.',
     adminUsers: 'المستخدمون',
-    auSearch: 'ابحث بالاسم أو الإيميل',
+    auSearch: 'بحث بالاسم أو @الاسم',
+    mailShow: 'الإيميل',
+    mailMigrate: 'انقل الإيميلات',
+    mailMigrateNote: 'ينقل إيميل كل عضو إلى مستنده الخاص، وبعدها يشيله من المستند العام. آمن لو اتشغّل أكتر من مرة.',
+    mailMigrated: 'اتنقل {m} إيميل، واتخطى {s}، وفشل {f}.',
+    mailMigFail: 'ما قدرناش نقرأ قائمة الأعضاء.',
+    staleReload: 'الصفحة اللي مفتوحة عندك قديمة. حدّث الصفحة (Reload) وجرّب تاني.',
+    reloadBtn: 'حدّث الصفحة',
+
     auEmpty: 'مفيش أعضاء',
     auEmptyLine: 'لسه مفيش حد مسجّل، أو البحث مش لاقي حد.',
     auFail: 'ما قدرناش نحمّل الأعضاء.',
@@ -339,6 +353,62 @@ var I18N = {
     admDelPartial: 'وفي جزء ما اتمسحش:',
     notifTitleGone: 'العنوان اتمسح',
     repUnknown: 'عضو',
+    handle: 'اسم المستخدم',
+    handleHint: 'من ٣ لـ ٢٠ حرف: حروف إنجليزي وأرقام و _، ويبدأ بحرف. الحروف الكبيرة والصغيرة واحد.',
+    handleBad: 'الشكل مش مسموح. جرّب حروف إنجليزي صغيرة وأرقام و _، ويبدأ بحرف.',
+    handleTaken: 'الاسم ده محجوز. جرّب غيره.',
+    handleFree: 'الاسم متاح.',
+    handleSaved: 'اسم المستخدم اتحفظ.',
+    handleFail: 'ما قدرناش نحفظ اسم المستخدم.',
+    handleChoose: 'اختار اسم المستخدم',
+    handleChooseLine: 'اسم المستخدم هو رابط حسابك، ويظهر جنب اسمك في التعليقات.',
+    handleNone: 'لسه مفيش اسم مستخدم',
+    hqUnlimited: 'اسم المستخدم من غير حد لحسابك.',
+    hqOne: 'فاضل لك تغيير واحد الشهر ده.',
+    hqTwo: 'فاضل لك تغييرين الشهر ده.',
+    hqMany: 'فاضل لك {n} تغييرات الشهر ده.',
+    hqNone: 'استهلكت تغييرات اسم المستخدم الشهر ده.',
+    hqBack: 'الحد يرجع في {d}.',
+    hqReset: 'تصفير العدّاد',
+    hqResetOk: 'عدّاد التغييرات اتصفّر.',
+    hqResetFail: 'ما قدرناش نصفّر العدّاد.',
+    handleNeedsRules: 'الاسم ما اتحفظش لأن قواعد الفايربيز لسه ما اتنشرتش. انشر ملف القواعد وبعدين جرّب تاني.',
+    hqAdminNote: 'تقدر تصفّر عدّاد أي عضو من لوحة الإدارة.',
+    birth: 'تاريخ الميلاد',
+    birthHint: 'اليوم والشهر والسنة.',
+    birthNone: 'مش محدد',
+    birthChoose: 'حدد تاريخ ميلادك',
+    birthChooseLine: 'بيظهر في بروفايلك لو خليته ظاهر، وتقدر تخليه مخفي.',
+    birthSaved: 'تاريخ الميلاد اتحفظ.',
+    birthFail: 'تاريخ الميلاد ما اتحفظش.',
+    birthBad: 'التاريخ مش صح. اكتب يوم وشهر وسنة حقيقيين.',
+    birthFuture: 'التاريخ في المستقبل. اكتب تاريخ ميلادك الحقيقي.',
+    birthYoung: 'السن الأدنى للموقع ١٣ سنة.',
+    birthOld: 'السنة دي قديمة أوي. راجع تاريخ الميلاد.',
+    birthPublic: 'ظاهر في البروفايل',
+    birthHidden: 'مخفي',
+    birthShow: 'خليه ظاهر',
+    birthHide: 'خليه مخفي',
+    birthAge: 'السن',
+    birthYears: 'سنة',
+    birthShowAdmin: 'عرض',
+    birthHideNote: 'المخفي مش بيتقرأ من حد غيرك.',
+    day: 'يوم', month: 'شهر', year: 'سنة',
+    adSlug: 'رابط العنوان:',
+    adSlugNote: 'الرابط بيتبني من الاسم العربي. لو الاسم مأخوذ بيتحط جنبه رقم صغير (-2)، والرابط القديم بالـ id بيفضل شغال.',
+    bioLabel: 'نبذة',
+    bioHint: 'سطرين عنك، ١٦٠ حرف بالكتير.',
+    bioSaved: 'النبذة اتحفظت.',
+    bioFail: 'النبذة ما اتحفظتش.',
+    bioEmpty: 'مفيش نبذة.',
+    bioEdit: 'تعديل النبذة',
+    profLists: 'قوائمه',
+    profComments: 'آخر تعليقاته',
+    profContinue: 'كمّل قراءة',
+    profNone: 'لسه مفيش حاجة هنا.',
+    followersTitle: 'المتابعون',
+    followersEmpty: 'مفيش متابعين لسه',
+    followersEmptyLine: 'لما حد يتابعك هيظهر هنا.',
     cReplyingTo: 'بترد على',
     cCancelReply: 'إلغاء الرد',
     cReplyDone: 'الرد اتنشر.',
@@ -665,7 +735,14 @@ var I18N = {
     cmtDelLine: 'This cannot be undone.',
     cmtTooLong: 'Too long — 500 characters at most.',
     adminUsers: 'Members',
-    auSearch: 'Search by name or email',
+    auSearch: 'Search by name or @handle',
+    mailShow: 'Email',
+    mailMigrate: 'Move emails',
+    mailMigrateNote: 'Moves each member\u2019s email into their private document, then removes it from the public one. Safe to run more than once.',
+    mailMigrated: 'Moved {m} email(s), skipped {s}, failed {f}.',
+    mailMigFail: 'Could not read the member list.',
+    staleReload: 'This page is out of date. Reload it and try again.',
+    reloadBtn: 'Reload the page',
     auEmpty: 'No members',
     auEmptyLine: 'Nobody has signed up yet, or the search found nobody.',
     auFail: 'The members did not load.',
@@ -747,6 +824,62 @@ var I18N = {
     admDelPartial: 'Part of it did not clear:',
     notifTitleGone: 'This title was deleted',
     repUnknown: 'Member',
+    handle: 'Username',
+    handleHint: '3 to 20 characters: latin letters, digits and _, starting with a letter. Case does not matter.',
+    handleBad: 'That shape is not allowed. Use lowercase letters, digits and _, starting with a letter.',
+    handleTaken: 'That handle is taken. Try another.',
+    handleFree: 'That handle is free.',
+    handleSaved: 'Username saved.',
+    handleFail: 'The username did not save.',
+    handleChoose: 'Choose a username',
+    handleChooseLine: 'Your username is your profile link, and it shows next to your name on comments.',
+    handleNone: 'No username yet',
+    hqUnlimited: 'Your username has no limit.',
+    hqOne: '1 change left this month.',
+    hqTwo: '2 changes left this month.',
+    hqMany: '{n} changes left this month.',
+    hqNone: 'You have used this month\u2019s username changes.',
+    hqBack: 'The allowance returns on {d}.',
+    hqReset: 'Reset counter',
+    hqResetOk: 'The change counter was reset.',
+    hqResetFail: 'The counter did not reset.',
+    handleNeedsRules: 'The username did not save because the Firestore rules are not published yet. Publish the rules file, then try again.',
+    hqAdminNote: 'You can reset any member\u2019s counter from the admin panel.',
+    birth: 'Birth date',
+    birthHint: 'Day, month and year.',
+    birthNone: 'Not set',
+    birthChoose: 'Set your birth date',
+    birthChooseLine: 'It shows on your profile if you make it public, and you can hide it.',
+    birthSaved: 'Birth date saved.',
+    birthFail: 'The birth date did not save.',
+    birthBad: 'That date is not valid. Enter a real day, month and year.',
+    birthFuture: 'That date is in the future. Enter your real birth date.',
+    birthYoung: 'The minimum age on this site is 13.',
+    birthOld: 'That year is too far back. Check the birth date.',
+    birthPublic: 'Shown on the profile',
+    birthHidden: 'Hidden',
+    birthShow: 'Make it public',
+    birthHide: 'Hide it',
+    birthAge: 'Age',
+    birthYears: 'years',
+    birthShowAdmin: 'Show',
+    birthHideNote: 'A hidden date is not readable by anyone but you.',
+    day: 'Day', month: 'Month', year: 'Year',
+    adSlug: 'Title link:',
+    adSlugNote: 'The link is built from the Arabic name. If the name is taken a small number (-2) is added, and the old id link keeps working.',
+    bioLabel: 'Bio',
+    bioHint: 'Two lines about you, 160 characters at most.',
+    bioSaved: 'Bio saved.',
+    bioFail: 'The bio did not save.',
+    bioEmpty: 'No bio.',
+    bioEdit: 'Edit bio',
+    profLists: 'Lists',
+    profComments: 'Latest comments',
+    profContinue: 'Continue reading',
+    profNone: 'Nothing here yet.',
+    followersTitle: 'Followers',
+    followersEmpty: 'No followers yet',
+    followersEmptyLine: 'When someone follows you, they show up here.',
     cReplyingTo: 'Replying to',
     cCancelReply: 'Cancel reply',
     cReplyDone: 'Reply posted.',
@@ -1085,7 +1218,7 @@ function renderHero() {
       '<img src="' + esc(wide || cover) + '" alt="' + esc(name(item)) + '" width="1200" height="600" fetchpriority="high" decoding="async">' +
       '</picture>';
   }
-  var href = TP(item.id);
+  var href = titleHref(item);
   $('hero-in').innerHTML =
     '<div class="txt">' +
       '<span class="tag">' + esc(t.featured) + ' //</span>' +
@@ -1130,7 +1263,7 @@ function renderContinue() {
   var segs = 20, filled = Math.round((pct / 100) * segs), html = '';
   for (var i = 0; i < segs; i++) html += '<i class="' + (i < filled - 1 ? 'f' : (i === filled - 1 ? 'c' : '')) + '"></i>';
   $('cont-in').innerHTML =
-    '<a class="in" href="' + L('/title/' + encodeURIComponent(last.id)) + '">' +
+    '<a class="in" href="' + titleHref(last.id) + '">' +
       '<span class="tile">' + (last.cover ? '<img src="' + esc(last.cover) + '" alt="" loading="lazy" width="92" height="138">' : '') + '</span>' +
       '<span class="t">' +
         '<b>' + esc(last.title) + '</b>' +
@@ -1145,7 +1278,7 @@ function renderContinue() {
 function rowHtml(item) {
   var thumb = item.cover || item.wide || '';
   var meta = chapterHtml(item) + (item.ch ? ' · ' : '') + esc(statusLabel(item));
-  return '<a class="r" href="' + TP(item.id) + '">' +
+  return '<a class="r" href="' + titleHref(item) + '">' +
       '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
       '<span class="t"><b>' + esc(name(item)) + '</b><small>' + meta + '</small></span>' +
       '<span class="go"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg></span>' +
@@ -1191,7 +1324,7 @@ function renderRanked() {
     /* the same shape as a library row (cover, title, trailing mark) so the
        titles line up across both sections, and the rank sits at the far end
        as an index instead of taking the title's place */
-    return '<a class="r" href="' + TP(item.id) + '">' +
+    return '<a class="r" href="' + titleHref(item) + '">' +
         '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
         '<span class="t"><b>' + esc(name(item)) + '</b><small>' + chapterHtml(item) + '</small></span>' +
         '<span class="rk" dir="ltr">' + esc(('0' + (i + 1)).slice(-2)) + '</span>' +
@@ -1285,7 +1418,7 @@ function stKey(t) {
 function card3Html(t, withMeta) {
   var cover = t.cover || '';
   return '<div class="card3">' +
-      '<a href="' + TP(t.id) + '">' +
+      '<a href="' + titleHref(t) + '">' +
         '<span class="art">' + (cover ? '<img src="' + esc(cover) + '" alt="' + esc(name(t)) + '" loading="lazy" decoding="async" width="300" height="450">' : '') + '</span>' +
         '<span class="nm">' + esc(name(t)) + '</span>' +
       '</a>' +
@@ -1536,8 +1669,101 @@ function mapDoc(doc) {
     authorUid: o.authorUid || '',
     genres: g,
     updated: o.updatedAt || '',
+    slug: o.slug || '',
     feat: o.featured === true
   };
+}
+/* the readable part of a title address: Arabic letters kept, spaces become dashes.
+   One function so switching to latin later is a single change. */
+function slugifyTitle(x) {
+  var v = String(x || '');
+  try { v = v.normalize('NFKC'); } catch (e) {}
+  return v
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+function titleSlug(t) {
+  if (!t) return '';
+  return t.slug || slugifyTitle(name(t) || t.ar || t.en || '') || '';
+}
+function titleKeyOf(x) {
+  var t = (x && typeof x === 'object') ? x : (byId(x) || TCACHE[x] || null);
+  return (t && (titleSlug(t) || t.id)) || String(x || '');
+}
+function titleHref(x) { return L('/title/' + encodeURI(titleKeyOf(x))); }
+/* an address segment may be the old id or the slug; both land on the title */
+function resolveTitleKey(k) {
+  var key = String(k || '');
+  if (byId(key) || TCACHE[key]) return Promise.resolve(key);
+  return fsGet(fsDocs('slugs/' + encodeURIComponent(key)) + '?key=' + encodeURIComponent(FIREBASE.apiKey))
+    .then(function (j) {
+      var id = j && j.fields && j.fields.titleId ? fieldVal(j.fields.titleId) : '';
+      if (id) return id;
+      return slugFallback(key);
+    }, function () { return slugFallback(key); });
+}
+/* a title saved before slugs existed has no mapping document yet; its
+   address is worked out from the catalogue without writing anything */
+function allTitles() {
+  var out = [], seen = {};
+  function add(t) { if (t && t.id && !seen[t.id]) { seen[t.id] = 1; out.push(t); } }
+  (state.titles || []).forEach(add);
+  (state.list || []).forEach(function (x) { add(typeof x === 'string' ? (byId(x) || TCACHE[x]) : x); });
+  for (var k in TCACHE) add(TCACHE[k]);
+  return out;
+}
+function slugFallback(key) {
+  var want = String(key || '').toLowerCase(), hit = '';
+  allTitles().forEach(function (t) {
+    if (hit) return;
+    if (String(titleSlug(t) || '').toLowerCase() === want) hit = t.id;
+  });
+  return Promise.resolve(hit || key);
+}
+/* one document per slug, additive: nothing is moved or deleted */
+function claimSlug(base, titleId) {
+  var clean = String(base || '').slice(0, 80) || ('title-' + String(titleId || '').slice(0, 6));
+  var tries = 0;
+  function attempt(name) {
+    return fsCreateId('slugs', name, {
+      titleId: fstr(String(titleId || '')), slug: fstr(name), at: fstr(new Date().toISOString())
+    }).then(function () { return name; }, function (e) {
+      var m = String((e && e.message) || e);
+      if (!/409|ALREADY_EXISTS|already exists/i.test(m)) throw e;
+      /* the same title keeping its own slug is not a collision */
+      return fsGet(fsDocs('slugs/' + encodeURIComponent(name)) + '?key=' + encodeURIComponent(FIREBASE.apiKey))
+        .then(function (j) {
+          var owner = j && j.fields && j.fields.titleId ? fieldVal(j.fields.titleId) : '';
+          if (owner && String(owner) === String(titleId)) return name;
+          if (tries >= 24) throw new Error('slug');
+          tries++;
+          return attempt(clean + '-' + (tries + 1));
+        }, function () {
+          if (tries >= 24) throw new Error('slug');
+          tries++;
+          return attempt(clean + '-' + (tries + 1));
+        });
+    });
+  }
+  return attempt(clean);
+}
+/* keep the address bar on the slug once the title is known */
+function moveToSlug(t) {
+  if (!t || !t.slug) return;
+  var r = parseRoute();
+  if (r.view !== 'title' && r.view !== 'read') return;
+  var cur = decodeURIComponent(String(r.id || ''));
+  if (cur === t.slug) return;
+  var base = '#/' + (r.lang || state.lang) + '/title/' + encodeURI(t.slug) +
+    (r.view === 'read' ? '/' + encodeURI(String(r.ch || '')) : '');
+  if (location.hash !== base) { try { history.replaceState(null, '', base); } catch (e) {} }
 }
 function pickHero(list) {
   for (var i = 0; i < list.length; i++) if (list[i].feat) return list[i].id;
@@ -1587,6 +1813,7 @@ function bind() {
   });
   /* the header keeps the theme toggle; language lives on the settings page */
   bindSettings();
+  bindProfile();
   var sbtn = $('search-btn');
   if (sbtn) sbtn.addEventListener('click', function () { location.hash = '#/' + state.lang + '/search'; });
   $('user-btn').addEventListener('click', function () { go(L('/account')); });
@@ -1902,6 +2129,7 @@ function parseRoute() {
   if (h === '/' || h === 'top') return { view: 'home', lang: lang };
   if ((m = h.match(/^\/title\/([^\/]+)\/?$/))) return { view: 'title', id: decodeURIComponent(m[1]), lang: lang };
   if ((m = h.match(/^\/read\/([^\/]+)\/([^\/]+)\/?$/))) return { view: 'read', id: decodeURIComponent(m[1]), ch: decodeURIComponent(m[2]), lang: lang };
+  if ((m = h.match(/^\/title\/([^\/]+)\/([^\/]+)\/?$/))) return { view: 'read', id: decodeURIComponent(m[1]), ch: decodeURIComponent(m[2]), lang: lang };
   if ((m = h.match(/^\/genre\/([^\/]+)\/?$/))) return { view: 'home', genre: decodeURIComponent(m[1]), lang: lang };
   if ((m = h.match(/^\/lists\/?$/))) return { view: 'lists', lang: lang };
   if ((m = h.match(/^\/explore\/?$/))) return { view: 'explore', lang: lang, ex: { genre: Q.genre || '', status: Q.status || '', sort: Q.sort || 'update' } };
@@ -1910,6 +2138,7 @@ function parseRoute() {
   if ((m = h.match(/^\/u\/([^\/]+)\/?$/))) return { view: 'user', id: decodeURIComponent(m[1]), lang: lang };
   if ((m = h.match(/^\/following\/?$/))) return { view: 'following', lang: lang };
   if ((m = h.match(/^\/notifications\/?$/))) return { view: 'notifications', lang: lang };
+  if ((m = h.match(/^\/followers\/?$/))) return { view: 'followers', lang: lang };
   if ((m = h.match(/^\/settings\/?$/))) return { view: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/title\/([^\/]+)\/chapter\/([^\/]+)\/?$/))) {
     return { view: 'admin', aview: 'chapter', id: decodeURIComponent(m[1]), cid: decodeURIComponent(m[2]), lang: lang };
@@ -1926,13 +2155,14 @@ function parseRoute() {
 }
 function pathFor(r) {
   var lg = r.lang || state.lang;
-  if (r.view === 'title') return '#/' + lg + '/title/' + encodeURIComponent(r.id);
-  if (r.view === 'read') return '#/' + lg + '/read/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(r.ch);
+  if (r.view === 'title') return '#/' + lg + '/title/' + encodeURI(r.id);
+  if (r.view === 'read') return '#/' + lg + '/read/' + encodeURI(r.id) + '/' + encodeURIComponent(r.ch);
   if (r.view === 'lists') return '#/' + lg + '/lists';
   if (r.view === 'account') return '#/' + lg + '/account';
-  if (r.view === 'user') return '#/' + lg + '/u/' + encodeURIComponent(r.id);
+  if (r.view === 'user') return '#/' + lg + '/u/' + encodeURI(r.id);
   if (r.view === 'following') return '#/' + lg + '/following';
   if (r.view === 'notifications') return '#/' + lg + '/notifications';
+  if (r.view === 'followers') return '#/' + lg + '/followers';
   if (r.view === 'settings') return '#/' + lg + '/settings';
   if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
   if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
@@ -1949,13 +2179,14 @@ function pathFor(r) {
 }
 /* write the canonical URL (language included) without adding a history entry */
 function canon(r) {
-  if (r.view === 'title' && r.id) {
-    var tp = titlePath(r.lang || state.lang, r.id);
-    if (location.href.split('#')[0] === tp) { if (location.hash) history.replaceState(null, '', tp); return; }
-    try { history.replaceState(null, '', tp); return; } catch (e) {}
-    if (location.hash !== '#/' + (r.lang || state.lang) + '/title/' + encodeURIComponent(r.id)) {
-      location.hash = '#/' + (r.lang || state.lang) + '/title/' + encodeURIComponent(r.id);
-    }
+  if ((r.view === 'title' || r.view === 'read') && r.id) {
+    /* the readable address is the canonical one now; the generated static page
+       under /<lang>/title/<id>/ stays where it is and keeps serving share cards */
+    var tt = byId(r.id) || TCACHE[r.id] || null;
+    var key = (tt && titleSlug(tt)) || r.id;
+    var want = '#/' + (r.lang || state.lang) + '/title/' + encodeURI(key) +
+      (r.view === 'read' ? '/' + encodeURI(String(r.ch || '')) : '');
+    if (location.hash !== want) { try { history.replaceState(null, '', want); } catch (e) {} }
     return;
   }
   var p = pathFor(r);
@@ -2199,6 +2430,12 @@ function fsDocs(path) {
     '/databases/(default)/documents/' + path;
 }
 function fstr(v) { return { stringValue: String(v == null ? '' : v) }; }
+function fts(iso) { return { timestampValue: String(iso) }; }
+function fmap(o) {
+  var f = {}, k;
+  for (k in (o || {})) f[k] = o[k];
+  return { mapValue: { fields: f } };
+}
 function fnum(v) { return { integerValue: String(Math.max(0, Math.round(Number(v) || 0))) }; }
 function farr(a) { return { arrayValue: { values: (a || []).map(function (x) { return { stringValue: String(x) }; }) } }; }
 function fsWrite(path, fields, mask) {
@@ -2211,7 +2448,7 @@ function fsWrite(path, fields, mask) {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
       body: JSON.stringify({ fields: fields })
     }).then(function (r) {
-      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      if (!r.ok) return fsFail(r);
       return r.json();
     });
   });
@@ -2224,7 +2461,7 @@ function fsCreate(path, fields) {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
       body: JSON.stringify({ fields: fields })
     }).then(function (r) {
-      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      if (!r.ok) return fsFail(r);
       return r.json();
     });
   });
@@ -2235,7 +2472,7 @@ function fsDelete(path) {
     return fetch(fsDocs(path) + '?key=' + encodeURIComponent(FIREBASE.apiKey), {
       method: 'DELETE', headers: { Authorization: 'Bearer ' + tk }
     }).then(function (r) {
-      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      if (!r.ok) return fsFail(r);
       return true;
     });
   });
@@ -2248,7 +2485,9 @@ function mapUser(j) {
   var f = j.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
   return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '',
-    photoUrl: o.photoUrl || '', role: o.role || '', banned: !!o.banned, deleted: !!o.deleted, followersCount: Number(o.followersCount || 0) || 0,
+    photoUrl: o.photoUrl || '', role: o.role || '', banned: !!o.banned, deleted: !!o.deleted,
+    handle: o.handle || '', bio: o.bio || '', birthDate: o.birthDate || '',
+    handleChanges: o.handleChanges || {}, followersCount: Number(o.followersCount || 0) || 0,
     followingCount: Number(o.followingCount || 0) || 0,
     lists: (o.lists || []).slice(), progress: o.progress || {} };
 }
@@ -2256,6 +2495,23 @@ function fsErr(status, body) {
   var code = '', msg = '';
   try { var j = JSON.parse(body); code = (j.error && j.error.status) || ''; msg = (j.error && j.error.message) || ''; } catch (e) {}
   return 'HTTP ' + status + (code ? ' ' + code : '') + (msg ? ': ' + msg : '');
+}
+/* added (build 28): a write the rules refused. A tab opened before this build can
+   still send a field the rules now refuse (the account email is the case that
+   matters), and a silent failure there looks like a dead button. Say plainly what
+   to do, once, and let the caller carry on. */
+function isDenied(e) { return !!(e && e.message === 'DENIED'); }
+var DENIED_SAID = false;
+function deniedSay() {
+  if (DENIED_SAID) return;
+  DENIED_SAID = true;
+  try { toast(T().staleReload); } catch (e) {}
+}
+function fsFail(r) {
+  return r.text().then(function (b) {
+    if (r.status === 403) { deniedSay(); throw new Error('DENIED'); }
+    throw new Error(fsErr(r.status, b));
+  });
 }
 function loadDoc() {
   return token().then(function (tk) {
@@ -2280,12 +2536,30 @@ function progFields(prog) {
   }
   return out;
 }
+/* The email is nobody else's business: it lives in users/{uid}/private/account,
+   which the rules open to the owner and the panel identity only. The public
+   document no longer carries it, so a member listing cannot leak every address. */
+var PRIV = { email: '', loaded: false };
+function loadPrivateAccount(uid) {
+  return fsGet(fsDocs('users/' + encodeURIComponent(uid) + '/private/account') + '?key=' + encodeURIComponent(FIREBASE.apiKey))
+    .then(function (j) {
+      var e = j && j.fields && j.fields.email ? fieldVal(j.fields.email) : '';
+      return e || '';
+    }, function () { return ''; });
+}
+function savePrivateAccount() {
+  if (!ME.uid || !ME.email) return Promise.resolve(false);
+  return fsWrite('users/' + encodeURIComponent(ME.uid) + '/private/account',
+    { email: fstr(ME.email) }, ['email']).then(function () {
+      PRIV.email = ME.email; PRIV.loaded = true;
+      return true;
+    }, function () { return false; });
+}
 function putDoc() {
   if (DOC && DOC.deleted) return Promise.resolve(false);
   var d = DOC || {}, create = !DOC_EXISTS;
   var f = {
     name: { stringValue: d.name || '' },
-    email: { stringValue: d.email || ME.email || '' },
     createdAt: { stringValue: d.createdAt || new Date().toISOString() },
     photoUrl: { stringValue: d.photoUrl || '' },
     lists: { arrayValue: { values: (d.lists || []).map(function (x) { return { stringValue: x }; }) } },
@@ -2293,7 +2567,7 @@ function putDoc() {
   };
   /* the live rule asks for uid and role on create, and forbids them in an
      update's affected keys, so they go in the mask only when the document is new */
-  var mask = ['name', 'email', 'createdAt', 'lists', 'progress', 'photoUrl'];
+  var mask = ['name', 'createdAt', 'lists', 'progress', 'photoUrl'];
   if (create) {
     f.uid = { stringValue: ME.uid };
     /* the live create rule wants 'admin' from the panel identity and 'user' from
@@ -2318,7 +2592,7 @@ function syncDoc() {
   return putDoc().then(function () {
     state.noSync = false; state.syncErr = '';
   }).catch(function (e) {
-    state.noSync = true; state.syncErr = String((e && e.message) || e);
+    state.noSync = true; state.syncErr = isDenied(e) ? T().staleReload : String((e && e.message) || e);
     if (document.body.getAttribute('data-view') === 'account') viewAccount();
   });
 }
@@ -2358,6 +2632,7 @@ function onAuth(j) {
     if (j.photoURL && !DOC.photoUrl) { DOC.photoUrl = j.photoURL; setPhoto(j.photoURL); }
     mergeLocal();
     return syncDoc().then(function () {
+      savePrivateAccount();
       pruneStale();
       migratePhoto(); recountMine(); loadNotifs();
     });
@@ -2421,10 +2696,30 @@ function accountHtml() {
   return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' +
     '<div class="frame" style="margin-top:12px"><div class="who">' +
       '<span class="av' + (ph ? ' has' : '') + '">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(ini)) + '</span>' +
-      '<span><b>' + esc(displayName()) + roleChip(selfUser()) + '</b><small>' + esc(ME.email) + '</small>' +
+      '<span><b>' + esc(displayName()) + roleChip(selfUser()) + '</b>' +
+        ((DOC && DOC.handle) ? '<small class="hnd" dir="ltr">@' + esc(DOC.handle) + '</small>' : '') +
+        '<small>' + esc(ME.email) + '</small>' +
         (since ? '<small>' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') + '</span>' +
       '<span class="acts"><button class="btn ghost" type="button" id="auth-out">' + esc(t.signOut) + '</button></span>' +
     '</div></div>' +
+    ((DOC && DOC.handle)
+      ? '<div class="prof-c acc-c">' +
+          '<a class="prof-cn" href="' + L('/followers') + '"><b class="n" dir="ltr">' + esc(num((DOC && DOC.followersCount) || 0)) + '</b>' + esc(t.followers) + '</a>' +
+          '<a class="prof-cn" href="' + L('/following') + '"><b class="n" dir="ltr">' + esc(num((DOC && DOC.followingCount) || 0)) + '</b>' + esc(t.followingCount) + '</a>' +
+        '</div>'
+      : '<div class="frame state sm hprompt"><b>' + esc(t.handleChoose) + '</b><p>' + esc(t.handleChooseLine) + '</p>' +
+        (suggestHandle(displayName())
+          ? '<button class="btn solid sm" type="button" data-claim="' + esc(suggestHandle(displayName())) + '">' +
+            '<span dir="ltr">@' + esc(suggestHandle(displayName())) + '</span></button>'
+          : '') +
+        '<a class="btn ghost sm" href="' + L('/settings') + '">' + esc(t.usOpen) + '</a></div>') +
+    bioBlockHtml({ bio: (DOC && DOC.bio) || '' }, true) +
+    (BIRTH.date
+      ? '<p class="acc-bd">' + esc(t.birth) + ' <span class="n" dir="ltr">' + esc(BIRTH.date) + '</span> · ' +
+        esc(String(birthAge(BIRTH.date))) + ' ' + esc(t.birthYears) + ' · ' + esc(BIRTH.pub ? t.birthPublic : t.birthHidden) + '</p>'
+      : '<div class="frame state sm hprompt"><b>' + esc(t.birthChoose) + '</b><p>' + esc(t.birthChooseLine) + '</p>' +
+        '<a class="btn ghost sm" href="' + L('/settings') + '">' + esc(t.birthChoose) + '</a></div>') +
+    profileContinueHtml() +
     '<div class="lbl" style="margin-top:22px"><b>' + esc(t.listsLabel) + '</b>' +
       (n ? ' <span class="chip" style="pointer-events:none">' + esc(num(n)) + '</span>' : '') + '</div>' +
     '<p style="color:var(--dim);font-size:12.5px;margin-top:8px">' + esc(t.listsHint) + '</p>' +
@@ -2432,13 +2727,21 @@ function accountHtml() {
     '<a class="btn ghost" href="' + L('/lists') + '" style="margin-top:12px">' + esc(t.openLists) + '</a>' +
     '<a class="btn ghost" href="' + L('/following') + '" style="margin-top:12px">' + esc(t.followTitle) + '</a>' +
     (isAdmin() ? '<a class="btn solid" href="' + L('/admin') + '" style="margin-top:12px">' + esc(t.adminTitle) + '</a>' : '') +
+    profileListsHtml({ lists: (DOC && DOC.lists) || [] }, true) +
+    '<div class="lbl sec"><b>' + esc(t.profComments) + '</b></div>' +
+    '<div data-pcmts="1"></div>' +
     (state.syncErr
       ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncFail) + '</p>' +
-        '<p class="sync-err" dir="ltr">' + esc(state.syncErr) + '</p>'
+        '<p class="sync-err" dir="ltr">' + esc(state.syncErr) + '</p>' +
+        '<button class="btn solid sm" type="button" data-reload="1" style="margin-top:10px">' + esc(t.reloadBtn) + '</button>'
       : (state.noSync ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncLocal) + '</p>' : ''));
 }
 function viewAccount() {
   $('view-account').innerHTML = accountHtml();
+  if (ME.uid) {
+    loadProfileComments(ME.uid);
+    if (!BIRTH.loaded) loadBirth().then(function () { viewAccount(); }, function () {});
+  }
 }
 
 /* ============================================================
@@ -2452,7 +2755,187 @@ var SOC = { uid: '', user: null, busy: true, fail: false, err: '' };
 var FLW = { busy: true };
 var FOLLOWING = {};
 var FOLB = {};
-function U(uid) { return L('/u/' + encodeURIComponent(uid)); }
+/* a profile is addressed by @handle when there is one, and the raw uid keeps
+   working so nothing shared before handles existed breaks */
+/* the address carries a literal @: #/ar/u/@Omar_Shadow */
+function U(x) {
+  var v = String(x || '');
+  return L('/u/' + encodeURI(v.charAt(0) === '@' ? v : (HANDLE_RE.test(v) ? '@' + v : v)));
+}
+function profilePath(u) { return U((u && u.handle) ? u.handle : (u && u.id) || ''); }
+var HANDLE_RE = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
+function handleKey(h) { return String(h || '').replace(/^@/, '').toLowerCase(); }
+/* a first suggestion from the display name: Omar Shadow -> Omar_Shadow */
+function suggestHandle(nm) {
+  var v = String(nm || '').trim().split(/\s+/).filter(Boolean)
+    .map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); })
+    .join('_').replace(/[^A-Za-z0-9_]/g, '');
+  if (!v) return '';
+  if (!/^[A-Za-z]/.test(v)) v = 'u' + v;
+  if (v.length < 3) v = v + '_kader';
+  return v.slice(0, 20);
+}
+var HANDLE_RESERVED = { admin: 1, kader: 1, support: 1, root: 1, api: 1, www: 1, help: 1, system: 1,
+  mod: 1, owner: 1, staff: 1, official: 1, me: 1, settings: 1, account: 1, profile: 1, login: 1, signup: 1 };
+function validHandle(h) {
+  var v = String(h || '').replace(/^@/, '');
+  return HANDLE_RE.test(v) && !HANDLE_RESERVED[handleKey(v)];
+}
+function fsCreateId(coll, id, fields) {
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    return fetch(fsDocs(coll) + '?documentId=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(FIREBASE.apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ fields: fields })
+    });
+  }).then(function (r) {
+    if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+    return r.json();
+  });
+}
+function getUsername(h) {
+  return token().then(function (tk) {
+    if (!tk) return null;
+    return fetch(fsDocs('usernames/' + encodeURIComponent(handleKey(h))) + '?key=' + encodeURIComponent(FIREBASE.apiKey),
+      { headers: { Authorization: 'Bearer ' + tk } });
+  }).then(function (r) {
+    if (!r || r.status === 404) return null;
+    if (!r.ok) return null;
+    return r.json();
+  }).then(function (j) {
+    if (!j) return null;
+    var f = j.fields || {};
+    return { uid: f.uid ? f.uid.stringValue : '', handle: f.handle ? f.handle.stringValue : '' };
+  });
+}
+/* one document per handle, created with a document id, so the database itself
+   refuses a second person taking the same one */
+function claimHandle(h) {
+  var v = String(h || '').replace(/^@/, '').trim();
+  var t = T();
+  if (!validHandle(v)) return Promise.reject(new Error(t.handleBad));
+  var q = handleQuota();
+  if (!q.unlimited && q.left <= 0) return Promise.reject(new Error(t.hqNone));
+  var now = new Date(), key = monthKey(now), count = q.used + 1;
+  var endIso = nextMonthStart(now).toISOString();
+  return fsCreateId('usernames', handleKey(v), { uid: fstr(ME.uid), handle: fstr(v), at: fstr(now.toISOString()) })
+    .then(function () {
+      return fsWrite('users/' + encodeURIComponent(ME.uid), {
+        handle: fstr(v),
+        handleChanges: fmap({ period: fstr(key), count: fInt(count), periodEnd: fts(endIso) })
+      }, ['handle', 'handleChanges']);
+    })
+    .then(function () {
+      DOC = DOC || {};
+      DOC.handle = v;
+      DOC.handleChanges = { period: key, count: count, periodEnd: endIso };
+      return v;
+    });
+}
+/* ---- monthly handle changes, counted by role ---- */
+var HANDLE_LIMITS = { admin: 0, mod: 6, publisher: 4, member: 2 };
+function roleLimit(role) {
+  var r = String(role || '');
+  return HANDLE_LIMITS.hasOwnProperty(r) ? HANDLE_LIMITS[r] : 2;
+}
+function monthKey(d) {
+  var x = d || new Date();
+  return x.getFullYear() + '-' + (x.getMonth() < 9 ? '0' : '') + (x.getMonth() + 1);
+}
+function nextMonthStart(d) {
+  var x = d || new Date();
+  return new Date(x.getFullYear(), x.getMonth() + 1, 1, 0, 0, 0, 0);
+}
+function handleQuota() {
+  var me = selfUser() || {};
+  var role = (me && me.role) || (DOC && DOC.role) || '';
+  var lim = roleLimit(role), unlimited = lim === 0;
+  var now = new Date(), key = monthKey(now);
+  var hc = (DOC && DOC.handleChanges) || {};
+  var same = String(hc.period || '') === key;
+  var used = same ? Number(hc.count || 0) || 0 : 0;
+  var end = (same && hc.periodEnd) ? new Date(hc.periodEnd) : nextMonthStart(now);
+  if (isNaN(end.getTime())) end = nextMonthStart(now);
+  return { role: role, limit: lim, unlimited: unlimited, used: used,
+    left: unlimited ? Infinity : Math.max(0, lim - used), period: key, periodEnd: end };
+}
+function quotaOf(u) {
+  var lim = roleLimit(u && u.role), hc = (u && u.handleChanges) || {}, key = monthKey(new Date());
+  var used = String(hc.period || '') === key ? (Number(hc.count || 0) || 0) : 0;
+  return { limit: lim, unlimited: lim === 0, used: used, left: lim === 0 ? Infinity : Math.max(0, lim - used) };
+}
+function quotaLine(q) {
+  var t = T();
+  if (q.unlimited) return t.hqUnlimited;
+  if (q.left <= 0) return t.hqNone + ' ' + t.hqBack.replace('{d}', fmtDay(q.periodEnd));
+  if (q.left === 1) return t.hqOne;
+  if (q.left === 2) return t.hqTwo;
+  return t.hqMany.replace('{n}', String(q.left));
+}
+var BIRTH = { date: '', pub: true, loaded: false, busy: false };
+function birthAge(str) {
+  var m = String(str || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return 0;
+  var b = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (isNaN(b.getTime())) return 0;
+  var now = new Date(), a = now.getFullYear() - b.getFullYear();
+  var md = now.getMonth() - b.getMonth();
+  if (md < 0 || (md === 0 && now.getDate() < b.getDate())) a--;
+  return a < 0 ? 0 : a;
+}
+function checkBirth(y, m, d) {
+  var t = T();
+  y = parseInt(y, 10); m = parseInt(m, 10); d = parseInt(d, 10);
+  if (!y || !m || !d || m < 1 || m > 12 || d < 1 || d > 31) return { ok: false, msg: t.birthBad };
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return { ok: false, msg: t.birthBad };
+  var now = new Date();
+  if (dt.getTime() > now.getTime()) return { ok: false, msg: t.birthFuture };
+  var age = birthAge(y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d);
+  if (age < 13) return { ok: false, msg: t.birthYoung };
+  if (age > 100) return { ok: false, msg: t.birthOld };
+  return { ok: true, date: y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d, age: age };
+}
+/* the owner's own date, read from the private document when it is not public */
+function loadBirth() {
+  if (!ME.uid) { BIRTH = { date: '', pub: true, loaded: true, busy: false }; return Promise.resolve(BIRTH); }
+  if (DOC && DOC.birthDate) { BIRTH = { date: DOC.birthDate, pub: true, loaded: true, busy: false }; return Promise.resolve(BIRTH); }
+  return fsGet(fsDocs('users/' + encodeURIComponent(ME.uid) + '/private/birth') + '?key=' + encodeURIComponent(FIREBASE.apiKey))
+    .then(function (j) {
+      var d = j && j.fields && j.fields.date ? fieldVal(j.fields.date) : '';
+      BIRTH = { date: d || '', pub: false, loaded: true, busy: false };
+      return BIRTH;
+    }, function () { BIRTH = { date: '', pub: false, loaded: true, busy: false }; return BIRTH; });
+}
+function birthLine(u, self) {
+  var t = T(), d = self ? (BIRTH.date || (u && u.birthDate) || '') : ((u && u.birthDate) || '');
+  if (!d) return self ? '<span class="bday none">' + esc(t.birthNone) + '</span>' : '';
+  return '<span class="bday">' + esc(t.birth) + ' <span class="n" dir="ltr">' + esc(d) + '</span>' +
+    ' · ' + esc(t.birthAge) + ' <span class="n" dir="ltr">' + esc(String(birthAge(d))) + '</span> ' + esc(t.birthYears) + '</span>';
+}
+function birthFieldsHtml() {
+  var t = T(), d = String(BIRTH.date || '').split('-');
+  var y = d[0] || '', m = d[1] || '', dd = d[2] || '';
+  function num(id, label, val, max) {
+    return '<label class="bf"><span>' + esc(label) + '</span>' +
+      '<input id="' + id + '" type="text" inputmode="numeric" maxlength="' + max + '" dir="ltr" value="' + esc(val) + '"></label>';
+  }
+  return '<div class="brow">' + num('s-bd-d', t.day, dd, 2) + num('s-bd-m', t.month, m, 2) + num('s-bd-y', t.year, y, 4) + '</div>';
+}
+function fmtDay(d) {
+  if (!d || isNaN(d.getTime())) return '';
+  var t = T(), m = d.getMonth() + 1, day = d.getDate();
+  return state.lang === 'ar'
+    ? String(day) + '/' + String(m) + '/' + String(d.getFullYear())
+    : String(day) + '/' + String(m) + '/' + String(d.getFullYear());
+}
+/* a handle in the address resolves to its owner; anything else is a uid */
+function resolveProfile(x) {
+  var v = String(x || ''), bare = v.replace(/^@/, '');
+  if (!HANDLE_RE.test(bare)) return Promise.resolve(v);
+  return getUsername(bare).then(function (r) { return (r && r.uid) ? r.uid : v; }, function () { return v; });
+}
 /* The role is a mark, not a permission. The panel gate is still the admin
    identity (ADMIN_EMAIL), never this field, and a «مشرف» gets nothing beyond
    what an ordinary member can do.
@@ -2481,7 +2964,7 @@ function effRole(u) {
   var r = String(u.role || '');
   if (ROLES.indexOf(r) > -1) return r;
   /* the account the panel already trusts is the owner, with nothing to set */
-  if (String(u.email || '').toLowerCase() === ADMIN_EMAIL) return 'admin';
+  if (u.id && ME.uid && u.id === ME.uid && String(ME.email || '').toLowerCase() === ADMIN_EMAIL) return 'admin';
   return 'member';
 }
 function roleName(r) {
@@ -2881,7 +3364,7 @@ function notifText(n) {
 }
 function notifHref(n) {
   if (n.type === 'follow' && n.from) return U(n.from);
-  if ((n.type === 'reply' || n.type === 'comment_like') && n.titleId) return L('/title/' + encodeURIComponent(n.titleId));
+  if ((n.type === 'reply' || n.type === 'comment_like') && n.titleId) return titleHref(n.titleId);
   if (n.type === 'chapter' && n.titleId) return L('/title/' + encodeURIComponent(n.titleId));
   return L('/notifications');
 }
@@ -2972,6 +3455,112 @@ function paintFollow() {
     }
   }
 }
+var PROF = { uid: '', cmts: null, busy: false, bioEdit: false, cache: {} };
+function fetchCommentsFor(id) {
+  return token().then(function (tk) {
+    if (!tk) return [];
+    return fetch(commentsUrl(id), { headers: { Authorization: 'Bearer ' + tk } })
+      .then(function (r) { return r.ok ? r.json() : { documents: [] }; })
+      .then(function (j) { return (j.documents || []).map(mapComment); });
+  }).catch(function () { return []; });
+}
+/* the newest few titles only: a profile shows a handful of recent comments,
+   it does not page the whole catalogue */
+function loadProfileComments(uid) {
+  var hit = PROF.cache[uid];
+  if (hit) { PROF.cmts = hit; PROF.busy = false; paintProfileComments(); return Promise.resolve(hit); }
+  PROF.cmts = null; PROF.busy = true;
+  paintProfileComments();
+  var titles = (state.list || []).slice().sort(function (a, b) {
+    return String(b.updated || '').localeCompare(String(a.updated || ''));
+  }).slice(0, 6);
+  return Promise.all(titles.map(function (t) {
+    return fetchCommentsFor(t.id).then(function (cs) {
+      return cs.map(function (c) { c._t = t; return c; });
+    });
+  })).then(function (groups) {
+    var all = [];
+    groups.forEach(function (g) { all = all.concat(g); });
+    PROF.cmts = all.filter(function (c) { return c.uid === uid; })
+      .sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); })
+      .slice(0, 5);
+    PROF.cache[uid] = PROF.cmts;
+    PROF.busy = false;
+    paintProfileComments();
+    return PROF.cmts;
+  }, function () { PROF.busy = false; paintProfileComments(); return []; });
+}
+function paintProfileComments() {
+  var t = T(), boxes = document.querySelectorAll('[data-pcmts]');
+  if (!boxes.length) return;
+  var html;
+  if (PROF.busy) {
+    html = '<div class="skelgrid">' + [0, 1].map(function () { return '<div class="urow skel"><i></i></div>'; }).join('') + '</div>';
+  } else if (!PROF.cmts || !PROF.cmts.length) {
+    html = '<div class="frame state sm"><b>' + esc(t.profNone) + '</b></div>';
+  } else {
+    html = PROF.cmts.map(function (c) {
+    var id = c._t ? c._t.id : '', ttl = c._t ? name(c._t) : '';
+    return '<a class="pcmt" href="' + titleHref(id) + '">' +
+      '<b class="pcmt-t">' + esc(ttl) + '</b>' +
+      '<p>' + esc(String(c.text || '').slice(0, 140)) + '</p>' +
+      '<small class="n">' + esc(fmtDate(c.at) || '') + '</small></a>';
+    }).join('');
+  }
+  for (var i = 0; i < boxes.length; i++) boxes[i].innerHTML = html;
+}
+function paintOwnViews() {
+  var v = document.body.getAttribute('data-view');
+  if (v === 'account' && $('view-account')) viewAccount();
+  if (v === 'user' && SOC.user && $('view-user')) $('view-user').innerHTML = userHtml(SOC.user, SOC.uid);
+  paintProfileComments();
+}
+function bioBlockHtml(u, self) {
+  var t = T();
+  if (PROF.bioEdit && self) {
+    return '<div class="prof-bio edit"><textarea id="prof-bio" rows="3" maxlength="160">' + esc(u.bio || '') + '</textarea>' +
+      '<p class="fcount" id="prof-bio-count" dir="ltr">' + esc(String(String(u.bio || '').length)) + '/160</p>' +
+      '<div class="prof-bbar"><button class="btn solid sm" type="button" data-bio-save="1">' + esc(t.usSave) + '</button>' +
+      '<button class="btn ghost sm" type="button" data-bio-cancel="1">' + esc(t.cCancel) + '</button></div>' +
+      '<p class="setnote">' + esc(t.bioHint) + '</p></div>';
+  }
+  if (u.bio) {
+    return '<p class="prof-bio">' + esc(u.bio) + '</p>' +
+      (self ? '<button class="btn ghost sm prof-bio-edit" type="button" data-bio-edit="1">' + esc(t.bioEdit) + '</button>' : '');
+  }
+  return self
+    ? '<button class="btn ghost sm prof-bio-add" type="button" data-bio-edit="1">' + esc(t.bioEdit) + '</button>'
+    : '<p class="prof-bio dim">' + esc(t.bioEmpty) + '</p>';
+}
+function profileListsHtml(u, self) {
+  var t = T(), ids = (self ? (DOC && DOC.lists) : u.lists) || [], known = [];
+  ids.forEach(function (id) { var x = byId(id); if (x) known.push(x); });
+  var head = '<div class="lbl sec"><b>' + esc(t.profLists) + '</b>' +
+    '<span class="chip">' + esc(num(ids.length)) + '</span></div>';
+  if (!ids.length) return head + '<div class="frame state sm"><b>' + esc(t.profNone) + '</b></div>';
+  if (!known.length) {
+    return head + '<div class="frame state sm"><b>' + esc(num(ids.length)) + ' ' + esc(t.profLists) + '</b></div>';
+  }
+  return head + '<div class="plists">' + known.slice(0, 6).map(function (x) {
+    var img = x.cover || x.wide || '';
+    return '<a class="plist" href="' + titleHref(x) + '">' +
+      '<span class="tile">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" width="46" height="69">' : '') + '</span>' +
+      '<span class="plist-b"><b>' + esc(name(x)) + '</b>' +
+        '<small>' + esc(x.type === 'novel' ? t.kindNovel : t.kindManga) + '</small></span></a>';
+  }).join('') + '</div>';
+}
+function profileContinueHtml() {
+  var t = T(), last = lastRead(), item = last && byId(last.id);
+  if (!item) return '';
+  var ch = last.chapter || 1, pg = last.page || 1, total = last.total || 0;
+  return '<div class="lbl sec"><b>' + esc(t.profContinue) + '</b></div>' +
+    '<a class="pcont" href="' + L('/read/' + encodeURIComponent(item.id) + '/' + encodeURIComponent(ch)) + '">' +
+      '<span class="tile">' + ((item.cover || item.wide) ? '<img src="' + esc(item.cover || item.wide) + '" alt="" loading="lazy" width="46" height="69">' : '') + '</span>' +
+      '<span class="pcont-b"><b>' + esc(name(item)) + '</b>' +
+        '<small>' + esc(t.chapter) + ' <span class="n">' + esc(String(ch)) + '</span>' +
+          (total ? ' · <span class="n">' + esc(String(pg)) + '/' + esc(String(total)) + '</span>' : '') + '</small></span>' +
+      '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg></a>';
+}
 function userHtml(u, uid) {
   var t = T(), self = !!ME.uid && uid === ME.uid;
   var back = '<a class="back" href="' + L('/') + '">' +
@@ -2982,28 +3571,53 @@ function userHtml(u, uid) {
   var ini = String(nm).trim().charAt(0).toUpperCase() || '?';
   var since = u.createdAt ? String(u.createdAt).slice(0, 10) : '';
   var on = !!FOLLOWING[uid];
+  var handleLine = u.handle
+    ? '<a class="prof-h" dir="ltr" href="' + U(u.handle) + '">@' + esc(u.handle) + '</a>'
+    : (self ? '<a class="prof-h none" href="' + L('/settings') + '">' + esc(t.handleChoose) + '</a>' : '');
+  var bioHtml = bioBlockHtml(u, self);
+  var fw = num(u.followersCount || 0), fg = num(u.followingCount || 0);
   return back +
     '<div class="prof">' +
       '<span class="av big' + (u.photoUrl ? ' has' : '') + '">' +
         (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
       '<b class="prof-n">' + esc(nm) + roleChip(u) + (u.banned ? '<span class="rl rl-ban">' + esc(t.bannedChip) + '</span>' : '') + '</b>' +
+      handleLine +
       (since ? '<small class="prof-s">' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') +
+      ((self || u.birthDate) ? '<small class="prof-bd">' + birthLine(u, self) + '</small>' : '') +
       '<div class="prof-c">' +
-        '<span><b class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</b>' + esc(t.followers) + '</span>' +
-        '<span><b class="n" dir="ltr">' + esc(num(u.followingCount || 0)) + '</b>' + esc(t.followingCount) + '</span>' +
+        (self
+          ? '<a class="prof-cn" href="' + L('/followers') + '"><b class="n" dir="ltr">' + esc(fw) + '</b>' + esc(t.followers) + '</a>' +
+            '<a class="prof-cn" href="' + L('/following') + '"><b class="n" dir="ltr">' + esc(fg) + '</b>' + esc(t.followingCount) + '</a>'
+          : '<span class="prof-cn"><b class="n" dir="ltr">' + esc(fw) + '</b>' + esc(t.followers) + '</span>' +
+            '<span class="prof-cn"><b class="n" dir="ltr">' + esc(fg) + '</b>' + esc(t.followingCount) + '</span>') +
       '</div>' +
+      bioHtml +
       (self
         ? '<a class="btn ghost" href="' + L('/following') + '" style="margin-top:14px">' + esc(t.followTitle) + '</a>'
         : (!ME.uid
             ? '<a class="btn solid" href="' + L('/account') + '" style="margin-top:14px">' + esc(t.follow) + '</a>'
             : '<button class="btn ' + (on ? 'ghost' : 'solid') + '" type="button" id="prof-follow" data-follow="' + esc(uid) +
               '" aria-pressed="' + (on ? 'true' : 'false') + '" style="margin-top:14px">' + esc(on ? t.unfollow : t.follow) + '</button>')) +
-    '</div>';
+    '</div>' +
+    (self ? profileContinueHtml() : '') +
+    profileListsHtml(u, self) +
+    '<div class="lbl sec"><b>' + esc(t.profComments) + '</b></div>' +
+    '<div data-pcmts="1"></div>';
 }
-function viewUser(uid) {
+function viewUser(addr) {
   var box = $('view-user');
   if (!box) return;
-  SOC.uid = uid; SOC.user = null; SOC.busy = true; SOC.fail = false;
+  if (HANDLE_RE.test(String(addr || '').replace(/^@/, ''))) {
+    box.innerHTML = '<div class="prof"><span class="av big"></span><span class="skel-line"><i></i><i></i></span></div>';
+    resolveProfile(addr).then(function (uid) {
+      /* the handle does not resolve: show the missing-profile state once, never re-enter */
+      if (HANDLE_RE.test(String(uid || '').replace(/^@/, ''))) { viewUser(''); return; }
+      viewUser(uid);
+    }, function () { viewUser(''); });
+    return;
+  }
+  var uid = addr;
+  SOC.uid = uid; SOC.addr = String(addr || ''); SOC.user = null; SOC.busy = true; SOC.fail = false;
   box.innerHTML = '<div class="prof"><span class="av big"></span><span class="skel-line"><i></i><i></i></span></div>';
   if (!ME.uid) {
     /* a profile is members-only, so a visitor gets the invitation, not a dead page */
@@ -3015,13 +3629,62 @@ function viewUser(uid) {
   var need = ME.uid ? loadFollowing() : Promise.resolve({});
   need.then(function () { return getUser(uid); }).then(function (u) {
     SOC.user = u; SOC.busy = false;
+    PROF.uid = uid;
+    /* an old uid link lands on the handle address once the account has one */
+    if (u && u.handle && !/^@/.test(String(SOC.addr || ''))) {
+      var h = '#/' + (parseRoute().lang || state.lang) + '/u/@' + encodeURI(u.handle);
+      if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { location.replace(h); } }
+    }
     var r = parseRoute();
-    if (r.view === 'user' && r.id === uid) box.innerHTML = userHtml(u, uid);
+    if (r.view === 'user') {
+      box.innerHTML = userHtml(u, uid);
+      loadProfileComments(uid);
+      if (uid === ME.uid && !BIRTH.loaded) loadBirth().then(function () { box.innerHTML = userHtml(u, uid); }, function () {});
+    }
   }, function (e) {
     SOC.busy = false; SOC.fail = true; SOC.err = String((e && e.message) || e);
     box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' +
       esc(T().profFail) + '</b><p dir="ltr">' + esc(SOC.err) + '</p></div>';
   });
+}
+function viewFollowers() {
+  var box = $('view-followers'), t = T();
+  if (!box) return;
+  var lbl = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.followersTitle) + '</b></div>';
+  if (!ME.uid) { box.innerHTML = lbl + authFormHtml(); return; }
+  box.innerHTML = lbl + '<div id="flwr-rows"><div class="skelgrid">' +
+    [0, 1, 2].map(function () { return '<div class="urow skel"><i></i></div>'; }).join('') + '</div></div>';
+  var rows = $('flwr-rows');
+  fsGet(fsDocs('users/' + encodeURIComponent(ME.uid) + '/followers') + '?pageSize=100&key=' + encodeURIComponent(FIREBASE.apiKey))
+    .then(function (j) {
+      var ids = (j.documents || []).map(function (d) { return String(d.name || '').split('/').pop(); }).filter(Boolean);
+      if (!ids.length) {
+        rows.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' +
+          esc(t.followersEmpty) + '</b><p>' + esc(t.followersEmptyLine) + '</p></div>';
+        return;
+      }
+      return Promise.all(ids.map(function (id) { return getUser(id).catch(function () { return null; }); }))
+        .then(function (us) {
+          rows.innerHTML = us.map(function (u, i) {
+            if (!u) return '';
+            var id = ids[i], ini = String(u.name || '?').trim().charAt(0).toUpperCase() || '?';
+            return '<div class="urow">' +
+              '<a class="ur-l" href="' + U(u.handle || id) + '">' +
+                '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
+                  (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
+                '<span><b>' + esc(u.name || t.member) + roleChip(u) + '</b><small>' +
+                  (u.handle ? '<span class="hnd" dir="ltr">@' + esc(u.handle) + '</span> · ' : '') +
+                  '<span dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) + '</small></span></a>' +
+              '<button class="btn ghost sm" type="button" data-follow="' + esc(id) + '" aria-pressed="' +
+                (FOLLOWING[id] ? 'true' : 'false') + '">' + esc(FOLLOWING[id] ? t.unfollow : t.follow) + '</button>' +
+            '</div>';
+          }).join('');
+        });
+    })
+    .catch(function (e) {
+      rows.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' +
+        esc(t.profFail) + '</b><p dir="ltr">' + esc(String((e && e.message) || e)) + '</p></div>';
+    });
 }
 function viewFollowing() {
   var box = $('view-following'), t = T();
@@ -3049,10 +3712,11 @@ function viewFollowing() {
           if (!u) return '';
           var ini = String(u.name || '?').trim().charAt(0).toUpperCase() || '?';
           return '<div class="urow">' +
-            '<a class="ur-l" href="' + U(id) + '">' +
+            '<a class="ur-l" href="' + U(u.handle || id) + '">' +
               '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
                 (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
               '<span><b>' + esc(u.name || t.member) + roleChip(u) + '</b><small>' +
+                (u.handle ? '<span class="hnd" dir="ltr">@' + esc(u.handle) + '</span> · ' : '') +
                 '<span dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) + '</small></span>' +
             '</a>' +
             '<button class="btn ghost sm" type="button" data-follow="' + esc(id) + '" aria-pressed="true">' +
@@ -3186,6 +3850,7 @@ function settingsHtml() {
       '</b><a class="btn solid" href="' + L('/account') + '">' + esc(t.accountLabel) + '</a></div>';
   } else {
     var ph = photoShown(), ini = displayName().trim().charAt(0).toUpperCase(), google = provider() === 'google';
+    var hq = handleQuota(), hqOut = !hq.unlimited && hq.left <= 0;
     out += '<div class="frame setpane">' +
       '<div class="who">' +
         '<span class="av' + (ph ? ' has' : '') + '">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(ini)) + '</span>' +
@@ -3206,6 +3871,26 @@ function settingsHtml() {
       '<div class="field"><label for="s-name">' + esc(t.usName) + '</label>' +
         '<input id="s-name" type="text" maxlength="40" value="' + esc(displayName()) + '"></div>' +
       '<button class="btn solid" type="button" id="set-name">' + esc(t.usSave) + '</button>' +
+      '<div class="field hfield"><label for="s-handle">' + esc(t.handle) + '</label>' +
+        '<div class="hwrap"><span class="hpre" dir="ltr">@</span>' +
+          '<input id="s-handle" type="text" dir="ltr" maxlength="20" autocomplete="off" spellcheck="false"' + (hqOut ? ' disabled' : '') +
+            ' value="' + esc((DOC && DOC.handle) || suggestHandle(displayName())) + '"></div>' +
+        '<p class="setnote" id="s-hmsg">' + esc(hqOut ? quotaLine(hq) : t.handleHint) + '</p></div>' +
+      '<button class="btn solid" type="button" id="set-handle"' + (hqOut ? ' disabled' : '') + '>' + esc(t.usSave) + '</button>' +
+      '<p class="setnote quota">' + esc(quotaLine(hq)) + '</p>' +
+      '<div class="field"><label for="s-bio">' + esc(t.bioLabel) + '</label>' +
+        '<textarea id="s-bio" rows="3" maxlength="160">' + esc((DOC && DOC.bio) || '') + '</textarea>' +
+        '<p class="fcount" id="s-bio-count" dir="ltr">' + esc(String(((DOC && DOC.bio) || '').length)) + '/160</p>' +
+        '<p class="setnote">' + esc(t.bioHint) + '</p></div>' +
+      '<button class="btn ghost" type="button" id="set-bio">' + esc(t.bioLabel) + '</button>' +
+      '<div class="field"><label>' + esc(t.birth) + '</label>' + birthFieldsHtml() +
+        '<p class="setnote" id="s-bmsg">' +
+          (BIRTH.date ? esc(t.birth) + ' <span class="n" dir="ltr">' + esc(BIRTH.date) + '</span> · ' + esc(String(birthAge(BIRTH.date))) + ' ' + esc(t.birthYears)
+            : esc(t.birthNone)) +
+          ' · ' + esc(BIRTH.pub ? t.birthPublic : t.birthHidden) + '</p>' +
+        '<p class="setnote">' + esc(BIRTH.pub ? t.birthHint : t.birthHideNote) + '</p></div>' +
+      '<button class="btn ghost" type="button" id="set-birth">' + esc(t.usSave) + '</button>' +
+      '<button class="btn ghost" type="button" id="set-birth-priv">' + esc(BIRTH.pub ? t.birthHide : t.birthShow) + '</button>' +
       (google
         ? '<p class="setnote">' + esc(t.usPassGoogle) + '</p>'
         : '<div class="field"><label for="s-p1">' + esc(t.usPassNew) + '</label>' +
@@ -3243,6 +3928,11 @@ function settingsHtml() {
 function viewSettings() {
   var box = $('view-settings');
   if (!box) return;
+  if (ME.uid && !BIRTH.loaded) {
+    box.innerHTML = settingsHtml();
+    loadBirth().then(function () { viewSettings(); }, function () {});
+    return;
+  }
   box.innerHTML = settingsHtml();
   bindPhoto();
 }
@@ -3272,13 +3962,245 @@ function bindPhoto() {
       });
   });
 }
+function saveBio() {
+  var el = $('prof-bio');
+  if (!el || !ME.uid) return;
+  var v = String(el.value || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  var t = T();
+  fsWrite('users/' + encodeURIComponent(ME.uid), { bio: fstr(v) }, ['bio']).then(function () {
+    DOC = DOC || {}; DOC.bio = v;
+    if (SOC.user) SOC.user.bio = v;
+    PROF.bioEdit = false;
+    PROF.cache = {};
+    paintOwnViews();
+    toast(t.bioSaved);
+  }, function (e) {
+    toast(t.bioFail + ' ' + String((e && e.message) || e));
+  });
+}
+function saveBirth(makePublic) {
+  var t = T(), y = $('s-bd-y'), m = $('s-bd-m'), d = $('s-bd-d');
+  if (!y || !m || !d) return;
+  var chk = checkBirth(y.value, m.value, d.value);
+  if (!chk.ok) { SETX.msg = chk.msg; SETX.bad = true; viewSettings(); return; }
+  var uid = encodeURIComponent(ME.uid), pub = (typeof makePublic === 'boolean') ? makePublic : BIRTH.pub;
+  var step = pub
+    ? fsWrite('users/' + uid, { birthDate: fstr(chk.date) }, ['birthDate'])
+    : fsWrite('users/' + uid + '/private/birth', { date: fstr(chk.date) }, ['date'])
+        .then(function () { return fsWrite('users/' + uid, {}, ['birthDate']); });
+  step.then(function () {
+    DOC = DOC || {};
+    if (pub) DOC.birthDate = chk.date; else delete DOC.birthDate;
+    BIRTH = { date: chk.date, pub: pub, loaded: true, busy: false };
+    SETX.msg = t.birthSaved; SETX.bad = false;
+    viewSettings();
+  }, function (e) {
+    SETX.msg = t.birthFail + ' ' + String((e && e.message) || e); SETX.bad = true;
+    viewSettings();
+  });
+}
+function resetQuota(uid) {
+  var t = T();
+  if (!isAdmin() || !uid) return;
+  fsWrite('users/' + encodeURIComponent(uid), {
+    handleChanges: fmap({ period: fstr(''), count: fInt(0), periodEnd: fts('1970-01-01T00:00:00Z') })
+  }, ['handleChanges']).then(function () {
+    toast(t.hqResetOk);
+    if (ADU.list && ADU.list.length) { viewAdmin(); }
+  }, function (e) { toast(t.hqResetFail + ' ' + String((e && e.message) || e)); });
+}
+function showMemberMail(btn) {
+  var uid = btn.getAttribute('data-mail-show');
+  var row = btn.parentNode, cell = row ? row.querySelector('.au-mailv') : null;
+  btn.disabled = true;
+  loadPrivateAccount(uid).then(function (e) {
+    if (cell) cell.textContent = e || '—';
+    btn.hidden = true;
+    btn.disabled = false;
+  }, function () { btn.disabled = false; });
+}
+function showMemberBirth(btn) {
+  var uid = btn.getAttribute('data-birth-show'), t = T();
+  var cell = btn.parentNode.querySelector('.au-bday');
+  btn.disabled = true;
+  fsGet(fsDocs('users/' + encodeURIComponent(uid) + '/private/birth') + '?key=' + encodeURIComponent(FIREBASE.apiKey))
+    .then(function (j) {
+      var d = j && j.fields && j.fields.date ? fieldVal(j.fields.date) : '';
+      if (cell) cell.textContent = d ? (d + ' · ' + birthAge(d) + ' ' + t.birthYears) : t.birthNone;
+      btn.hidden = true;
+    }, function () {
+      if (cell) cell.textContent = t.birthNone;
+      btn.disabled = false;
+    });
+}
+/* Move every public email into the owner's private document, then drop the
+   public field. Order is the whole point: write, read back, and only then
+   delete. A member whose private write fails is left exactly as they were.
+   Safe to run again: a member with no public email is skipped. */
+function migrateEmails() {
+  var t = T();
+  if (!isAdmin() && !isOwner()) return;
+  if (ADU.busy) return;
+  ADU.msg = t.working; ADU.msgBad = false;
+  viewAdmin();
+  var list = (ADU.list || []).slice(), i = 0, moved = 0, skipped = 0, failed = 0;
+  function step() {
+    if (i >= list.length) return Promise.resolve();
+    var u = list[i++];
+    if (!u.email) { skipped++; return step(); }
+    var uid = encodeURIComponent(u.id);
+    return loadPrivateAccount(u.id).then(function (existing) {
+      var write = existing ? Promise.resolve(true)
+        : fsWrite('users/' + uid + '/private/account', { email: fstr(u.email) }, ['email']);
+      return write.then(function () {
+        /* confirm it is really there before touching the public document */
+        return loadPrivateAccount(u.id).then(function (back) {
+          if (!back) { failed++; return; }
+          return fsWrite('users/' + uid, {}, ['email']).then(function () { moved++; }, function () { failed++; });
+        }, function () { failed++; });
+      }, function () { failed++; });
+    }, function () { failed++; }).then(step, step);
+  }
+  return step().then(function () {
+    ADU.msg = t.mailMigrated.replace('{m}', String(moved)).replace('{s}', String(skipped)).replace('{f}', String(failed));
+    ADU.msgBad = failed > 0;
+    viewAdmin();
+    return { moved: moved, skipped: skipped, failed: failed };
+  });
+}
+function saveSettingsBio() {
+  var el = $('s-bio');
+  if (!el || !ME.uid) return;
+  var v = String(el.value || '').replace(/\s+/g, ' ').trim().slice(0, 160), t = T();
+  fsWrite('users/' + encodeURIComponent(ME.uid), { bio: fstr(v) }, ['bio']).then(function () {
+    DOC = DOC || {}; DOC.bio = v;
+    if (SOC.user && SOC.uid === ME.uid) SOC.user.bio = v;
+    SETX.msg = t.bioSaved; SETX.bad = false;
+    viewSettings();
+  }, function (e) {
+    SETX.msg = t.bioFail + ' ' + String((e && e.message) || e); SETX.bad = true;
+    viewSettings();
+  });
+}
+function saveHandle() {
+  var el = $('s-handle');
+  if (!el || !ME.uid) return;
+  var v = String(el.value || '').replace(/^@/, '').trim(), t = T();
+  if (!validHandle(v)) { SETX.msg = t.handleBad; SETX.bad = true; viewSettings(); return; }
+  if (DOC && DOC.handle && handleKey(DOC.handle) === handleKey(v)) { SETX.msg = t.handleSaved; SETX.bad = false; viewSettings(); return; }
+  var btn = $('set-handle');
+  if (btn) { btn.disabled = true; btn.textContent = t.working; }
+  claimHandle(v).then(function () {
+    SETX.msg = t.handleSaved; SETX.bad = false;
+    viewSettings();
+  }, function (e) {
+    var m = String((e && e.message) || e);
+    SETX.msg = /409|ALREADY_EXISTS|already exists/i.test(m) ? t.handleTaken
+      : (/403|PERMISSION_DENIED/i.test(m) ? t.handleNeedsRules : t.handleFail + ' ' + m);
+    SETX.bad = true;
+    viewSettings();
+  });
+}
+/* one read per typed pause: the answer is the usernames document itself */
+var HCHK = { t: 0, v: '' };
+function checkHandle(v) {
+  var msg = $('s-hmsg'), t = T();
+  if (!msg) return;
+  v = String(v || '').replace(/^@/, '').trim();
+  HCHK.v = v;
+  if (!v) { msg.textContent = t.handleHint; msg.className = 'setnote'; return; }
+  if (!validHandle(v)) { msg.textContent = t.handleBad; msg.className = 'setnote bad'; return; }
+  if (DOC && DOC.handle && handleKey(DOC.handle) === handleKey(v)) { msg.textContent = '@' + DOC.handle; msg.className = 'setnote'; return; }
+  msg.textContent = t.working; msg.className = 'setnote';
+  clearTimeout(HCHK.t);
+  HCHK.t = setTimeout(function () {
+    getUsername(v).then(function (r) {
+      if (HCHK.v !== v) return;
+      var cur = $('s-hmsg');
+      if (!cur) return;
+      if (r) { cur.textContent = t.handleTaken; cur.className = 'setnote bad'; }
+      else { cur.textContent = t.handleFree; cur.className = 'setnote ok'; }
+    }, function () {
+      var cur = $('s-hmsg');
+      if (cur && HCHK.v === v) { cur.textContent = t.handleHint; cur.className = 'setnote'; }
+    });
+  }, 450);
+}
+function claimFromCard(h) {
+  var t = T();
+  if (!ME.uid) return;
+  var btn = document.querySelector('[data-claim]');
+  if (btn) { btn.disabled = true; btn.textContent = t.working; }
+  claimHandle(h).then(function () {
+    toast(t.handleSaved);
+    paintOwnViews();
+  }, function (e) {
+    var m = String((e && e.message) || e);
+    var why = /409|ALREADY_EXISTS|already exists/i.test(m) ? t.handleTaken
+      : (/403|PERMISSION_DENIED/i.test(m) ? t.handleNeedsRules : t.handleFail + ' ' + m);
+    if (btn) { btn.disabled = false; btn.textContent = '@' + h; }
+    toast(why);
+    var box = document.querySelector('.hprompt');
+    if (box) {
+      var p = box.querySelector('.hmsg');
+      if (!p) { p = document.createElement('p'); p.className = 'hmsg bad'; box.appendChild(p); }
+      p.textContent = why;
+    }
+  });
+}
+function bindProfile() {
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-bio-edit],[data-bio-save],[data-bio-cancel],[data-claim]') : null;
+    if (!el) return;
+    e.preventDefault();
+    if (el.hasAttribute('data-claim')) { claimFromCard(el.getAttribute('data-claim')); return; }
+    if (el.hasAttribute('data-bio-edit')) {
+      PROF.bioEdit = true;
+      paintOwnViews();
+      var ta = $('prof-bio');
+      if (ta) ta.focus();
+      return;
+    }
+    if (el.hasAttribute('data-bio-cancel')) {
+      PROF.bioEdit = false;
+      paintOwnViews();
+      return;
+    }
+    if (el.hasAttribute('data-bio-save')) saveBio();
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el) return;
+    if (el.id === 's-handle') checkHandle(el.value);
+    /* a field with a limit shows how much of it is used */
+    var counter = { 's-bio': 's-bio-count', 'prof-bio': 'prof-bio-count', 'cmt-text': 'cmt-count', 'cr-text': 'cr-count' }[el.id];
+    if (counter) {
+      var box = $(counter);
+      if (box) {
+        var max = Number(el.getAttribute('maxlength')) || 0;
+        var n = String(el.value || '').length;
+        box.textContent = max ? n + '/' + max : String(n);
+        box.className = 'fcount' + (max && n >= max ? ' full' : '');
+      }
+    }
+  });
+}
 function bindSettings() {
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-set],#set-name,#set-pass,#set-out,[data-photo-clear]') : null;
+    var el = e.target.closest ? e.target.closest('[data-set],#set-name,#set-pass,#set-out,#set-handle,#set-bio,#set-birth,#set-birth-priv,[data-photo-clear],[data-hreset],[data-birth-show],[data-mail-show],[data-mail-migrate],[data-reload]') : null;
     if (!el) return;
     e.preventDefault();
     if (el.hasAttribute('data-set')) { setOption(el.getAttribute('data-set'), el.getAttribute('data-val')); return; }
     if (el.id === 'set-name') { saveName(); return; }
+    if (el.id === 'set-handle') { saveHandle(); return; }
+    if (el.id === 'set-bio') { saveSettingsBio(); return; }
+    if (el.id === 'set-birth') { saveBirth(); return; }
+    if (el.id === 'set-birth-priv') { saveBirth(!BIRTH.pub); return; }
+    if (el.hasAttribute('data-hreset')) { resetQuota(el.getAttribute('data-hreset')); return; }
+    if (el.hasAttribute('data-mail-show')) { showMemberMail(el); return; }
+    if (el.hasAttribute('data-mail-migrate')) { migrateEmails(); return; }
+    if (el.hasAttribute('data-reload')) { location.reload(); return; }
+    if (el.hasAttribute('data-birth-show')) { showMemberBirth(el); return; }
     if (el.id === 'set-pass') { savePass(); return; }
     if (el.id === 'set-out') { signOutHere(); return; }
     if (el.hasAttribute('data-photo-clear')) {
@@ -3344,7 +4266,7 @@ function listsHtml() {
   }
   var cards = items.map(function (it) {
     return '<div class="card3">' +
-        '<a href="' + TP(it.id) + '"><span class="art">' + (it.cover ? '<img src="' + esc(it.cover) + '" alt="' + esc(name(it)) + '" loading="lazy" width="300" height="450">' : '') + '</span>' +
+        '<a href="' + titleHref(it) + '"><span class="art">' + (it.cover ? '<img src="' + esc(it.cover) + '" alt="' + esc(name(it)) + '" loading="lazy" width="300" height="450">' : '') + '</span>' +
           '<span class="nm">' + esc(name(it)) + '</span></a>' +
         '<button class="rm" type="button" data-act="list" data-id="' + esc(it.id) + '" aria-label="' + esc(t.remove + ' ' + name(it)) + '">' +
           '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span>' + esc(t.remove) + '</span></button>' +
@@ -3395,6 +4317,7 @@ function setView(name) {
   show('view-user', name === 'user');
   show('view-following', name === 'following');
   show('view-notifs', name === 'notifications');
+  show('view-followers', name === 'followers');
   show('view-settings', name === 'settings');
   show('view-explore', name === 'explore');
   show('view-search', name === 'search');
@@ -3433,6 +4356,10 @@ function route() {
     setMeta(T().profTitle, T().profTitle);
     setView('user');
     viewUser(r.id);
+  } else if (r.view === 'followers') {
+    setMeta(T().followersTitle, T().followersTitle);
+    setView('followers');
+    viewFollowers();
   } else if (r.view === 'notifications') {
     setMeta(T().notifTitle, T().notifTitle);
     setView('notifications');
@@ -3476,7 +4403,7 @@ function renderActive() {
 }
 function openReader(id) {
   getChapters(id).then(function (chs) {
-    if (!chs.length) { toast(T().noChapters); go(L('/title/' + encodeURIComponent(id))); return; }
+    if (!chs.length) { toast(T().noChapters); go(titleHref(id)); return; }
     var last = lastFor(id), num = null;
     if (last && findChapter(chs, String(last.chapter))) num = String(last.chapter);
     if (!num) num = chs[0].num;
@@ -3553,7 +4480,7 @@ function titlePageHtml(t, chs) {
             '<svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>' +
             esc((mine ? tt.liked : tt.like) + (likes ? ' · ' + likes : '')) + '</button>' +
           '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(id) + '">' + esc(inList ? tt.inList : tt.addList) + '</button>' +
-          '<button class="btn ghost" type="button" data-act="copy" data-url="' + esc(titlePath(state.lang, id)) + '">' +
+          '<button class="btn ghost" type="button" data-act="copy" data-url="' + esc(L('/title/' + encodeURI((byId(id) && titleSlug(byId(id))) || id))) + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(tt.copyLink) + '</button>' +
           (canPublish()
             ? '<a class="btn ghost" href="' + L('/admin/title/' + encodeURIComponent(id)) + '">' +
@@ -3738,7 +4665,7 @@ function repRowsHtml() {
       '<div class="rep-who">' +
         '<span class="av' + (photo ? ' has' : '') + '"' + (r.uid ? ' title="' + esc(r.uid) + '"' : '') + '>' +
           (photo ? '<img src="' + esc(photo) + '" alt="">' : esc(ini)) + '</span>' +
-        '<span class="rep-wn"><b>' + esc(who) + '</b>' +
+        '<span class="rep-wn"><b>' + esc(who) + (person && person.handle ? '<span class="hnd" dir="ltr">@' + esc(person.handle) + '</span>' : '') + '</b>' +
           '<small>' + esc(reasonLabel(r.reason)) + ' · <span class="n">' + esc(String(r.at || '').slice(0, 10)) + '</span></small></span>' +
         (r.status === 'resolved' ? '<span class="rl">' + esc(t.reportsResolved) + '</span>' : '') +
       '</div>' +
@@ -3846,7 +4773,8 @@ function commentHtml(c, isReply) {
         (c.photoUrl ? '<img src="' + esc(c.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
       '<div class="cmt-b">' +
         '<div class="cmt-h">' + (c.uid
-            ? '<a class="cmt-u" href="' + U(c.uid) + '">' + esc(c.name || '—') + '</a>'
+            ? '<a class="cmt-u" href="' + U(c.handle || c.uid) + '">' + esc(c.name || '—') +
+              (c.handle ? '<span class="hnd" dir="ltr">@' + esc(c.handle) + '</span>' : '') + '</a>'
             : '<b>' + esc(c.name || '—') + '</b>') +
           '<small class="n">' + esc(fmtDate(c.at) || '') + '</small>' +
           (c.editedAt ? '<small class="cmt-ed">' + esc(t.cEdited) + '</small>' : '') + '</div>' +
@@ -4040,6 +4968,7 @@ function postComment() {
   var fields = {
     uid: fstr(ME.uid),
     name: fstr(displayName()),
+    handle: fstr((DOC && DOC.handle) || ''),
     photoUrl: fstr(photoShown()),
     text: fstr(text),
     at: fstr(new Date().toISOString()),
@@ -4082,13 +5011,27 @@ function deleteComment(cid) {
   });
 }
 
-function viewTitle(id, keepScroll) {
+function viewTitle(addr, keepScroll) {
   var box = $('view-title');
+  if (!byId(addr) && !TCACHE[addr]) {
+    resolveTitleKey(addr).then(function (id) {
+      /* nothing resolves: show the missing-title state once, never re-enter */
+      if (id === addr) {
+        box.innerHTML = '<div class="frame state"><span class="kick">404</span><b>' + esc(T().notFound) + '</b>' +
+          '<p>' + esc(T().notFoundLine) + '</p><a class="btn ghost" href="' + L('/') + '">' + esc(T().backHome) + '</a></div>';
+        return;
+      }
+      viewTitle(id, keepScroll);
+    }, function () {});
+    return;
+  }
+  var id = addr;
   if (!keepScroll) box.innerHTML = '<div class="frame state"><span class="kick">' + esc(T().loading) + '</span></div>';
   Promise.all([getTitle(id), getChapters(id).catch(function () { return []; })])
     .then(function (res) {
       var t = res[0];
       box.innerHTML = titlePageHtml(t, res[1]);
+      moveToSlug(t);
       if (CMT.id === t.id && (CMT.list.length || CMT.busy)) renderComments();
       else loadComments(t.id);
       bindDescToggle();
@@ -4194,14 +5137,27 @@ function restorePage(n) {
   };
   tick();
 }
-function viewReader(id, chKey, keepScroll) {
+function viewReader(addr, chKey, keepScroll) {
   var box = $('rd-pages');
+  if (!byId(addr) && !TCACHE[addr]) {
+    resolveTitleKey(addr).then(function (id) {
+      if (id === addr) {
+        box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">404</span><b>' + esc(T().notFound) +
+          '</b><p>' + esc(T().notFoundLine) + '</p><a class="btn ghost" href="' + L('/') + '">' + esc(T().backHome) + '</a></div>';
+        return;
+      }
+      viewReader(id, chKey, keepScroll);
+    }, function () {});
+    return;
+  }
+  var id = addr;
   if (!keepScroll) box.innerHTML = '';
   Promise.all([getTitle(id), getChapters(id)]).then(function (res) {
     var t = res[0], chs = res[1], ch = findChapter(chs, chKey);
+    moveToSlug(t);
     if (!ch) {
       box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">404</span><b>' + esc(T().chMissing) +
-        '</b><p>' + esc(T().chMissingLine) + '</p><a class="btn ghost" href="' + L('/title/' + encodeURIComponent(id)) + '">' + esc(T().chaptersLabel) + '</a></div>';
+        '</b><p>' + esc(T().chMissingLine) + '</p><a class="btn ghost" href="' + titleHref(id) + '">' + esc(T().chaptersLabel) + '</a></div>';
       $('rd-name').innerHTML = '<b>' + esc(name(t)) + '</b><span>' + esc(T().chMissing) + '</span>';
       $('rd-nav').innerHTML = '';
       return;
@@ -4210,7 +5166,7 @@ function viewReader(id, chKey, keepScroll) {
     var saved = readState()[id] && readState()[id][ch.num];
     RD = { id: id, t: t, ch: ch, chs: chs, total: ch.pages.length, page: 0, lastY: 0, chrome: true, saveT: null };
     $('rd-name').innerHTML = '<b>' + esc(name(t)) + '</b><span>' + esc(chLabel(ch)) + '</span>';
-    $('rd-back').setAttribute('href', L('/title/' + encodeURIComponent(id)));
+    $('rd-back').setAttribute('href', titleHref(id));
     $('rd-count').textContent = '1 / ' + (ch.pages.length || 0);
     $('rd-prog').style.width = '0%';
     setChrome(true);
@@ -4229,7 +5185,7 @@ function viewReader(id, chKey, keepScroll) {
       if (first) { if (first.complete) ratio(); else first.addEventListener('load', ratio); }
     } else {
       box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">EMPTY</span><b>' + esc(T().noPages) +
-        '</b><p>' + esc(T().noPagesLine) + '</p><a class="btn ghost" href="' + L('/title/' + encodeURIComponent(id)) + '">' + esc(T().chaptersLabel) + '</a></div>';
+        '</b><p>' + esc(T().noPagesLine) + '</p><a class="btn ghost" href="' + titleHref(id) + '">' + esc(T().chaptersLabel) + '</a></div>';
     }
     var nav = '';
     nav += prev ? '<a class="btn ghost" href="' + L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(prev.num)) + '">' + esc(T().prevCh) + '</a>'
@@ -4238,7 +5194,7 @@ function viewReader(id, chKey, keepScroll) {
                 : '<span class="btn ghost off">' + esc(T().nextCh) + '</span>';
     nav += '<button class="btn ghost" type="button" data-act="copy" data-path="/' + esc(state.lang) + '/read/' + esc(encodeURIComponent(id)) + '/' + esc(encodeURIComponent(ch.num)) + '">' +
       '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(T().copyLink) + '</button>';
-    nav += '<a class="btn ghost" href="' + L('/title/' + encodeURIComponent(id)) + '">' + esc(T().chaptersLabel) + '</a>';
+    nav += '<a class="btn ghost" href="' + titleHref(id) + '">' + esc(T().chaptersLabel) + '</a>';
     $('rd-nav').innerHTML = nav;
     setRead(id, ch.num, 1);
     if (!keepScroll) {
@@ -4844,7 +5800,7 @@ function adminDash() {
         '<small class="n"><span class="mn">' + esc(num(x.ch)) + '</span> ' + esc(t.chapters) + '</small></span>' +
       '<span class="aact">' +
         '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(x.id)) + '">' + esc(t.adminEdit) + '</a>' +
-        (isAdmin() ? '<button class="btn ghost sm del" type="button" data-admdel="' + esc(x.id) + '">' + esc(t.adminDelete) + '</button>' : '') +
+        (isAdmin() ? '<button class="btn ghost sm danger" type="button" data-admdel="' + esc(x.id) + '">' + esc(t.adminDelete) + '</button>' : '') +
       '</span></div>';
   }).join('');
   return '<div class="adm">' + head +
@@ -4923,7 +5879,7 @@ function chaptersSectionHtml() {
         '<small class="n"><span class="mn">' + esc(num(c.pages.length)) + '</span> ' + esc(t.pageWord) + '</small></span>' +
       '<span class="aact">' +
         '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(AD.id) + '/chapter/' + encodeURIComponent(c.id)) + '">' + esc(t.adminEdit) + '</a>' +
-        '<button class="btn ghost sm del" type="button" data-admchdel="' + esc(c.id) + '">' + esc(t.adminDelete) + '</button>' +
+        '<button class="btn ghost sm danger" type="button" data-admchdel="' + esc(c.id) + '">' + esc(t.adminDelete) + '</button>' +
       '</span></div>';
   }).join('');
   return '<div class="lbl" style="margin-top:26px"><b>' + esc(t.chSec) + '</b>' +
@@ -4962,6 +5918,10 @@ function titleFormHtml() {
         '<input id="ad-ar" type="text" value="' + esc(AD.ar) + '" maxlength="120"></div>' +
       '<div class="field"><label for="ad-en">' + esc(t.fEn) + '</label>' +
         '<input id="ad-en" type="text" dir="ltr" value="' + esc(AD.en) + '" maxlength="120"></div>' +
+      '<p class="hint ad-slug" id="ad-slug">' + esc(t.adSlug) + ' <span dir="ltr">' +
+        esc('#/' + state.lang + '/title/' + encodeURI(slugifyTitle(AD.ar || AD.en) || (AD.id || '...'))) + '</span>' +
+        (AD.slug ? ' <span class="dim">(' + esc(AD.slug) + ')</span>' : '') + '</p>' +
+      '<p class="hint">' + esc(t.adSlugNote) + '</p>' +
       '<div class="field"><label for="ad-author">' + esc(t.fAuthor) + '</label>' +
         '<input id="ad-author" type="text" value="' + esc(AD.author) + '" maxlength="80"></div>' +
       '<div class="field"><label for="ad-author-uid">' + esc(t.fAuthorUid) + '</label>' +
@@ -5299,9 +6259,20 @@ function adSaveTitle() {
   var mask = Object.keys(fields);
   if (isNew) { fields.chaptersCount = fInt(0); fields.createdAt = fStr(nowIso()); mask.push('chaptersCount', 'createdAt'); }
   ADX.busy = true; adMsg(t.adminSaving, false);
-  var p = isNew
+  var wanted = slugifyTitle(String(AD.ar || '').trim() || String(AD.en || '').trim());
+  var p = (isNew
     ? fsCreate('titles', fields).then(function (j) { return String(j.name || '').split('/').pop(); })
-    : fsPatch('titles/' + encodeURIComponent(AD.id), fields, mask).then(function () { return AD.id; });
+    : fsPatch('titles/' + encodeURIComponent(AD.id), fields, mask).then(function () { return AD.id; })
+  ).then(function (id) {
+    if (!wanted) return id;
+    /* the mapping document is additive; the title keeps its own id */
+    return claimSlug(wanted, id).then(function (slug) {
+      return fsPatch('titles/' + encodeURIComponent(id), { slug: fStr(slug) }, ['slug']).then(function () {
+        AD.slug = slug;
+        return id;
+      });
+    }, function () { return id; });
+  });
   p.then(function (id) {
     ADX.busy = false;
     return refreshTitles().then(function () {
@@ -5448,7 +6419,7 @@ function adminSettingsHtml() {
       '<div class="upctl">' +
         '<button class="btn solid sm" type="button" id="gh-save">' + esc(t.setSave) + '</button>' +
         '<button class="btn ghost sm" type="button" id="gh-test">' + esc(t.setTest) + '</button>' +
-        '<button class="btn ghost sm del" type="button" id="gh-clear"' + (has ? '' : ' hidden') + '>' +
+        '<button class="btn ghost sm danger" type="button" id="gh-clear"' + (has ? '' : ' hidden') + '>' +
           esc(t.setClear) + '</button>' +
       '</div>' +
       '<p class="msg" id="gh-msg"></p>' +
@@ -5465,7 +6436,7 @@ function adminSettingsHtml() {
    users collection only needs a signed-in member, which the admin
    already is, so this needs no rules change.
    ============================================================ */
-var ADU = { list: [], busy: true, loading: false, fail: false, err: '', q: '', sort: 'joined', open: '' };
+var ADU = { list: [], busy: true, loading: false, fail: false, err: '', q: '', sort: 'joined', open: '', msg: '', msgBad: false };
 function loadUsers() {
   if (ADU.loading) return Promise.resolve(ADU.list);
   ADU.busy = true; ADU.loading = true; ADU.fail = false; ADU.err = '';
@@ -5493,7 +6464,7 @@ function auList() {
   var q = normAr(ADU.q || '').trim();
   var out = ADU.list.filter(function (u) {
     if (!q) return true;
-    return normAr([u.name, u.email].join(' ')).indexOf(q) > -1;
+    return normAr([u.name, u.handle].join(' ')).indexOf(q) > -1;
   });
   out.sort(function (a, b) {
     if (ADU.sort === 'name') return String(a.name || a.email || '').localeCompare(String(b.name || b.email || ''));
@@ -5518,19 +6489,31 @@ function auRowsHtml() {
       '</b><p>' + esc(t.auEmptyLine) + '</p></div>';
   }
   return '<div class="urows">' + list.map(function (u) {
-    var nm = u.name || u.email || t.member;
+    var nm = u.name || t.member;
     var ini = String(nm).trim().charAt(0).toUpperCase() || '?';
     var since = u.createdAt ? String(u.createdAt).slice(0, 10) : '';
     return '<div class="urow">' +
-      '<a class="ur-l" href="' + U(u.id) + '">' +
+      '<a class="ur-l" href="' + U(u.handle || u.id) + '">' +
         '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
           (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
         '<span class="au-tx"><b>' + esc(nm) + roleChip(u) + (u.banned ? '<span class="rl rl-ban">' + esc(t.bannedChip) + '</span>' : '') + '</b>' +
-          '<small dir="ltr">' + esc(u.email || '—') + '</small>' +
+          '<small dir="ltr">' + (u.handle ? '@' + esc(u.handle) : esc(t.member)) + '</small>' +
+          '<small class="au-m au-mailrow"><button class="btn ghost sm" type="button" data-mail-show="' + esc(u.id) + '">' +
+            esc(t.mailShow) + '</button><span class="au-mailv n" dir="ltr"></span></small>' +
           '<small class="au-m">' +
             '<span class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) +
             ' · <span class="n" dir="ltr">' + esc(num(u.followingCount || 0)) + '</span> ' + esc(t.followingCount) +
             (since ? ' · ' + esc(t.memberSince) + ' <span class="n" dir="ltr">' + esc(since) + '</span>' : '') +
+          '</small>' +
+          '<small class="au-m au-bd">' + esc(t.birth) + ': <span class="au-bday n" dir="ltr">' +
+            (u.birthDate ? esc(u.birthDate) + ' · ' + esc(String(birthAge(u.birthDate))) + ' ' + esc(t.birthYears) : esc(t.birthHidden)) +
+            '</span>' +
+            (!u.birthDate ? ' <button class="btn ghost sm" type="button" data-birth-show="' + esc(u.id) + '">' + esc(t.birthShowAdmin) + '</button>' : '') +
+          '</small>' +
+          '<small class="au-m au-hq">' + esc(t.handle) + ': <span class="n" dir="ltr">' +
+            (quotaOf(u).unlimited ? '∞' : esc(String(quotaOf(u).left)) + '/' + esc(String(quotaOf(u).limit))) + '</span>' +
+            (isAdmin() && u.id !== ME.uid
+              ? ' <button class="btn ghost sm" type="button" data-hreset="' + esc(u.id) + '">' + esc(t.hqReset) + '</button>' : '') +
           '</small></span>' +
       '</a>' +
       (isAdmin() && u.id !== ME.uid
@@ -5576,6 +6559,11 @@ function viewAdminUsers() {
       '<input id="au-q" type="text" value="' + esc(ADU.q) + '" placeholder="' +
         esc(t.auSearch) + '" aria-label="' + esc(t.auSearch) + '" autocomplete="off"></div>' +
     '<div class="seg" style="margin-top:10px">' + seg + '</div>' +
+    ((isAdmin() || isOwner())
+      ? '<div class="frame state sm mailmove"><b>' + esc(t.mailMigrate) + '</b><p>' + esc(t.mailMigrateNote) + '</p>' +
+        '<button class="btn ghost sm" type="button" data-mail-migrate="1">' + esc(t.mailMigrate) + '</button></div>'
+      : '') +
+    (ADU.msg ? '<p class="msg' + (ADU.msgBad ? ' bad' : '') + '" id="au-msg">' + esc(ADU.msg) + '</p>' : '') +
     '<div id="au-rows" style="margin-top:12px">' + auRowsHtml() + '</div>';
   if (!ADU.list.length && !ADU.loading && !ADU.fail) {
     loadUsers().then(function () { if (parseRoute().aview === 'users') renderAdminUsers(); });
@@ -5869,7 +6857,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '23';
+var BUILD = '28';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
