@@ -332,6 +332,12 @@ var I18N = {
     cEditDone: 'التعديل اتحفظ.',
     cEditFail: 'التعديل ما اتحفظش.',
     repComment: 'بلاغ عن التعليق',
+    cReply: 'رد',
+    cReplyingTo: 'بترد على',
+    cCancelReply: 'إلغاء الرد',
+    cReplyDone: 'الرد اتنشر.',
+    notifReply: 'رد على تعليقك',
+    notifCommentLike: 'عمل لايك على تعليقك',
     fAuthorUid: 'معرّف المؤلف (اختياري)',
     fAuthorUidHint: 'uid العضو اللي يفتح ملفه من صفحة العنوان.',
     cmtFail: 'التعليق ما اتنشرش. جرّب تاني.',
@@ -728,6 +734,12 @@ var I18N = {
     cEditDone: 'Comment updated.',
     cEditFail: 'The edit did not save.',
     repComment: 'Report this comment',
+    cReply: 'Reply',
+    cReplyingTo: 'Replying to',
+    cCancelReply: 'Cancel reply',
+    cReplyDone: 'Reply posted.',
+    notifReply: 'replied to your comment',
+    notifCommentLike: 'liked your comment',
     fAuthorUid: 'Author uid (optional)',
     fAuthorUidHint: "The member's uid, so the title page links to their profile.",
     cmtFail: 'Your comment was not posted. Try again.',
@@ -1606,6 +1618,27 @@ function bind() {
     }
     var purge = e.target && e.target.closest ? e.target.closest('[data-purge]') : null;
     if (purge) { e.preventDefault(); confirmPurge(purge.getAttribute('data-purge')); return; }
+    var rq = e.target && e.target.closest ? e.target.closest('[data-creply]') : null;
+    if (rq) {
+      e.preventDefault();
+      var rid = rq.getAttribute('data-creply'), rc = null;
+      for (var qi = 0; qi < CMT.list.length; qi++) if (CMT.list[qi].id === rid) rc = CMT.list[qi];
+      if (rc) {
+        /* one level only: answering a reply answers the comment it belongs to */
+        var rootId = rc.replyTo || rc.id;
+        var root = rc;
+        if (rc.replyTo) {
+          for (var rj = 0; rj < CMT.list.length; rj++) if (CMT.list[rj].id === rc.replyTo) root = CMT.list[rj];
+        }
+        CMT.reply = { id: rc.id, rootId: rootId, uid: root.uid || '', name: root.name || '', text: root.text || '' };
+        renderComments();
+        var box = document.getElementById('cmt-text');
+        if (box) { try { box.focus({ preventScroll: true }); } catch (err) { box.focus(); } }
+      }
+      return;
+    }
+    var rqc = e.target && e.target.closest ? e.target.closest('[data-crq-cancel]') : null;
+    if (rqc) { e.preventDefault(); CMT.reply = null; renderComments(); return; }
     var ced = e.target && e.target.closest ? e.target.closest('[data-cedit]') : null;
     if (ced) { e.preventDefault(); CMT.editing = ced.getAttribute('data-cedit'); renderComments(); return; }
     var ces = e.target && e.target.closest ? e.target.closest('[data-cesave]') : null;
@@ -2069,7 +2102,7 @@ function doGoogle() {
       return onAuth({
         localId: u.uid, email: u.email || '', idToken: tk,
         refreshToken: u.refreshToken || '', expiresIn: '3600',
-        displayName: u.displayName || ''
+        displayName: u.displayName || '', photoURL: u.photoURL || ''
       });
     });
   }).then(function () {
@@ -2287,6 +2320,9 @@ function onAuth(j) {
     DOC = d || { name: ME.name, email: ME.email, createdAt: new Date().toISOString(), lists: [], progress: {} };
     if (DOC.deleted) { saveSession(); return false; }
     if (!DOC.name) DOC.name = ME.name || (ME.email ? ME.email.split('@')[0] : '');
+    /* a Google account arrives with a photo; the account document adopts it once,
+       so the avatar shows on the profile, the members screen and the comments */
+    if (j.photoURL && !DOC.photoUrl) { DOC.photoUrl = j.photoURL; setPhoto(j.photoURL); }
     mergeLocal();
     return syncDoc().then(function () { migratePhoto(); recountMine(); loadNotifs(); });
   }).then(function () { saveSession(); });
@@ -2778,10 +2814,13 @@ function markAllRead() {
 function notifText(n) {
   var t = T();
   if (n.type === 'follow') return (n.fromName || t.member) + ' ' + t.notifFollow;
+  if (n.type === 'reply') return (n.fromName || t.member) + ' ' + t.notifReply + (n.titleName ? ' · ' + n.titleName : '');
+  if (n.type === 'comment_like') return (n.fromName || t.member) + ' ' + t.notifCommentLike + (n.titleName ? ' · ' + n.titleName : '');
   return t.notifChapter + (n.titleName ? ' · ' + n.titleName : '') + (n.chapterName ? ' · ' + n.chapterName : '');
 }
 function notifHref(n) {
   if (n.type === 'follow' && n.from) return U(n.from);
+  if ((n.type === 'reply' || n.type === 'comment_like') && n.titleId) return L('/title/' + encodeURIComponent(n.titleId));
   if (n.type === 'chapter' && n.titleId) return L('/title/' + encodeURIComponent(n.titleId));
   return L('/notifications');
 }
@@ -2796,7 +2835,7 @@ function notifRows() {
       '</b><p>' + esc(t.notifEmptyLine) + '</p></div>';
   }
   return '<div class="nlist">' + NOTIF.list.map(function (n) {
-    var icon = n.type === 'follow' ? '#i-user' : '#i-book';
+    var icon = n.type === 'follow' ? '#i-user' : (n.type === 'chapter' ? '#i-book' : '#i-heart');
     return '<a class="nrow' + (n.read ? '' : ' unread') + '" href="' + notifHref(n) + '">' +
       '<span class="n-ic"><svg class="ico" aria-hidden="true"><use href="' + icon + '"/></svg></span>' +
       '<span class="n-tx"><b>' + esc(notifText(n)) + '</b>' +
@@ -3656,7 +3695,7 @@ function paintReportsLink() {
 }
 
 /* ---------- likes and comments ---------- */
-var CMT = { id: '', list: [], busy: false, fail: false, draft: '', editing: '' };
+var CMT = { id: '', list: [], busy: false, fail: false, draft: '', editing: '', reply: null };
 function mapComment(doc) {
   var f = doc.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
@@ -3668,7 +3707,7 @@ function commentsUrl(id) {
   return fsDocs('titles/' + encodeURIComponent(id) + '/comments') + '?pageSize=50&key=' + encodeURIComponent(FIREBASE.apiKey);
 }
 function loadComments(id) {
-  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '', editing: '' };
+  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '', editing: '', reply: CMT.id === id ? CMT.reply : null };
   renderComments();
   fsGet(commentsUrl(id)).then(function (j) {
     if (CMT.id !== id) return;
@@ -3695,6 +3734,9 @@ function commentHtml(c) {
             : '<b>' + esc(c.name || '—') + '</b>') +
           '<small class="n">' + esc(fmtDate(c.at) || '') + '</small>' +
           (c.editedAt ? '<small class="cmt-ed">' + esc(t.cEdited) + '</small>' : '') + '</div>' +
+        (c.replyTo
+          ? '<div class="cmt-q"><b>' + esc(c.replyToName || '') + '</b> ' + esc(c.replyToText || '') + '</div>'
+          : '') +
         (CMT.editing === c.id
           ? '<div class="cmt-edit"><textarea id="ce-text" rows="3" maxlength="500">' + esc(c.text || '') + '</textarea>' +
             '<div class="cmt-ebar"><button class="btn solid sm" type="button" data-cesave="' + esc(c.id) + '">' + esc(t.cSave) + '</button>' +
@@ -3705,6 +3747,7 @@ function commentHtml(c) {
             ' aria-pressed="' + (liked ? 'true' : 'false') + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>' +
             esc(String(c.likes.length)) + '</button>' +
+          (ME.uid && !blockedNow() ? '<button class="cmt-e" type="button" data-creply="' + esc(c.id) + '">' + esc(t.cReply) + '</button>' : '') +
           (mine ? '<button class="cmt-e" type="button" data-cedit="' + esc(c.id) + '">' + esc(t.cEdit) + '</button>' : '') +
           (!mine && ME.uid ? '<button class="cmt-f" type="button" data-crep="' + esc(c.id) + '">' + esc(t.repBtn) + '</button>' : '') +
           ((mine || canModerate()) ? '<button class="cmt-d" type="button" data-cdel="' + esc(c.id) + '">' + esc(t.cmtDelete) + '</button>'
@@ -3730,6 +3773,10 @@ function renderComments() {
   } else {
     write = '<div class="frame cmt-in">' +
       '<label class="sr" for="cmt-text">' + esc(t.cmtPh) + '</label>' +
+      (CMT.reply ? '<div class="cmt-rq"><span>' + esc(t.cReplyingTo) + ' <b>' + esc(CMT.reply.name || '') +
+        '</b>: ' + esc(String(CMT.reply.text || '').slice(0, 80)) + '</span>' +
+        '<button type="button" class="cmt-x" data-crq-cancel="1" aria-label="' + esc(t.cCancelReply) + '">' +
+        '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>' : '') +
       '<textarea id="cmt-text" rows="3" maxlength="500" placeholder="' + esc(t.cmtPh) + '">' + esc(CMT.draft || '') + '</textarea>' +
       '<div class="cmt-row"><small class="n" id="cmt-count">0 / 500</small>' +
         '<button class="btn solid sm" type="button" id="cmt-send">' + esc(t.cmtSend) + '</button></div>' +
@@ -3766,14 +3813,26 @@ function toggleTitleLike(id) {
 }
 function toggleCommentLike(cid) {
   if (!ME.uid) { toast(T().cmtSignIn); go(L('/account')); return; }
+  if (blockedNow()) { toast(blockedNote()); return; }
   var c = null, i;
   for (i = 0; i < CMT.list.length; i++) if (CMT.list[i].id === cid) c = CMT.list[i];
   if (!c) return;
-  var at = c.likes.indexOf(ME.uid), before = c.likes.slice();
-  if (at < 0) c.likes.push(ME.uid); else c.likes.splice(at, 1);
+  var at = c.likes.indexOf(ME.uid), before = c.likes.slice(), adding = at < 0;
+  if (adding) c.likes.push(ME.uid); else c.likes.splice(at, 1);
   renderComments();
   fsWrite('titles/' + encodeURIComponent(CMT.id) + '/comments/' + encodeURIComponent(cid),
-    { likes: farr(c.likes) }, ['likes']).catch(function () {
+    { likes: farr(c.likes) }, ['likes']).then(function () {
+      /* the author hears about a like once, and never about their own */
+      if (adding && c.uid && c.uid !== ME.uid) {
+        var tt = byId(CMT.id) || {};
+        notifyUser(c.uid, {
+          type: fstr('comment_like'), from: fstr(ME.uid), fromName: fstr(displayName()), fromPhoto: fstr(photoShown()),
+          titleId: fstr(CMT.id), titleName: fstr(state.lang === 'en' ? (tt.en || tt.ar || '') : (tt.ar || tt.en || '')),
+          commentId: fstr(cid), commentText: fstr(String(c.text || '').slice(0, 120)),
+          at: fstr(new Date().toISOString()), read: fBool(false)
+        });
+      }
+    }).catch(function () {
       c.likes = before; renderComments(); toast(T().likeFail);
     });
 }
@@ -3787,16 +3846,35 @@ function postComment() {
   if (text.length > 500) { toast(T().cmtTooLong); return; }
   var btn = document.getElementById('cmt-send');
   if (btn) { btn.disabled = true; btn.textContent = T().working; }
-  fsCreate('titles/' + encodeURIComponent(CMT.id) + '/comments', {
+  var rq = CMT.reply;
+  var fields = {
     uid: fstr(ME.uid),
     name: fstr(displayName()),
     photoUrl: fstr(photoShown()),
     text: fstr(text),
     at: fstr(new Date().toISOString()),
     likes: farr([])
-  }).then(function (doc) {
+  };
+  if (rq) {
+    fields.replyTo = fstr(rq.rootId || rq.id);
+    fields.replyToName = fstr(rq.name || '');
+    fields.replyToText = fstr(String(rq.text || '').slice(0, 120));
+    fields.replyToUid = fstr(rq.uid || '');
+  }
+  fsCreate('titles/' + encodeURIComponent(CMT.id) + '/comments', fields).then(function (doc) {
     CMT.list.unshift(mapComment(doc));
     CMT.draft = '';
+    CMT.reply = null;
+    /* the person answered hears about it, once, and never themselves */
+    if (rq && rq.uid && rq.uid !== ME.uid) {
+      var tt = byId(CMT.id) || {};
+      notifyUser(rq.uid, {
+        type: fstr('reply'), from: fstr(ME.uid), fromName: fstr(displayName()), fromPhoto: fstr(photoShown()),
+        titleId: fstr(CMT.id), titleName: fstr(state.lang === 'en' ? (tt.en || tt.ar || '') : (tt.ar || tt.en || '')),
+        commentId: fstr(rq.rootId || rq.id), commentText: fstr(text.slice(0, 120)),
+        at: fstr(new Date().toISOString()), read: fBool(false)
+      });
+    }
     renderComments();
   }).catch(function (e) {
     if (btn) { btn.disabled = false; btn.textContent = T().cmtSend; }
@@ -5594,7 +5672,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '20';
+var BUILD = '21';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
