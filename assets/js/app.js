@@ -252,6 +252,10 @@ var I18N = {
     searchDesc: 'ابحث عن عنوان بالعربية أو الإنجليزية أو باسم المؤلف.',
     resultsLabel: 'النتائج',
     allGenres: 'كل التصنيفات',
+    exMore: 'تصنيفات أكتر',
+    exLess: 'تصنيفات أقل',
+    genSearch: 'ابحث في التصنيفات',
+    genNone: 'مفيش تصنيف بالاسم ده.',
     allStatus: 'كل الحالات',
     fStatus: 'الحالة',
     fSort: 'الترتيب',
@@ -497,6 +501,10 @@ var I18N = {
     searchDesc: 'Search by Arabic or English title, or by author.',
     resultsLabel: 'Results',
     allGenres: 'All genres',
+    exMore: 'More genres',
+    exLess: 'Fewer genres',
+    genSearch: 'Search genres',
+    genNone: 'No genre by that name.',
     allStatus: 'Any status',
     fStatus: 'Status',
     fSort: 'Order',
@@ -518,32 +526,83 @@ var I18N = {
 };
 
 /* ---------- genres ---------- */
+var GENRE_GROUPS = [
+  { ar: 'الجمهور', en: 'Audience', keys: ['shounen','shoujo','seinen','josei'] },
+  { ar: 'العالم', en: 'World', keys: ['fantasy','scifi','isekai','supernatural','historical','magic',
+    'cyberpunk','space','timetravel','postapoc','dystopia','zombie'] },
+  { ar: 'الحركة والتشويق', en: 'Action and suspense', keys: ['action','adventure','martial','wuxia','mecha',
+    'military','sports','thriller','mystery','crime','mafia','survival','horror','gore'] },
+  { ar: 'الحياة والدراما', en: 'Life and drama', keys: ['romance','drama','comedy','slice','tragedy',
+    'psychological','music','cooking','school','game','reincarnation'] },
+  { ar: 'العلاقات والمحتوى', en: 'Relationships and content', keys: ['harem','ecchi','hentai','yaoi','yuri',
+    'adult','genderbender'] },
+  { ar: 'الصيغة', en: 'Format', keys: ['manhwa','manhua','webtoon'] }
+];
+/* one flat map, so a key saved years ago keeps working and the pickers can
+   draw the same list in groups */
 var GENRES = {
-  fantasy:    { ar: 'خيالي', en: 'Fantasy' },
-  action:     { ar: 'أكشن', en: 'Action' },
-  adventure:  { ar: 'مغامرة', en: 'Adventure' },
-  mystery:    { ar: 'غموض', en: 'Mystery' },
-  drama:      { ar: 'دراما', en: 'Drama' },
-  scifi:      { ar: 'خيال علمي', en: 'Sci-fi' },
-  mecha:      { ar: 'ميكا', en: 'Mecha' },
-  romance:    { ar: 'رومانسي', en: 'Romance' },
-  comedy:     { ar: 'كوميدي', en: 'Comedy' },
-  slice:      { ar: 'شريحة حياة', en: 'Slice of life' },
-  historical: { ar: 'تاريخي', en: 'Historical' },
-  shounen:    { ar: 'شونين', en: 'Shounen' },
-  shoujo:     { ar: 'شوجو', en: 'Shoujo' },
-  seinen:     { ar: 'سينين', en: 'Seinen' },
-  josei:      { ar: 'جوسي', en: 'Josei' },
-  isekai:     { ar: 'إيسيكاي', en: 'Isekai' },
-  horror:     { ar: 'رعب', en: 'Horror' },
-  sports:     { ar: 'رياضة', en: 'Sports' },
-  school:     { ar: 'مدرسي', en: 'School' },
+  shounen:     { ar: 'شونين', en: 'Shounen' },
+  shoujo:      { ar: 'شوجو', en: 'Shoujo' },
+  seinen:      { ar: 'سينين', en: 'Seinen' },
+  josei:       { ar: 'جوسي', en: 'Josei' },
+  fantasy:     { ar: 'فانتازيا', en: 'Fantasy' },
+  scifi:       { ar: 'خيال علمي', en: 'Sci-fi' },
+  isekai:      { ar: 'إيسيكاي', en: 'Isekai' },
   supernatural:{ ar: 'خارق للطبيعة', en: 'Supernatural' },
-  psychological:{ ar: 'نفسي', en: 'Psychological' }
+  historical:  { ar: 'تاريخي', en: 'Historical' },
+  magic:       { ar: 'سحر', en: 'Magic' },
+  cyberpunk:   { ar: 'سايبربانك', en: 'Cyberpunk' },
+  space:       { ar: 'فضاء', en: 'Space' },
+  timetravel:  { ar: 'السفر عبر الزمن', en: 'Time travel' },
+  postapoc:    { ar: 'ما بعد الكارثة', en: 'Post-apocalyptic' },
+  dystopia:    { ar: 'ديستوبيا', en: 'Dystopia' },
+  zombie:      { ar: 'زومبي', en: 'Zombie' },
+  action:      { ar: 'أكشن', en: 'Action' },
+  adventure:   { ar: 'مغامرة', en: 'Adventure' },
+  martial:     { ar: 'فنون قتالية', en: 'Martial arts' },
+  wuxia:       { ar: 'ووشيا', en: 'Wuxia' },
+  mecha:       { ar: 'ميكا', en: 'Mecha' },
+  military:    { ar: 'عسكري', en: 'Military' },
+  sports:      { ar: 'رياضة', en: 'Sports' },
+  thriller:    { ar: 'إثارة', en: 'Thriller' },
+  mystery:     { ar: 'غموض', en: 'Mystery' },
+  crime:       { ar: 'جريمة', en: 'Crime' },
+  mafia:       { ar: 'مافيا', en: 'Mafia' },
+  survival:    { ar: 'بقاء', en: 'Survival' },
+  horror:      { ar: 'رعب', en: 'Horror' },
+  gore:        { ar: 'جور', en: 'Gore' },
+  romance:     { ar: 'رومانسي', en: 'Romance' },
+  drama:       { ar: 'دراما', en: 'Drama' },
+  comedy:      { ar: 'كوميدي', en: 'Comedy' },
+  slice:       { ar: 'شريحة حياة', en: 'Slice of life' },
+  tragedy:     { ar: 'تراجيدي', en: 'Tragedy' },
+  psychological:{ ar: 'نفسي', en: 'Psychological' },
+  music:       { ar: 'موسيقى', en: 'Music' },
+  cooking:     { ar: 'طبخ', en: 'Cooking' },
+  school:      { ar: 'مدرسي', en: 'School' },
+  game:        { ar: 'ألعاب', en: 'Game' },
+  reincarnation:{ ar: 'إعادة تجسد', en: 'Reincarnation' },
+  harem:       { ar: 'هاريم', en: 'Harem' },
+  ecchi:       { ar: 'إيتشي', en: 'Ecchi' },
+  hentai:      { ar: 'هنتاي', en: 'Hentai' },
+  yaoi:        { ar: 'ياوي', en: 'Yaoi' },
+  yuri:        { ar: 'يوري', en: 'Yuri' },
+  adult:       { ar: 'للكبار', en: 'Adult' },
+  genderbender:{ ar: 'تحول جنسي', en: 'Gender bender' },
+  manhwa:      { ar: 'مانهوا', en: 'Manhwa' },
+  manhua:      { ar: 'مانها', en: 'Manhua' },
+  webtoon:     { ar: 'ويبتون', en: 'Webtoon' }
 };
-var ALIAS = { 'فانتازيا': 'fantasy', 'خيال': 'fantasy', 'اثارة': 'action', 'تشويق': 'mystery',
-  'بوليسي': 'mystery', 'رومنسي': 'romance', 'خيال علمى': 'scifi', 'شريحة من الحياة': 'slice',
-  'حياة يومية': 'slice', 'مانهوا': '', 'مانجا': '' };
+var GKEYS = (function () {
+  var out = [], i, j;
+  for (i = 0; i < GENRE_GROUPS.length; i++) for (j = 0; j < GENRE_GROUPS[i].keys.length; j++) out.push(GENRE_GROUPS[i].keys[j]);
+  return out;
+})();
+/* spellings people type that are not the label itself */
+var ALIAS = { 'فانتازيا': 'fantasy', 'فانتازي': 'fantasy', 'خيال': 'fantasy', 'خيالي': 'fantasy',
+  'تشويق': 'mystery', 'بوليسي': 'mystery', 'رومنسي': 'romance', 'خيال علمى': 'scifi',
+  'شريحة من الحياة': 'slice', 'حياة يومية': 'slice', 'مانهوا': 'manhwa', 'مانجا': '',
+  'فنون قتاليه': 'martial', 'ووشيا': 'wuxia', 'ايتشي': 'ecchi', 'هنتاى': 'hentai' };
 
 function normStr(x) {
   return String(x == null ? '' : x).trim().toLowerCase()
@@ -801,7 +860,8 @@ function renderGenres() {
   $('gen-list').innerHTML = keys.map(function (k) {
     return '<button class="g" type="button" data-genre="' + esc(k) + '" aria-pressed="' + (state.genre === k ? 'true' : 'false') + '">' +
       esc(gname(k)) + ' <em>' + esc(num(counts[k])) + '</em></button>';
-  }).join('');
+  }).join('') +
+    '<a class="g more" href="' + L('/explore') + '">' + esc(T().allGenres) + '</a>';
 }
 
 function renderEmpty() {
@@ -899,16 +959,43 @@ function offlineCard() {
 }
 
 /* --- explore --- */
+/* one genre list, drawn three ways: a short strip, a grouped panel, and the
+   admin grid. They all read GENRES, so a new genre appears everywhere at once. */
+function genreCounts() {
+  var c = {};
+  state.titles.forEach(function (x) { (x.genres || []).forEach(function (g) { c[g] = (c[g] || 0) + 1; }); });
+  return c;
+}
+function gLabel(g) { return state.lang === 'ar' ? g.ar : g.en; }
+function fchipHtml(k, counts) {
+  var n = counts[k] || 0;
+  return '<button class="fchip' + (state.ex.genre === k ? ' on' : '') + (n ? '' : ' zero') +
+    '" type="button" data-fgenre="' + esc(k) + '">' + esc(gname(k)) +
+    ' <em>' + esc(num(n)) + '</em></button>';
+}
+/* the strip stays short: the genres in use, and the one being filtered on */
+function exStripHtml() {
+  var t = T(), counts = genreCounts(), ex = state.ex;
+  var used = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+  var top = used.slice(0, 8);
+  if (ex.genre && top.indexOf(ex.genre) < 0) top.push(ex.genre);
+  return '<button class="fchip' + (ex.genre ? '' : ' on') + '" type="button" data-fgenre="">' + esc(t.allGenres) + '</button>' +
+    top.map(function (k) { return fchipHtml(k, counts); }).join('') +
+    '<button class="fchip more" type="button" data-gmore="1" aria-expanded="' + (ex.more ? 'true' : 'false') + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' +
+      esc(ex.more ? t.exLess : t.exMore) + ' <em>' + esc(num(GKEYS.length)) + '</em></button>';
+}
+function exPanelHtml() {
+  var counts = genreCounts();
+  return GENRE_GROUPS.map(function (g) {
+    return '<div class="gsec"><div class="gsec-h"><b>' + esc(gLabel(g)) + '</b>' +
+        '<span class="n">' + esc(num(g.keys.length)) + '</span></div>' +
+      '<div class="gsec-b">' + g.keys.map(function (k) { return fchipHtml(k, counts); }).join('') + '</div></div>';
+  }).join('');
+}
 function exploreHtml() {
   var t = T(), ex = state.ex;
-  var genres = {};
-  state.titles.forEach(function (x) { (x.genres || []).forEach(function (g) { genres[g] = (genres[g] || 0) + 1; }); });
-  var keys = Object.keys(genres).sort(function (a, b) { return genres[b] - genres[a]; });
-  var chips = '<button class="fchip' + (ex.genre ? '' : ' on') + '" type="button" data-fgenre="">' + esc(t.allGenres) + '</button>' +
-    keys.map(function (k) {
-      return '<button class="fchip' + (ex.genre === k ? ' on' : '') + '" type="button" data-fgenre="' + esc(k) + '">' +
-        esc(gname(k)) + ' <em>' + esc(num(genres[k])) + '</em></button>';
-    }).join('');
+  var chips = exStripHtml();
   return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.exploreTitle) + '</b>' +
       '<span class="chip" id="ex-count" style="pointer-events:none">' + esc(num(exCount())) + '</span></div>' +
     '<div class="fbar">' +
@@ -930,6 +1017,7 @@ function exploreHtml() {
           '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>' +
       '</div>' +
     '</div>' +
+    '<div class="gpanel" id="ex-gpanel"' + (ex.more ? '' : ' hidden') + '>' + exPanelHtml() + '</div>' +
     '<div id="ex-body"></div>';
 }
 function exList() {
@@ -944,13 +1032,15 @@ function exCount() { return exList().length; }
 function renderExploreBody() {
   var box = $('ex-body');
   if (!box) return;
-  var t = T();
+  var t = T(), ex = state.ex;
   if (!state.loaded && !state.failed) { box.innerHTML = skelHtml(6); return; }
   if (state.failed && !state.titles.length) { box.innerHTML = offlineCard(); return; }
   var list = exList();
   if (!list.length) {
-    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.noHits) +
-      '</b><p>' + esc(t.noHitsLine) + '</p>' +
+    /* a genre we know, with nothing in it yet, says so instead of blaming the filters */
+    var known = ex.genre && GENRES[ex.genre];
+    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' +
+      esc(known ? t.noGenreHits : t.noHits) + '</b><p>' + esc(known ? t.noGenreLine : t.noHitsLine) + '</p>' +
       '<button class="btn ghost" type="button" id="ex-clear2">' + esc(t.clearFilters) + '</button></div>';
     return;
   }
@@ -1225,7 +1315,7 @@ function bind() {
   });
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-act],[data-genre],[data-fgenre],[data-stub],[data-clear],[data-retry],[data-search]') : null;
+    var el = e.target.closest ? e.target.closest('[data-act],[data-genre],[data-fgenre],[data-gmore],[data-stub],[data-clear],[data-retry],[data-search]') : null;
     if (!el) return;
     if (el.hasAttribute('data-retry')) { e.preventDefault(); load(); return; }
     if (el.hasAttribute('data-clear')) {
@@ -1242,6 +1332,14 @@ function bind() {
       return;
     }
     if (el.hasAttribute('data-search')) { e.preventDefault(); location.hash = '#/' + state.lang + '/search'; return; }
+    if (el.hasAttribute('data-gmore')) {
+      e.preventDefault();
+      state.ex.more = !state.ex.more;
+      var strip = $('ex-genres'), panel = $('ex-gpanel');
+      if (strip) strip.innerHTML = exStripHtml();
+      if (panel) { panel.hidden = !state.ex.more; panel.innerHTML = state.ex.more ? exPanelHtml() : ''; }
+      return;
+    }
     if (el.hasAttribute('data-fgenre')) {
       e.preventDefault();
       var fg = el.getAttribute('data-fgenre');
@@ -2290,6 +2388,7 @@ function bindStepper() {
       var v = String(e.target.value).replace(/[^\d]/g, '');
       if (v !== e.target.value) e.target.value = v;
     }
+    if (id === 'ad-gq') filterGenres(e.target.value);
     ADX.dirty = true;
   });
   box.addEventListener('change', function (e) {
@@ -2299,6 +2398,7 @@ function bindStepper() {
       var k = el.getAttribute('data-adg'), at = AD.genres.indexOf(k);
       if (el.checked && at < 0) AD.genres.push(k);
       if (!el.checked && at > -1) AD.genres.splice(at, 1);
+      var gn = $('ad-gn'); if (gn) gn.textContent = String(AD.genres.length);
       ADX.dirty = true;
     }
     if (el.id === 'ad-feat') { AD.feat = !!el.checked; ADX.dirty = true; }
@@ -2812,11 +2912,15 @@ function chaptersSectionHtml() {
 }
 function titleFormHtml() {
   var t = T(), isNew = AD.mode === 'new';
-  var chips = Object.keys(GENRES).map(function (k) {
+  var ck = function (k) {
     return '<label class="ck"><input class="ck-in" type="checkbox" data-adg="' + esc(k) + '"' +
       (AD.genres.indexOf(k) > -1 ? ' checked' : '') + '>' +
       '<span class="ck-box" aria-hidden="true"></span>' +
       '<span class="ck-t">' + esc(gname(k)) + '</span></label>';
+  };
+  var chips = GENRE_GROUPS.map(function (g) {
+    return '<div class="cksec"><div class="cksec-h"><b>' + esc(gLabel(g)) + '</b></div>' +
+      '<div class="ckgrid">' + g.keys.map(ck).join('') + '</div></div>';
   }).join('');
   var stDd = ddHtml('ad-status', t.fStatus, [
     { v: 'جاري', t: t.statusOngoing },
@@ -2838,8 +2942,14 @@ function titleFormHtml() {
         '<textarea id="ad-desc" rows="3" maxlength="900">' + esc(AD.dAr) + '</textarea></div>' +
       '<div class="field"><label for="ad-descen">' + esc(t.fDescEn) + '</label>' +
         '<textarea id="ad-descen" rows="2" dir="ltr" maxlength="900">' + esc(AD.dEn) + '</textarea></div>' +
-      '<div class="field"><label>' + esc(t.fGenres) + '</label>' +
-        '<div class="ckgrid" id="ad-genres">' + chips + '</div></div>' +
+      '<div class="field"><label for="ad-gq">' + esc(t.fGenres) + '</label>' +
+        '<div class="adgbar">' +
+          '<svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>' +
+          '<input id="ad-gq" type="text" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t.genSearch) + '">' +
+          '<span class="adgn"><em id="ad-gn">' + esc(num(AD.genres.length)) + '</em></span>' +
+        '</div>' +
+        '<div class="adg" id="ad-genres">' + chips + '</div>' +
+        '<p class="adgempty" id="ad-gempty" hidden>' + esc(t.genNone) + '</p></div>' +
       '<div class="field">' + stDd + '</div>' +
       '<div class="field"><label class="sw"><input class="sw-in" type="checkbox" id="ad-feat"' +
         (AD.feat ? ' checked' : '') + '><span class="sw-tr" aria-hidden="true"><i></i></span>' +
@@ -2853,6 +2963,28 @@ function titleFormHtml() {
     '</div>';
 }
 function bindTitleForm() { /* inputs are read on save; nothing to wire */ }
+
+/* the picker holds fifty genres, so it is searchable; a search never changes
+   what is ticked, it only hides the rows that do not match */
+function filterGenres(v) {
+  var box = $('ad-genres');
+  if (!box) return;
+  var q = normStr(v), secs = box.querySelectorAll('.cksec'), shown = 0, i, j;
+  for (i = 0; i < secs.length; i++) {
+    var cks = secs[i].querySelectorAll('.ck'), any = 0;
+    for (j = 0; j < cks.length; j++) {
+      var k = cks[j].querySelector('input').getAttribute('data-adg');
+      var g = GENRES[k] || { ar: k, en: k };
+      var hit = !q || normStr(g.ar).indexOf(q) > -1 || normStr(g.en).indexOf(q) > -1 || normStr(k).indexOf(q) > -1;
+      cks[j].hidden = !hit;
+      if (hit) any++;
+    }
+    secs[i].hidden = any === 0;
+    shown += any;
+  }
+  var em = $('ad-gempty');
+  if (em) em.hidden = shown > 0;
+}
 
 function viewAdminTitle(id) {
   var box = $('view-admin');
