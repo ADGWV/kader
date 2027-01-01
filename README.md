@@ -20,7 +20,8 @@
 - `index.html` — هيكل الصفحة: الهيدر، الأقسام، شريط التبويبات، نافذة البحث.
 - `assets/css/main.css` — ستايل واحد، فيه كل التوكنز للثيمين (فاتح وغامق).
 - `assets/js/app.js` — سكربت واحد: قاموس الترجمة، قراءة Firestore، وكل الرسم.
-- `assets/fonts/` — Cairo 900 للعناوين، Almarai 400/800 للنصوص، IBM Plex Mono 400/600 للأرقام واللاتيني.
+- `assets/fonts/` — Kufam 900 لخط العرض (الشعار وأسماء العناوين والعناوين الكبيرة)، Cairo 900 كبديل، Almarai 400/800 للنصوص، IBM Plex Mono 400/600 للأرقام واللاتيني.
+  Kufam مرخّص SIL OFL 1.1 — نص الترخيص في `assets/fonts/Kufam-OFL.txt`، مرفق مع الملف نفسه.
 - `build.json` — رقم البناء الوحيد في المشروع.
 - `tools/build-stamp.mjs` — يكتب رقم `build.json` في ميتا `kader-build` وفي `?v=` على ملف الستايل والسكربت وفي `BUILD` جوه app.js، و`--check` بيفشل لو أي واحد منهم اختلف.
 - `build.js` — يبني نسخة ملف واحد `dist/kader-preview.html` للفتح أوفلاين، وبيقف بالغلط لو ختم البناء مش متطابق.
