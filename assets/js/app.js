@@ -88,6 +88,74 @@ var I18N = {
     backHome: 'رجوع للرئيسية',
     chMissing: 'هذا الشابتر غير موجود',
     chMissingLine: 'ارجع لقائمة الشابترات واختر واحداً منها.',
+    adminLabel: 'الإدارة',
+    adminTitle: 'لوحة الإدارة',
+    adminNew: 'عنوان جديد',
+    adminEdit: 'تعديل',
+    adminDelete: 'حذف',
+    adminConfirm: 'تأكيد الحذف',
+    adminCancel: 'إلغاء',
+    adminSave: 'حفظ',
+    adminSaving: 'جارٍ الحفظ…',
+    adminSaved: 'تم الحفظ',
+    admSaveFail: 'تعذّر الحفظ.',
+    admDeleteFail: 'تعذّر الحذف.',
+    admDeleted: 'تم الحذف',
+    admImages: 'الصور',
+    adminGate: 'سجّل الدخول بحساب الإدارة',
+    adminGateLine: 'لوحة الإدارة تُفتح بحساب واحد فقط.',
+    adminSignInBtn: 'اذهب إلى تسجيل الدخول',
+    adminNo: 'هذا الحساب ليس حساب الإدارة',
+    adminNoLine: 'الإدارة متاحة لحساب واحد. سجّل الخروج ثم ادخل بالحساب الصحيح.',
+    fAr: 'الاسم بالعربية',
+    fEn: 'الاسم بالإنجليزية',
+    fDesc: 'الوصف',
+    fDescEn: 'الوصف بالإنجليزية',
+    fAuthor: 'المؤلف',
+    fGenres: 'التصنيفات',
+    fStatus: 'الحالة',
+    upCover: 'الغلاف 2:3',
+    upWide: 'البانر العريض',
+    upPick: 'اختر صورة',
+    upReplace: 'استبدل الصورة',
+    upClear: 'إزالة',
+    upNone: 'لا صورة بعد',
+    upWorking: 'جارٍ الرفع',
+    upDone: 'تم الرفع',
+    upOff: 'التخزين غير مفعّل: فعّل Firebase Storage من الكونسول أولاً.',
+    upDeny: 'لا صلاحية للرفع: راجع قواعد التخزين.',
+    upNet: 'تعذّر الرفع: تأكد أن التخزين مفعّل وأن الاتصال يعمل.',
+    upFail: 'فشل الرفع.',
+    chSec: 'الشابترات',
+    chNew: 'شابتر جديد',
+    chEdit: 'تعديل الشابتر',
+    chNumF: 'رقم الشابتر',
+    chNameF: 'اسم الشابتر',
+    chPagesF: 'الصفحات',
+    chAdd: 'أضف صفحات',
+    chSave: 'حفظ الشابتر',
+    chEmpty: 'لا شابترات بعد',
+    chEmptyLine: 'أول شابتر تضيفه يظهر هنا وفي صفحة العنوان.',
+    chEmptyPages: 'لم تُضف صفحات بعد.',
+    chNeedPage: 'أضف صفحة واحدة على الأقل.',
+    chPending: 'انتظر انتهاء الرفع أولاً.',
+    chFailed: 'هناك صفحة فشل رفعها: أعد المحاولة أو احذلها.',
+    needNum: 'اكتب رقم الشابتر.',
+    needName: 'اكتب الاسم بالعربية أو الإنجليزية.',
+    moveBack: 'قدّم',
+    moveFwd: 'أخّر',
+    numDown: 'أنقص الرقم',
+    numUp: 'زوّد الرقم',
+    fFeat: 'مميز في الرئيسية',
+    confirmTitle: 'تأكيد',
+    delTitleQ: 'حذف هذا العنوان؟',
+    delTitleLine: 'يتحذف العنوان وكل شابتراته من المكتبة. ما فيش رجعة.',
+    delChQ: 'حذف هذا الشابتر؟',
+    delChLine: 'يتحذف الشابتر وصفحاته من القائمة. ما فيش رجعة.',
+    unsavedQ: 'فيه تعديلات مش محفوظة',
+    unsavedLine: 'لو خرجت دلوقتي هتضيع التعديلات اللي كتبتها.',
+    yesDelete: 'احذف',
+    yesSignOut: 'اخرج',
     accountLabel: 'حسابي',
     listsLabel: 'قوائمي',
     listsHint: 'العناوين التي أضفتها لقائمتك، وهي محفوظة في حسابك.',
@@ -217,6 +285,74 @@ var I18N = {
     backHome: 'Back to home',
     chMissing: 'This chapter does not exist',
     chMissingLine: 'Go back to the chapter list and pick one.',
+    adminLabel: 'Admin',
+    adminTitle: 'Admin panel',
+    adminNew: 'New title',
+    adminEdit: 'Edit',
+    adminDelete: 'Delete',
+    adminConfirm: 'Confirm delete',
+    adminCancel: 'Cancel',
+    adminSave: 'Save',
+    adminSaving: 'Saving…',
+    adminSaved: 'Saved',
+    admSaveFail: 'Saving failed.',
+    admDeleteFail: 'Deleting failed.',
+    admDeleted: 'Deleted',
+    admImages: 'Images',
+    adminGate: 'Sign in with the admin account',
+    adminGateLine: 'The admin panel opens for one account only.',
+    adminSignInBtn: 'Go to sign in',
+    adminNo: 'This account is not the admin',
+    adminNoLine: 'Admin is one account. Sign out, then sign in with the right one.',
+    fAr: 'Arabic name',
+    fEn: 'English name',
+    fDesc: 'Description',
+    fDescEn: 'English description',
+    fAuthor: 'Author',
+    fGenres: 'Genres',
+    fStatus: 'Status',
+    upCover: 'Cover 2:3',
+    upWide: 'Wide banner',
+    upPick: 'Choose image',
+    upReplace: 'Replace image',
+    upClear: 'Remove',
+    upNone: 'No image yet',
+    upWorking: 'Uploading',
+    upDone: 'Uploaded',
+    upOff: 'Storage is not enabled: turn on Firebase Storage in the console first.',
+    upDeny: 'No permission to upload: check the Storage rules.',
+    upNet: 'Upload failed: make sure Storage is on and the connection works.',
+    upFail: 'Upload failed.',
+    chSec: 'Chapters',
+    chNew: 'New chapter',
+    chEdit: 'Edit chapter',
+    chNumF: 'Chapter number',
+    chNameF: 'Chapter title',
+    chPagesF: 'Pages',
+    chAdd: 'Add pages',
+    chSave: 'Save chapter',
+    chEmpty: 'No chapters yet',
+    chEmptyLine: 'The first chapter you add shows here and on the title page.',
+    chEmptyPages: 'No pages added yet.',
+    chNeedPage: 'Add at least one page.',
+    chPending: 'Wait for the uploads to finish first.',
+    chFailed: 'A page failed to upload: retry or remove it.',
+    needNum: 'Enter the chapter number.',
+    needName: 'Enter the Arabic or the English name.',
+    moveBack: 'Move earlier',
+    moveFwd: 'Move later',
+    numDown: 'Decrease the number',
+    numUp: 'Increase the number',
+    fFeat: 'Featured on the home page',
+    confirmTitle: 'Confirm',
+    delTitleQ: 'Delete this title?',
+    delTitleLine: 'The title and all its chapters leave the library. This cannot be undone.',
+    delChQ: 'Delete this chapter?',
+    delChLine: 'The chapter and its pages leave the list. This cannot be undone.',
+    unsavedQ: 'You have unsaved changes',
+    unsavedLine: 'Signing out now loses what you typed.',
+    yesDelete: 'Delete',
+    yesSignOut: 'Sign out',
     accountLabel: 'Account',
     listsLabel: 'My lists',
     listsHint: 'The titles you saved, kept with your account.',
@@ -414,16 +550,19 @@ function renderNav() {
     '<a href="#top" class="on">' + esc(t.nav.home) + '</a>' +
     (has('library') ? '<a href="#library">' + esc(t.nav.library) + '</a>' : '') +
     (has('ranked') ? '<a href="#ranked">' + esc(t.nav.ranked) + '</a>' : '') +
-    (has('genres') ? '<a href="#genres">' + esc(t.nav.genres) + '</a>' : '');
+    (has('genres') ? '<a href="#genres">' + esc(t.nav.genres) + '</a>' : '') +
+    (isAdmin() ? '<a href="' + L('/admin') + '">' + esc(t.adminLabel) + '</a>' : '');
   var rt = parseRoute();
   var act = rt.view === 'lists' ? 'lists' : rt.view === 'account' ? 'account'
+    : rt.view === 'admin' ? 'admin'
     : (rt.view === 'explore' || rt.view === 'search') ? 'explore' : 'home';
   var on = function (k) { return act === k ? ' on' : ''; };
   $('tabbar').innerHTML =
     '<a class="tab' + on('home') + '" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>' + esc(t.tabs.home) + '</span></a>' +
     '<a class="tab' + on('explore') + '" href="' + L('/explore') + '"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>' + esc(t.tabs.explore) + '</span></a>' +
     '<a class="tab' + on('lists') + '" href="' + L('/lists') + '"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>' + esc(t.tabs.lists) + '</span></a>' +
-    '<a class="tab' + on('account') + '" href="' + L('/account') + '"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>' + esc(t.tabs.account) + '</span></a>';
+    '<a class="tab' + on('account') + '" href="' + L('/account') + '"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>' + esc(t.tabs.account) + '</span></a>' +
+    (isAdmin() ? '<a class="tab' + on('admin') + '" href="' + L('/admin') + '"><svg class="ico" aria-hidden="true"><use href="#i-admin"/></svg><span>' + esc(t.adminLabel) + '</span></a>' : '');
   $('lbl-continue').innerHTML = '<b>' + esc(t.continueLabel) + '</b>';
   $('lbl-library').innerHTML = '<b>' + esc(t.libraryLabel) + '</b>' +
     (state.genre ? '<button type="button" class="chip" data-clear="1">' + esc(gname(state.genre)) +
@@ -679,19 +818,17 @@ function exploreHtml() {
     '<div class="fbar">' +
       '<div class="fchips" id="ex-genres">' + chips + '</div>' +
       '<div class="frow">' +
-        '<label class="sel"><span>' + esc(t.fStatus) + '</span>' +
-          '<select id="ex-status">' +
-            '<option value=""' + (ex.status ? '' : ' selected') + '>' + esc(t.allStatus) + '</option>' +
-            '<option value="ongoing"' + (ex.status === 'ongoing' ? ' selected' : '') + '>' + esc(t.statusOngoing) + '</option>' +
-            '<option value="completed"' + (ex.status === 'completed' ? ' selected' : '') + '>' + esc(t.statusCompleted) + '</option>' +
-          '</select></label>' +
-        '<label class="sel"><span>' + esc(t.fSort) + '</span>' +
-          '<select id="ex-sort">' +
-            '<option value="update"' + (ex.sort === 'update' ? ' selected' : '') + '>' + esc(t.sortUpdate) + '</option>' +
-            '<option value="rank"' + (ex.sort === 'rank' ? ' selected' : '') + '>' + esc(t.sortRank) + '</option>' +
-            '<option value="new"' + (ex.sort === 'new' ? ' selected' : '') + '>' + esc(t.sortNew) + '</option>' +
-            '<option value="alpha"' + (ex.sort === 'alpha' ? ' selected' : '') + '>' + esc(t.sortAlpha) + '</option>' +
-          '</select></label>' +
+        ddHtml('ex-status', t.fStatus, [
+          { v: '', t: t.allStatus },
+          { v: 'ongoing', t: t.statusOngoing },
+          { v: 'completed', t: t.statusCompleted }
+        ], ex.status, 'grow') +
+        ddHtml('ex-sort', t.fSort, [
+          { v: 'update', t: t.sortUpdate },
+          { v: 'rank', t: t.sortRank },
+          { v: 'new', t: t.sortNew },
+          { v: 'alpha', t: t.sortAlpha }
+        ], ex.sort || 'update', 'grow') +
         '<button class="fclear" type="button" id="ex-clear" title="' + esc(t.clearFilters) + '" aria-label="' + esc(t.clearFilters) + '"' +
           (ex.genre || ex.status || ex.sort !== 'update' ? '' : ' hidden') + '>' +
           '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>' +
@@ -712,7 +849,7 @@ function renderExploreBody() {
   var box = $('ex-body');
   if (!box) return;
   var t = T();
-  if (!state.loaded && !state.failed) { box.innerHTML = '<p class="loadline">' + esc(t.loading) + '</p>'; return; }
+  if (!state.loaded && !state.failed) { box.innerHTML = skelHtml(6); return; }
   if (state.failed && !state.titles.length) { box.innerHTML = offlineCard(); return; }
   var list = exList();
   if (!list.length) {
@@ -725,6 +862,8 @@ function renderExploreBody() {
 }
 function viewExplore() {
   $('view-explore').innerHTML = exploreHtml();
+  ddOn('ex-status', function (v) { setExplore('status', v); });
+  ddOn('ex-sort', function (v) { setExplore('sort', v || 'update'); });
   renderExploreBody();
   var c = $('ex-count'); if (c) c.textContent = num(exCount());
 }
@@ -774,7 +913,7 @@ function renderSearchBody() {
   if (!box) return;
   var t = T(), q = state.sq.trim(), clr = $('q-clear');
   if (clr) clr.hidden = !q;
-  if (!state.loaded && !state.failed) { box.innerHTML = '<p class="loadline">' + esc(t.loading) + '</p>'; return; }
+  if (!state.loaded && !state.failed) { box.innerHTML = skelHtml(6); return; }
   if (state.failed && !state.titles.length) { box.innerHTML = offlineCard(); return; }
   if (!q) {
     box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">SEARCH</span><b>' + esc(t.searchHint) +
@@ -860,8 +999,13 @@ function mapDoc(doc) {
     type: o.type || 'manga',
     author: o.author || '',
     genres: g,
-    updated: o.updatedAt || ''
+    updated: o.updatedAt || '',
+    feat: o.featured === true
   };
+}
+function pickHero(list) {
+  for (var i = 0; i < list.length; i++) if (list[i].feat) return list[i].id;
+  return list.length ? list[0].id : null;
 }
 function loadLive() {
   var url = FS_TITLES + '?pageSize=100&key=' + encodeURIComponent(FIREBASE.apiKey);
@@ -878,7 +1022,7 @@ function load() {
   state.failed = false;
   loadLive().then(function (list) {
     state.titles = list;
-    state.heroId = list.length ? list[0].id : null;
+    state.heroId = pickHero(list);
     state.loaded = true;
     render();
   }).catch(function () {
@@ -917,7 +1061,14 @@ function bind() {
     if (el.id === 'auth-google') { doGoogle(); return; }
     if (el.id === 'auth-reset') { submitReset(); return; }
     if (el.id === 'auth-out') {
-      doSignOut(); AUTH.msg = ''; updateAuthUI(); render(); route(); toast(T().signOut);
+      var out = function () {
+        doSignOut(); AUTH.msg = ''; updateAuthUI(); render(); route(); toast(T().signOut);
+      };
+      if (ADX.dirty) {
+        confirmBox({ title: T().unsavedQ, body: T().unsavedLine, ok: T().yesSignOut, danger: true, done: out });
+        return;
+      }
+      out();
       return;
     }
     if (el.hasAttribute('data-auth-tab')) {
@@ -943,6 +1094,11 @@ function bind() {
   $('rd-copy').addEventListener('click', function () {
     if (RD && RD.ch) copyLink('/read/' + encodeURIComponent(RD.id) + '/' + encodeURIComponent(RD.ch.num));
   });
+  bindDd();
+  bindAdmin();
+  bindNative();
+  bindModal();
+  bindStepper();
   $('chsheet-close').addEventListener('click', closeChSheet);
   $('chsheet').addEventListener('click', function (e) { if (e.target === $('chsheet')) closeChSheet(); });
 
@@ -1085,6 +1241,13 @@ function parseRoute() {
   if ((m = h.match(/^\/explore\/?$/))) return { view: 'explore', lang: lang, ex: { genre: Q.genre || '', status: Q.status || '', sort: Q.sort || 'update' } };
   if ((m = h.match(/^\/search\/?$/))) return { view: 'search', lang: lang, sq: Q.q || '' };
   if ((m = h.match(/^\/account\/?$/))) return { view: 'account', lang: lang };
+  if ((m = h.match(/^\/admin\/title\/([^\/]+)\/chapter\/([^\/]+)\/?$/))) {
+    return { view: 'admin', aview: 'chapter', id: decodeURIComponent(m[1]), cid: decodeURIComponent(m[2]), lang: lang };
+  }
+  if ((m = h.match(/^\/admin\/title\/([^\/]+)\/?$/))) {
+    return { view: 'admin', aview: 'title', id: decodeURIComponent(m[1]), lang: lang };
+  }
+  if ((m = h.match(/^\/admin\/?$/))) return { view: 'admin', lang: lang };
   if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
   return { view: 'home', lang: lang };
 }
@@ -1096,6 +1259,11 @@ function pathFor(r) {
   if (r.view === 'account') return '#/' + lg + '/account';
   if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
   if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
+  if (r.view === 'admin') {
+    if (r.aview === 'chapter') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id) + '/chapter/' + encodeURIComponent(r.cid);
+    if (r.aview === 'title') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id);
+    return '#/' + lg + '/admin';
+  }
   if (r.view === 'home' && r.genre) return '#/' + lg + '/genre/' + encodeURIComponent(r.genre);
   return '#/' + lg;
 }
@@ -1512,6 +1680,7 @@ function accountHtml() {
       (n ? ' <span class="chip" style="pointer-events:none">' + esc(num(n)) + '</span>' : '') + '</div>' +
     '<p style="color:var(--dim);font-size:12.5px;margin-top:8px">' + esc(t.listsHint) + '</p>' +
     '<a class="btn ghost" href="' + L('/lists') + '" style="margin-top:12px">' + esc(t.openLists) + '</a>' +
+    (isAdmin() ? '<a class="btn solid" href="' + L('/admin') + '" style="margin-top:12px">' + esc(t.adminTitle) + '</a>' : '') +
     (state.syncErr
       ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncFail) + '</p>' +
         '<p class="sync-err" dir="ltr">' + esc(state.syncErr) + '</p>'
@@ -1611,6 +1780,7 @@ function setView(name) {
   show('view-account', name === 'account');
   show('view-explore', name === 'explore');
   show('view-search', name === 'search');
+  show('view-admin', name === 'admin');
   if (name !== 'read' && RD) { RD = null; $('rd-pages').innerHTML = ''; }
 }
 function route() {
@@ -1651,6 +1821,10 @@ function route() {
     setMeta(T().searchTitle, T().searchDesc);
     setView('search');
     if (!state.loaded && !state.failed) load(); else viewSearch();
+  } else if (r.view === 'admin') {
+    setMeta(T().adminTitle, T().adminTitle);
+    setView('admin');
+    if (!state.loaded && !state.failed) load(); else viewAdmin();
   }
   closeChSheet();
   canon(r);
@@ -1663,6 +1837,7 @@ function renderActive() {
   else if (r.view === 'account') viewAccount();
   else if (r.view === 'explore') viewExplore();
   else if (r.view === 'search') viewSearch();
+  else if (r.view === 'admin') viewAdmin();
 }
 function openReader(id) {
   getChapters(id).then(function (chs) {
@@ -1674,7 +1849,12 @@ function openReader(id) {
   }).catch(function () { toast(T().noChapters); });
 }
 function go(hash) {
-  if (String(location.hash) === hash) route(); else location.hash = hash;
+  /* callers pass L('/...'), which is a full url: keep only the fragment */
+  var h = String(hash || '');
+  var i = h.indexOf('#');
+  if (i > -1) h = h.slice(i);
+  if (!h) return;
+  if (String(location.hash) === h) route(); else location.hash = h;
 }
 
 /* ---------- title page ---------- */
@@ -1892,6 +2072,1000 @@ function openChSheet() {
 function closeChSheet() {
   var el = $('chsheet');
   if (el) el.setAttribute('data-open', '0');
+}
+
+/* ============================================================
+   native surfaces
+   Nothing here may look like the browser's own UI: no system
+   context menu on the app's controls, one confirm dialog in the
+   site's frame, custom checkboxes and switches, a stepper instead
+   of a number spinner, styled focus rings and scrollbars.
+   ============================================================ */
+var MODAL = null, MODAL_BACK = null;
+
+/* ---------- the context menu ----------
+   Suppressed everywhere, on touch and on desktop, so a right-click or a long
+   press on a card does nothing. Left alone inside text fields and on the
+   title description, where it is the only way to copy or paste. */
+function bindNative() {
+  document.addEventListener('contextmenu', function (e) {
+    /* touch only: on a fine pointer the browser menu stays, so a right-click
+       can still open a card in a new tab */
+    if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""]')) return;
+    if (t.closest('.tdesc')) return;
+    e.preventDefault();
+  });
+  document.addEventListener('selectstart', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('input,textarea,[contenteditable="true"]')) return;
+    if (t.closest('.tdesc')) return;
+    /* a stray drag inside a control must not start a selection either */
+    if (t.closest('a,button,.card3,.tab,.fchip,.dd,.rows,.adm-row,.tabbar,.sysbar')) e.preventDefault();
+  });
+}
+
+/* ---------- one confirm dialog, in the site's frame ---------- */
+function confirmBox(o) {
+  MODAL = o || {};
+  MODAL_BACK = document.activeElement;
+  var t = T();
+  $('modal-title').textContent = MODAL.title || t.confirmTitle;
+  $('modal-body').innerHTML = '<p class="mtext">' + esc(MODAL.body || '') + '</p>' +
+    (MODAL.detail ? '<p class="mdetail" dir="ltr">' + esc(MODAL.detail) + '</p>' : '');
+  $('modal-acts').innerHTML =
+    '<button class="btn ghost" type="button" id="modal-no">' + esc(MODAL.cancel || t.adminCancel) + '</button>' +
+    '<button class="btn solid' + (MODAL.danger ? ' danger' : '') + '" type="button" id="modal-yes">' +
+      esc(MODAL.ok || t.adminConfirm) + '</button>';
+  var el = $('modal');
+  el.setAttribute('data-open', '1');
+  var no = $('modal-no');
+  if (no) setTimeout(function () { try { no.focus({ preventScroll: true }); } catch (e) { no.focus(); } }, 30);
+}
+function closeModal(ok) {
+  var el = $('modal');
+  if (!el || el.getAttribute('data-open') !== '1') return;
+  el.setAttribute('data-open', '0');
+  var cb = MODAL && MODAL.done;
+  MODAL = null;
+  if (MODAL_BACK && MODAL_BACK.focus) { try { MODAL_BACK.focus({ preventScroll: true }); } catch (e) {} }
+  MODAL_BACK = null;
+  if (ok && cb) cb();
+}
+function bindModal() {
+  var el = $('modal');
+  if (!el) return;
+  el.addEventListener('click', function (e) {
+    if (e.target === el) { closeModal(false); return; }
+    var b = e.target.closest ? e.target.closest('#modal-no,#modal-yes') : null;
+    if (!b) return;
+    e.preventDefault();
+    closeModal(b.id === 'modal-yes');
+  });
+  document.addEventListener('keydown', function (e) {
+    var open = el.getAttribute('data-open') === '1';
+    if (!open) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(false); return; }
+    if (e.key !== 'Tab') return;
+    var f = [].slice.call(el.querySelectorAll('button')).filter(function (b) { return !b.disabled; });
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    if (e.shiftKey) f[i <= 0 ? f.length - 1 : i - 1].focus();
+    else f[i === f.length - 1 || i < 0 ? 0 : i + 1].focus();
+  });
+}
+
+/* ---------- skeletons ---------- */
+function skelHtml(n) {
+  var out = '';
+  for (var i = 0; i < n; i++) out += '<div class="skel"><i></i></div>';
+  return '<div class="grid3 skelgrid">' + out + '</div>';
+}
+
+/* ---------- the chapter number: a stepper, not a number spinner ---------- */
+function stepNum(d) {
+  var el = $('ch-num');
+  if (!el) return;
+  var v = parseInt(el.value, 10);
+  if (isNaN(v)) v = 1;
+  v = Math.max(1, Math.min(9999, v + d));
+  el.value = String(v);
+  ADX.dirty = true;
+}
+function bindStepper() {
+  var box = $('view-admin');
+  if (!box) return;
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-num]') : null;
+    if (!b) return;
+    e.preventDefault();
+    stepNum(parseInt(b.getAttribute('data-num'), 10) || 0);
+  });
+  box.addEventListener('input', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'ch-num') {
+      var v = String(e.target.value).replace(/[^\d]/g, '');
+      if (v !== e.target.value) e.target.value = v;
+    }
+    ADX.dirty = true;
+  });
+  box.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    if (el.getAttribute('data-adg')) {
+      var k = el.getAttribute('data-adg'), at = AD.genres.indexOf(k);
+      if (el.checked && at < 0) AD.genres.push(k);
+      if (!el.checked && at > -1) AD.genres.splice(at, 1);
+      ADX.dirty = true;
+    }
+    if (el.id === 'ad-feat') { AD.feat = !!el.checked; ADX.dirty = true; }
+  });
+}
+
+/* ============================================================
+   the dropdown: one control for every list of choices
+   A native <select> opens the system picker, which is a grey dialog
+   outside the site's design. This draws the list in the site's own
+   frame instead, and keeps the closed control looking the same.
+   ============================================================ */
+var DDS = {}, DDOPENAT = 0;
+
+/* opts: [{v, t}]; label is the small kicker above the control (may be '') */
+function ddHtml(id, label, opts, val, extra) {
+  var cur = null, i;
+  for (i = 0; i < opts.length; i++) if (String(opts[i].v) === String(val)) cur = opts[i];
+  if (!cur) cur = opts[0];
+  DDS[id] = { opts: opts, val: String(val == null ? '' : val), cb: DDS[id] ? DDS[id].cb : null };
+  return '<div class="dd' + (extra ? ' ' + extra : '') + '" data-dd="' + esc(id) + '">' +
+    (label ? '<span class="dd-lab">' + esc(label) + '</span>' : '') +
+    '<button class="dd-btn" type="button" id="ddb-' + esc(id) + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="ddm-' + esc(id) + '">' +
+      '<span class="dd-val">' + esc(cur ? cur.t : '') + '</span>' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>' +
+    '</button>' +
+    '<div class="dd-menu" id="ddm-' + esc(id) + '" role="listbox" tabindex="-1" hidden>' +
+      opts.map(function (o) {
+        var on = String(o.v) === String(val);
+        return '<div class="dd-opt' + (on ? ' on' : '') + '" role="option" data-ddopt="' + esc(o.v) + '"' +
+          ' aria-selected="' + (on ? 'true' : 'false') + '" tabindex="-1">' +
+          '<span class="dd-mk" aria-hidden="true"></span><span class="dd-t">' + esc(o.t) + '</span></div>';
+      }).join('') +
+    '</div></div>';
+}
+function ddOn(id, cb) { if (DDS[id]) DDS[id].cb = cb; }
+function ddSet(id, val) {
+  var s = DDS[id];
+  if (!s) return;
+  s.val = String(val);
+  var box = document.querySelector('[data-dd="' + id + '"]');
+  if (!box) return;
+  var opts = box.querySelectorAll('.dd-opt'), i, o, on;
+  for (i = 0; i < opts.length; i++) {
+    o = opts[i];
+    on = String(o.getAttribute('data-ddopt')) === s.val;
+    o.classList.toggle('on', on);
+    o.setAttribute('aria-selected', on ? 'true' : 'false');
+    if (on) {
+      var v = box.querySelector('.dd-val');
+      if (v) v.textContent = o.querySelector('.dd-t').textContent;
+    }
+  }
+}
+function ddIsOpen(id) { var m = $('ddm-' + id); return !!(m && !m.hidden); }
+function ddOpen(id) {
+  ddCloseAll();
+  var m = $('ddm-' + id), b = $('ddb-' + id);
+  if (!m || !b) return;
+  m.hidden = false;
+  b.setAttribute('aria-expanded', 'true');
+  var box = b.parentNode;
+  if (box) box.classList.add('open');
+  DDOPENAT = Date.now();
+  var sel = m.querySelector('.dd-opt.on') || m.querySelector('.dd-opt');
+  if (sel) { try { sel.focus({ preventScroll: true }); } catch (e) { sel.focus(); } }
+  /* no room below: open upward instead of running off the screen */
+  var r = m.getBoundingClientRect();
+  if (r.bottom > window.innerHeight - 8 && r.top > window.innerHeight / 2) m.classList.add('up');
+}
+function ddClose(id) {
+  var m = $('ddm-' + id), b = $('ddb-' + id);
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  m.classList.remove('up');
+  if (b) {
+    b.setAttribute('aria-expanded', 'false');
+    if (b.parentNode) b.parentNode.classList.remove('open');
+  }
+}
+function ddCloseAll() { for (var id in DDS) ddClose(id); }
+function ddScrollClose() {
+  if (Date.now() - DDOPENAT < 320) return;
+  ddCloseAll();
+}
+function ddPick(id, val) {
+  var s = DDS[id];
+  if (!s) return;
+  ddSet(id, val);
+  ddClose(id);
+  var b = $('ddb-' + id);
+  if (b) b.focus();
+  if (s.cb) s.cb(String(val));
+}
+function ddMove(id, dir) {
+  var m = $('ddm-' + id);
+  if (!m) return;
+  var opts = [].slice.call(m.querySelectorAll('.dd-opt'));
+  if (!opts.length) return;
+  var at = opts.indexOf(document.activeElement);
+  var to = at < 0 ? (dir > 0 ? 0 : opts.length - 1)
+    : Math.min(opts.length - 1, Math.max(0, at + dir));
+  opts[to].focus();
+}
+function ddType(id, ch) {
+  var m = $('ddm-' + id);
+  if (!m) return false;
+  var want = normStr(ch);
+  if (!want) return false;
+  var opts = [].slice.call(m.querySelectorAll('.dd-opt'));
+  var at = opts.indexOf(document.activeElement);
+  for (var k = 1; k <= opts.length; k++) {
+    var o = opts[(at + k) % opts.length];
+    if (normStr(o.querySelector('.dd-t').textContent).charAt(0) === want.charAt(0)) {
+      o.focus();
+      return true;
+    }
+  }
+  return false;
+}
+function bindDd() {
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.dd-btn') : null;
+    if (b) {
+      e.preventDefault();
+      var id = b.parentNode.getAttribute('data-dd');
+      if (ddIsOpen(id)) ddClose(id); else ddOpen(id);
+      return;
+    }
+    var o = e.target.closest ? e.target.closest('.dd-opt') : null;
+    if (o) {
+      e.preventDefault();
+      ddPick(o.closest('.dd').getAttribute('data-dd'), o.getAttribute('data-ddopt'));
+      return;
+    }
+    ddCloseAll();
+  });
+  document.addEventListener('keydown', function (e) {
+    var b = e.target.closest ? e.target.closest('.dd-btn') : null;
+    if (b) {
+      var id = b.parentNode.getAttribute('data-dd');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        ddOpen(id);
+        if (e.key === 'ArrowUp') ddMove(id, -1);
+      }
+      return;
+    }
+    var o = e.target.closest ? e.target.closest('.dd-opt') : null;
+    if (!o) return;
+    var did = o.closest('.dd').getAttribute('data-dd');
+    if (e.key === 'ArrowDown') { e.preventDefault(); ddMove(did, 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); ddMove(did, -1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ddPick(did, o.getAttribute('data-ddopt')); }
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      ddClose(did);
+      var bb = $('ddb-' + did);
+      if (bb) bb.focus();
+    } else if (e.key === 'Tab') { ddClose(did); }
+    else if (e.key.length === 1) { if (ddType(did, e.key)) e.preventDefault(); }
+  });
+  window.addEventListener('scroll', ddScrollClose, { passive: true, capture: true });
+}
+
+/* ============================================================
+   stage 4: the admin panel
+   create / edit / delete a title, and its chapters, with the two
+   images uploaded separately and the pages uploaded in order.
+   The gate is the account's email, never a uid: the new Firebase
+   account has a different uid from the old site's admin.
+   ============================================================ */
+var ADMIN_EMAIL = 'remysan102030@gmail.com';
+/* the project's default Storage bucket. If the console shows a different
+   name when Storage is turned on, this is the one line that changes. */
+var STORAGE_BUCKET = 'vanitas-manga.appspot.com';
+var FS_DOCS = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
+              '/databases/(default)/documents';
+
+var AD = null;                                  /* the draft on screen */
+var ADX = { busy: false, msg: '', bad: false, del: '' };
+var UPQ = [], UPRUN = 0, UPMAX = 3, UPKEY = 0;
+
+function isAdmin() {
+  return !!ME.uid && String(ME.email || '').toLowerCase() === ADMIN_EMAIL;
+}
+function fStr(v) { return { stringValue: String(v == null ? '' : v) }; }
+function fInt(v) { return { integerValue: String(Math.round(Number(v) || 0)) }; }
+function fBool(v) { return { booleanValue: !!v }; }
+function fArr(a) {
+  return { arrayValue: { values: (a || []).map(function (x) { return { stringValue: String(x) }; }) } };
+}
+function nowIso() { return new Date().toISOString(); }
+function adMsg(msg, bad) {
+  ADX.msg = msg || ''; ADX.bad = !!bad;
+  var el = $('ad-msg');
+  if (el) { el.className = 'msg' + (bad ? ' bad' : ''); el.textContent = ADX.msg; }
+}
+function chMsg(msg, bad) {
+  var el = $('ch-msg');
+  if (el) { el.className = 'msg' + (bad ? ' bad' : ''); el.textContent = msg || ''; }
+}
+
+/* ---------- Firestore writes ---------- */
+function fsSend(method, url, body) {
+  return token().then(function (tk) {
+    var o = { method: method, headers: { 'Content-Type': 'application/json' } };
+    if (tk) o.headers.Authorization = 'Bearer ' + tk;
+    if (body) o.body = JSON.stringify(body);
+    return fetch(url, o);
+  }).then(function (r) {
+    return r.text().then(function (b) {
+      if (!r.ok) throw new Error(fsErr(r.status, b));
+      try { return JSON.parse(b || '{}'); } catch (e) { return {}; }
+    });
+  });
+}
+function fsCreate(path, fields) {
+  return fsSend('POST', FS_DOCS + '/' + path + '?key=' + encodeURIComponent(FIREBASE.apiKey), { fields: fields });
+}
+function fsPatch(path, fields, mask) {
+  var u = FS_DOCS + '/' + path + '?key=' + encodeURIComponent(FIREBASE.apiKey) +
+    (mask && mask.length ? '&' + mask.map(function (k) {
+      return 'updateMask.fieldPaths=' + encodeURIComponent(k);
+    }).join('&') : '');
+  return fsSend('PATCH', u, { fields: fields });
+}
+function fsDelete(path) {
+  return fsSend('DELETE', FS_DOCS + '/' + path + '?key=' + encodeURIComponent(FIREBASE.apiKey));
+}
+
+/* ---------- Storage upload ----------
+   One POST per file, straight to the Storage REST endpoint, so the browser
+   reports real progress. The download token comes back in the response, which
+   is what makes the URL readable in an <img> without a signed-in visitor. */
+function storageUrl(name, tk) {
+  return 'https://firebasestorage.googleapis.com/v0/b/' + STORAGE_BUCKET + '/o/' +
+    encodeURIComponent(name) + '?alt=media' + (tk ? '&token=' + encodeURIComponent(tk) : '');
+}
+function upErrText(code, status, body) {
+  var t = T();
+  if (code === 'off') return t.upOff;
+  if (code === 'deny') return t.upDeny + ' (' + status + ')';
+  if (code === 'net') return t.upNet;
+  var m = '';
+  try { var j = JSON.parse(body); m = (j.error && j.error.message) || ''; } catch (e) {}
+  return t.upFail + ' ' + status + (m ? ': ' + m : '');
+}
+function uploadFile(file, path, onp) {
+  return token().then(function (tk) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open('POST', 'https://firebasestorage.googleapis.com/v0/b/' + STORAGE_BUCKET +
+        '/o?uploadType=media&name=' + encodeURIComponent(path), true);
+      x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      if (tk) x.setRequestHeader('Authorization', 'Bearer ' + tk);
+      x.upload.onprogress = function (e) {
+        if (e.lengthComputable && onp) onp(Math.round(e.loaded / e.total * 100));
+      };
+      x.onload = function () {
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status >= 200 && x.status < 300 && j && j.name) {
+          var dk = String(j.downloadTokens || '').split(',')[0];
+          resolve(storageUrl(j.name, dk));
+          return;
+        }
+        var code = x.status === 404 ? 'off' : (x.status === 401 || x.status === 403) ? 'deny' : 'fail';
+        reject(new Error(upErrText(code, x.status, x.responseText)));
+      };
+      x.onerror = function () { reject(new Error(upErrText('net', 0, ''))); };
+      x.send(file);
+    });
+  });
+}
+function extOf(name) {
+  var m = String(name || '').match(/\.([a-z0-9]+)$/i);
+  return m ? m[1].toLowerCase() : 'jpg';
+}
+
+/* ---------- drafts ---------- */
+function newDraft() {
+  return { mode: 'new', id: '', ar: '', en: '', dAr: '', dEn: '', author: '',
+    genres: [], status: 'جاري', cover: '', wide: '', chs: [], feat: false };
+}
+function editDraft(t, chs) {
+  return { mode: 'edit', id: t.id, ar: t.ar, en: t.en, dAr: t.dAr, dEn: t.dEn, author: t.author,
+    genres: (t.genres || []).slice(),
+    status: normStr(t.status) === 'مكتمل' ? 'مكتمل' : 'جاري',
+    cover: t.cover, wide: t.wide, chs: chs || [], feat: !!t.feat };
+}
+function snapForm() {
+  if (!AD || (AD.mode !== 'new' && AD.mode !== 'edit')) return;
+  var g = function (id) { var el = $(id); return el ? el.value : null; };
+  if ($('ad-ar')) AD.ar = g('ad-ar');
+  if ($('ad-en')) AD.en = g('ad-en');
+  if ($('ad-author')) AD.author = g('ad-author');
+  if ($('ad-desc')) AD.dAr = g('ad-desc');
+  if ($('ad-descen')) AD.dEn = g('ad-descen');
+}
+function snapChapter() {
+  if (!AD || AD.mode !== 'chapter') return;
+  if ($('ch-num')) AD.num = $('ch-num').value;
+  if ($('ch-name')) AD.name = $('ch-name').value;
+}
+
+/* ---------- the panel ---------- */
+function adminGateHtml() {
+  var t = T();
+  var head = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.adminTitle) + '</b></div>';
+  if (!ME.uid) {
+    return '<div class="adm">' + head +
+      '<div class="frame state" style="margin-top:12px"><span class="kick">AUTH</span><b>' + esc(t.adminGate) +
+      '</b><p>' + esc(t.adminGateLine) + '</p>' +
+      '<a class="btn solid" href="' + L('/account') + '">' + esc(t.adminSignInBtn) + '</a></div></div>';
+  }
+  return '<div class="adm">' + head +
+    '<div class="frame state" style="margin-top:12px"><span class="kick">403</span><b>' + esc(t.adminNo) +
+    '</b><p>' + esc(t.adminNoLine) + '</p>' +
+    '<a class="btn ghost" href="' + L('/account') + '">' + esc(t.accountLabel) + '</a></div></div>';
+}
+function adminDash() {
+  var t = T();
+  var head = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.adminTitle) + '</b>' +
+    '<span class="chip" style="pointer-events:none">' + esc(num(state.titles.length)) + '</span></div>';
+  if (!state.loaded && !state.failed) {
+    return '<div class="adm">' + head + '<p class="loadline">' + esc(t.loading) + '</p></div>';
+  }
+  if (state.failed && !state.titles.length) {
+    return '<div class="adm">' + head + '<div style="margin-top:12px">' + offlineCard() + '</div></div>';
+  }
+  var list = sortTitles(state.titles.slice(), 'update');
+  var rows = list.map(function (x) {
+    return '<div class="adm-row">' +
+      '<span class="aart">' + (x.cover ? '<img src="' + esc(x.cover) + '" alt="">' : '') + '</span>' +
+      '<span class="atx"><b>' + esc(x.ar || x.en || x.id) + '</b>' +
+        '<small>' + esc(x.en || '') + '</small>' +
+        '<small class="n">' + esc(num(x.ch)) + ' ' + esc(t.chapters) + '</small></span>' +
+      '<span class="aact">' +
+        '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(x.id)) + '">' + esc(t.adminEdit) + '</a>' +
+        '<button class="btn ghost sm del" type="button" data-admdel="' + esc(x.id) + '">' + esc(t.adminDelete) + '</button>' +
+      '</span></div>';
+  }).join('');
+  return '<div class="adm">' + head +
+    '<a class="btn solid" style="margin-top:12px" href="' + L('/admin/title/new') + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' + esc(t.adminNew) + '</a>' +
+    (list.length
+      ? '<div class="rows admrows" style="margin-top:14px">' + rows + '</div>'
+      : '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.emptyTitle) +
+        '</b><p>' + esc(t.emptyLine) + '</p></div>') +
+    '</div>';
+}
+
+/* ---------- title form ---------- */
+function upBoxHtml(slot) {
+  var t = T(), url = AD[slot] || '', isCover = slot === 'cover';
+  return '<div class="frame upbox" data-slot="' + slot + '">' +
+    '<div class="uplbl"><b>' + esc(isCover ? t.upCover : t.upWide) + '</b>' +
+      '<small class="n">' + (isCover ? '2:3 · 600×900' : '16:9 · 1600×900') + '</small></div>' +
+    '<div class="upprev ' + (isCover ? 'p23' : 'p169') + '" id="upv-' + slot + '">' +
+      (url ? '<img src="' + esc(url) + '" alt="">' : '<span class="quiet">' + esc(t.upNone) + '</span>') +
+    '</div>' +
+    '<div class="upctl">' +
+      '<input type="file" id="upf-' + slot + '" accept="image/*" hidden>' +
+      '<label class="btn ghost sm" for="upf-' + slot + '">' + esc(url ? t.upReplace : t.upPick) + '</label>' +
+      '<button class="btn ghost sm" type="button" data-updel="' + slot + '"' + (url ? '' : ' hidden') + '>' +
+        esc(t.upClear) + '</button>' +
+    '</div>' +
+    '<div class="upbar" id="upb-' + slot + '" hidden><i></i></div>' +
+    '<p class="upmsg" id="upm-' + slot + '"></p>' +
+  '</div>';
+}
+function paintPrev(slot) {
+  var box = $('upv-' + slot);
+  if (box) {
+    var url = AD[slot] || '';
+    box.innerHTML = url ? '<img src="' + esc(url) + '" alt="">'
+      : '<span class="quiet">' + esc(T().upNone) + '</span>';
+  }
+  var del = document.querySelector('[data-updel="' + slot + '"]');
+  if (del) del.hidden = !AD[slot];
+  var lbl = document.querySelector('label[for="upf-' + slot + '"]');
+  if (lbl) lbl.textContent = AD[slot] ? T().upReplace : T().upPick;
+}
+function chaptersSectionHtml() {
+  var t = T(), chs = AD.chs || [];
+  var rows = chs.slice().reverse().map(function (c) {
+    return '<div class="adm-row chrow">' +
+      '<span class="arn n">' + esc(c.num) + '</span>' +
+      '<span class="atx"><b>' + esc(chName(c) || chLabel(c)) + '</b>' +
+        '<small class="n">' + esc(num(c.pages.length)) + ' ' + esc(t.pageWord) + '</small></span>' +
+      '<span class="aact">' +
+        '<a class="btn ghost sm" href="' + L('/admin/title/' + encodeURIComponent(AD.id) + '/chapter/' + encodeURIComponent(c.id)) + '">' + esc(t.adminEdit) + '</a>' +
+        '<button class="btn ghost sm del" type="button" data-admchdel="' + esc(c.id) + '">' + esc(t.adminDelete) + '</button>' +
+      '</span></div>';
+  }).join('');
+  return '<div class="lbl" style="margin-top:26px"><b>' + esc(t.chSec) + '</b>' +
+      '<span class="chip" style="pointer-events:none">' + esc(num(chs.length)) + '</span></div>' +
+    (chs.length
+      ? '<div class="rows admrows">' + rows + '</div>'
+      : '<div class="frame state" style="margin-top:10px"><span class="kick">EMPTY</span><b>' + esc(t.chEmpty) +
+        '</b><p>' + esc(t.chEmptyLine) + '</p></div>') +
+    '<a class="btn solid" style="margin-top:12px" href="' +
+      L('/admin/title/' + encodeURIComponent(AD.id) + '/chapter/new') + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' + esc(t.chNew) + '</a>';
+}
+function titleFormHtml() {
+  var t = T(), isNew = AD.mode === 'new';
+  var chips = Object.keys(GENRES).map(function (k) {
+    return '<label class="ck"><input class="ck-in" type="checkbox" data-adg="' + esc(k) + '"' +
+      (AD.genres.indexOf(k) > -1 ? ' checked' : '') + '>' +
+      '<span class="ck-box" aria-hidden="true"></span>' +
+      '<span class="ck-t">' + esc(gname(k)) + '</span></label>';
+  }).join('');
+  var stDd = ddHtml('ad-status', t.fStatus, [
+    { v: 'جاري', t: t.statusOngoing },
+    { v: 'مكتمل', t: t.statusCompleted }
+  ], AD.status);
+  ddOn('ad-status', function (v) { AD.status = v; });
+  return '<div class="adm">' +
+    '<a class="back" href="' + L('/admin') + '"><svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' +
+      esc(t.back) + '</a>' +
+    '<div class="lbl" style="margin-top:10px"><b>' + esc(isNew ? t.adminNew : t.adminEdit) + '</b></div>' +
+    '<div class="frame admpane">' +
+      '<div class="field"><label for="ad-ar">' + esc(t.fAr) + '</label>' +
+        '<input id="ad-ar" type="text" value="' + esc(AD.ar) + '" maxlength="120"></div>' +
+      '<div class="field"><label for="ad-en">' + esc(t.fEn) + '</label>' +
+        '<input id="ad-en" type="text" dir="ltr" value="' + esc(AD.en) + '" maxlength="120"></div>' +
+      '<div class="field"><label for="ad-author">' + esc(t.fAuthor) + '</label>' +
+        '<input id="ad-author" type="text" value="' + esc(AD.author) + '" maxlength="80"></div>' +
+      '<div class="field"><label for="ad-desc">' + esc(t.fDesc) + '</label>' +
+        '<textarea id="ad-desc" rows="3" maxlength="900">' + esc(AD.dAr) + '</textarea></div>' +
+      '<div class="field"><label for="ad-descen">' + esc(t.fDescEn) + '</label>' +
+        '<textarea id="ad-descen" rows="2" dir="ltr" maxlength="900">' + esc(AD.dEn) + '</textarea></div>' +
+      '<div class="field"><label>' + esc(t.fGenres) + '</label>' +
+        '<div class="ckgrid" id="ad-genres">' + chips + '</div></div>' +
+      '<div class="field">' + stDd + '</div>' +
+      '<div class="field"><label class="sw"><input class="sw-in" type="checkbox" id="ad-feat"' +
+        (AD.feat ? ' checked' : '') + '><span class="sw-tr" aria-hidden="true"><i></i></span>' +
+        '<span class="sw-t">' + esc(t.fFeat) + '</span></label></div>' +
+    '</div>' +
+    '<div class="lbl" style="margin-top:20px"><b>' + esc(t.admImages) + '</b></div>' +
+    '<div class="ups">' + upBoxHtml('cover') + upBoxHtml('wide') + '</div>' +
+    '<p class="msg' + (ADX.bad ? ' bad' : '') + '" id="ad-msg">' + esc(ADX.msg) + '</p>' +
+    '<button class="btn solid admwide" type="button" id="ad-save">' + esc(t.adminSave) + '</button>' +
+    (isNew ? '' : chaptersSectionHtml()) +
+    '</div>';
+}
+function bindTitleForm() { /* inputs are read on save; nothing to wire */ }
+
+function viewAdminTitle(id) {
+  var box = $('view-admin');
+  if (id === 'new') {
+    if (!AD || AD.mode !== 'new') { AD = newDraft(); ADX.msg = ''; ADX.bad = false; ADX.dirty = false; }
+    box.innerHTML = titleFormHtml();
+    return;
+  }
+  if (!AD || AD.mode !== 'edit' || AD.id !== id) {
+    box.innerHTML = '<p class="loadline" style="margin-top:16px">' + esc(T().loading) + '</p>';
+    Promise.all([getTitle(id), getChapters(id).catch(function () { return []; })]).then(function (res) {
+      if (document.body.getAttribute('data-view') !== 'admin') return;
+      AD = editDraft(res[0], res[1]);
+      ADX.msg = ''; ADX.bad = false; ADX.dirty = false;
+      box.innerHTML = titleFormHtml();
+    }).catch(function () {
+      box.innerHTML = '<div class="frame state" style="margin-top:16px"><span class="kick">404</span><b>' +
+        esc(T().notFound) + '</b><p>' + esc(T().notFoundLine) + '</p><a class="btn ghost" href="' +
+        L('/admin') + '">' + esc(T().adminTitle) + '</a></div>';
+    });
+    return;
+  }
+  box.innerHTML = titleFormHtml();
+}
+
+/* ---------- chapter form ---------- */
+function stripHtml() {
+  var t = T();
+  if (!AD.pages.length) return '<p class="quiet">' + esc(t.chEmptyPages) + '</p>';
+  return AD.pages.map(function (p, i) {
+    var st = p.err ? 'err' : (p.url ? 'ok' : 'up');
+    return '<div class="ptile ' + st + '" data-pk="' + esc(p.key) + '">' +
+      '<div class="tart">' + (p.url ? '<img src="' + esc(p.url) + '" alt="">' : '') +
+        (st === 'up' ? '<span class="tpct n">' + esc(p.pct || 0) + '%</span>' : '') +
+        (st === 'err' ? '<span class="tbad">!</span>' : '') + '</div>' +
+      '<div class="tctl">' +
+        '<button type="button" data-pmv="' + esc(p.key) + '" data-dir="-1" aria-label="' + esc(t.moveBack) + '"' +
+          (i === 0 ? ' disabled' : '') + '>&#8249;</button>' +
+        '<span class="tn n">' + esc(i + 1) + '</span>' +
+        '<button type="button" data-pmv="' + esc(p.key) + '" data-dir="1" aria-label="' + esc(t.moveFwd) + '"' +
+          (i === AD.pages.length - 1 ? ' disabled' : '') + '>&#8250;</button>' +
+        '<button type="button" class="tdel" data-pdel="' + esc(p.key) + '" aria-label="' + esc(t.upClear) + '">&times;</button>' +
+      '</div>' +
+      (p.err ? '<p class="terr">' + esc(p.err) + '</p>' : '') +
+    '</div>';
+  }).join('');
+}
+function repaintStrip() {
+  var s = $('ch-strip');
+  if (s) s.innerHTML = stripHtml();
+  var c = $('ch-pcount');
+  if (c) c.textContent = num(AD.pages.length);
+}
+function chapterFormHtml() {
+  var t = T(), isNew = AD.cid === 'new';
+  return '<div class="adm">' +
+    '<a class="back" href="' + L('/admin/title/' + encodeURIComponent(AD.id)) + '">' +
+      '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(t.back) + '</a>' +
+    '<div class="lbl" style="margin-top:10px"><b>' + esc(isNew ? t.chNew : t.chEdit) + '</b>' +
+      (isNew ? '' : '<span class="chip" style="pointer-events:none">' + esc(AD.num) + '</span>') + '</div>' +
+    '<div class="frame admpane">' +
+      '<div class="frow2">' +
+        '<div class="field"><label for="ch-num">' + esc(t.chNumF) + '</label>' +
+          '<div class="num">' +
+            '<button type="button" data-num="-1" aria-label="' + esc(t.numDown) + '">&minus;</button>' +
+            '<input id="ch-num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + esc(AD.num) + '">' +
+            '<button type="button" data-num="1" aria-label="' + esc(t.numUp) + '">+</button>' +
+          '</div></div>' +
+        '<div class="field"><label for="ch-name">' + esc(t.chNameF) + '</label>' +
+          '<input id="ch-name" type="text" value="' + esc(AD.name) + '" maxlength="120"></div>' +
+      '</div>' +
+      '<div class="field"><label>' + esc(t.chPagesF) + ' <em class="n" id="ch-pcount">' +
+        esc(num(AD.pages.length)) + '</em></label>' +
+        '<input type="file" id="ch-files" accept="image/*" multiple hidden>' +
+        '<label class="btn ghost sm" for="ch-files">' + esc(t.chAdd) + '</label>' +
+      '</div>' +
+      '<div class="strip" id="ch-strip">' + stripHtml() + '</div>' +
+      '<p class="msg" id="ch-msg"></p>' +
+      '<button class="btn solid admwide" type="button" id="ch-save">' + esc(t.chSave) + '</button>' +
+    '</div></div>';
+}
+function viewAdminChapter(id, cid) {
+  var box = $('view-admin');
+  if (!AD || AD.mode !== 'chapter' || AD.id !== id || AD.cid !== cid) {
+    box.innerHTML = '<p class="loadline" style="margin-top:16px">' + esc(T().loading) + '</p>';
+    getChapters(id).then(function (chs) {
+      if (document.body.getAttribute('data-view') !== 'admin') return;
+      var found = cid === 'new' ? null : findChapter(chs, cid);
+      if (cid !== 'new' && !found) {
+        box.innerHTML = '<div class="frame state" style="margin-top:16px"><span class="kick">404</span><b>' +
+          esc(T().chMissing) + '</b><p>' + esc(T().chMissingLine) + '</p><a class="btn ghost" href="' +
+          L('/admin/title/' + encodeURIComponent(id)) + '">' + esc(T().chSec) + '</a></div>';
+        return;
+      }
+      var next = 1;
+      chs.forEach(function (c) { if (c.v >= next) next = Math.floor(c.v) + 1; });
+      AD = {
+        mode: 'chapter', id: id, cid: cid,
+        num: found ? found.num : String(next),
+        name: found ? (found.name || '') : '',
+        at: found ? found.at : '',
+        pages: found ? found.pages.map(function (u, i) {
+          return { key: 'p' + (++UPKEY), name: 'p' + (i + 1), url: u, pct: 100, err: '' };
+        }) : []
+      };
+      box.innerHTML = chapterFormHtml();
+    }).catch(function () {
+      box.innerHTML = '<div class="frame state" style="margin-top:16px"><span class="kick">OFFLINE</span><b>' +
+        esc(T().errTitle) + '</b><p>' + esc(T().errLine) + '</p></div>';
+    });
+    return;
+  }
+  box.innerHTML = chapterFormHtml();
+}
+function viewAdmin() {
+  var box = $('view-admin');
+  if (!box) return;
+  if (!isAdmin()) { box.innerHTML = adminGateHtml(); return; }
+  var r = parseRoute();
+  if (r.aview === 'title') return viewAdminTitle(r.id);
+  if (r.aview === 'chapter') return viewAdminChapter(r.id, r.cid);
+  box.innerHTML = adminDash();
+}
+
+/* ---------- uploads on the title form ---------- */
+function adUpload(slot, file) {
+  var t = T();
+  var path = 'titles/' + (AD.id || '_new') + '/' + slot + '-' + Date.now() + '.' + extOf(file.name);
+  var bar = $('upb-' + slot), msg = $('upm-' + slot);
+  if (bar) { bar.hidden = false; bar.firstChild.style.width = '0%'; }
+  if (msg) { msg.className = 'upmsg'; msg.textContent = t.upWorking + ' 0%'; }
+  uploadFile(file, path, function (p) {
+    if (bar) bar.firstChild.style.width = p + '%';
+    if (msg) msg.textContent = t.upWorking + ' ' + p + '%';
+  }).then(function (url) {
+    AD[slot] = url;
+    if (bar) { bar.hidden = true; bar.firstChild.style.width = '0%'; }
+    if (msg) { msg.className = 'upmsg ok'; msg.textContent = t.upDone + ' · ' + file.name; }
+    paintPrev(slot);
+  }).catch(function (e) {
+    if (bar) bar.hidden = true;
+    if (msg) { msg.className = 'upmsg bad'; msg.textContent = String((e && e.message) || e); }
+  });
+}
+
+/* ---------- pages ---------- */
+function pageByKey(k) {
+  for (var i = 0; i < AD.pages.length; i++) if (AD.pages[i].key === k) return AD.pages[i];
+  return null;
+}
+function tileOf(k) { return document.querySelector('.ptile[data-pk="' + k + '"]'); }
+function setPagePct(k, v) {
+  var p = pageByKey(k);
+  if (!p) return;
+  p.pct = v;
+  var tile = tileOf(k), s = tile && tile.querySelector('.tpct');
+  if (s) s.textContent = v + '%';
+}
+function setPageDone(k, url) {
+  var p = pageByKey(k);
+  if (!p) return;
+  p.url = url; p.pct = 100;
+  var tile = tileOf(k);
+  if (tile) {
+    tile.className = 'ptile ok';
+    var art = tile.querySelector('.tart');
+    if (art) art.innerHTML = '<img src="' + esc(url) + '" alt="">';
+  }
+}
+function setPageErr(k, msg) {
+  var p = pageByKey(k);
+  if (!p) return;
+  p.err = msg;
+  var tile = tileOf(k);
+  if (tile) {
+    tile.className = 'ptile err';
+    tile.insertAdjacentHTML('beforeend', '<p class="terr">' + esc(msg) + '</p>');
+  }
+}
+function pumpUp() {
+  while (UPRUN < UPMAX && UPQ.length) {
+    /* one closure per job: a shared var would hand every result to the last file */
+    (function (job) {
+      UPRUN++;
+      uploadFile(job.file, job.path, function (p) { setPagePct(job.key, p); })
+        .then(function (url) { setPageDone(job.key, url); })
+        .catch(function (e) { setPageErr(job.key, String((e && e.message) || e)); })
+        .then(function () { UPRUN--; pumpUp(); });
+    })(UPQ.shift());
+  }
+}
+function addPages(files) {
+  if (!files || !files.length) return;
+  var num0 = parseInt(AD.num, 10) || 0;
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], key = 'p' + (++UPKEY);
+    AD.pages.push({ key: key, name: f.name, url: '', pct: 0, err: '' });
+    UPQ.push({
+      key: key, file: f,
+      path: 'titles/' + AD.id + '/chapters/' + num0 + '/' + Date.now() + '-' + key + '.' + extOf(f.name)
+    });
+  }
+  repaintStrip();
+  pumpUp();
+}
+function movePage(k, dir) {
+  var i = -1;
+  for (var j = 0; j < AD.pages.length; j++) if (AD.pages[j].key === k) i = j;
+  if (i < 0) return;
+  var to = i + dir;
+  if (to < 0 || to >= AD.pages.length) return;
+  var tmp = AD.pages[i];
+  AD.pages[i] = AD.pages[to];
+  AD.pages[to] = tmp;
+  repaintStrip();
+}
+function dropPage(k) {
+  for (var i = 0; i < AD.pages.length; i++) {
+    if (AD.pages[i].key === k) { AD.pages.splice(i, 1); break; }
+  }
+  repaintStrip();
+}
+
+/* ---------- saves ---------- */
+function refreshTitles() {
+  TCACHE = {};
+  return loadLive().then(function (list) {
+    state.titles = list;
+    state.heroId = pickHero(list);
+    state.loaded = true; state.failed = false;
+    render();
+    if (document.body.getAttribute('data-view') === 'admin') return list;
+    renderActive();
+    return list;
+  }).catch(function () { return state.titles; });
+}
+function adSaveTitle() {
+  if (ADX.busy) return;
+  snapForm();
+  var t = T(), isNew = AD.mode === 'new';
+  if (!String(AD.ar).trim() && !String(AD.en).trim()) { adMsg(t.needName, true); return; }
+  var fields = {
+    nameAr: fStr(String(AD.ar).trim()),
+    nameEn: fStr(String(AD.en).trim()),
+    desc: fStr(AD.dAr),
+    descEn: fStr(AD.dEn),
+    author: fStr(AD.author),
+    genres: fArr(AD.genres),
+    status: fStr(AD.status),
+    coverUrl: fStr(AD.cover),
+    coverWideUrl: fStr(AD.wide),
+    featured: fBool(AD.feat),
+    updatedAt: fStr(nowIso())
+  };
+  var mask = Object.keys(fields);
+  if (isNew) { fields.chaptersCount = fInt(0); fields.createdAt = fStr(nowIso()); mask.push('chaptersCount', 'createdAt'); }
+  ADX.busy = true; adMsg(t.adminSaving, false);
+  var p = isNew
+    ? fsCreate('titles', fields).then(function (j) { return String(j.name || '').split('/').pop(); })
+    : fsPatch('titles/' + encodeURIComponent(AD.id), fields, mask).then(function () { return AD.id; });
+  p.then(function (id) {
+    ADX.busy = false;
+    return refreshTitles().then(function () {
+      AD = null; ADX.msg = ''; ADX.bad = false; ADX.dirty = false;
+      toast(t.adminSaved);
+      go(L('/admin/title/' + encodeURIComponent(id)));
+    });
+  }).catch(function (e) {
+    ADX.busy = false;
+    adMsg(t.admSaveFail + ' ' + String((e && e.message) || e), true);
+  });
+}
+function adDeleteTitle(id) {
+  var t = T();
+  ADX.del = ''; ADX.busy = true;
+  var kill = function (c) {
+    return fsDelete('titles/' + encodeURIComponent(id) + '/chapters/' + encodeURIComponent(c.id))
+      .catch(function () { return null; });
+  };
+  getChapters(id).catch(function () { return []; }).then(function (chs) {
+    return Promise.all(chs.map(kill));
+  }).then(function () {
+    return fsDelete('titles/' + encodeURIComponent(id));
+  }).then(function () {
+    ADX.busy = false; AD = null;
+    CCACHE[id] = null;
+    return refreshTitles().then(function () {
+      toast(t.admDeleted);
+      go(L('/admin'));
+    });
+  }).catch(function (e) {
+    ADX.busy = false;
+    toast(t.admDeleteFail + ' ' + String((e && e.message) || e));
+    viewAdmin();
+  });
+}
+function adDeleteChapter(id, cid) {
+  var t = T();
+  ADX.del = ''; ADX.busy = true;
+  fsDelete('titles/' + encodeURIComponent(id) + '/chapters/' + encodeURIComponent(cid)).then(function () {
+    CCACHE[id] = null;
+    return getChapters(id).then(function (chs) {
+      CCACHE[id] = chs;
+      return fsPatch('titles/' + encodeURIComponent(id),
+        { chaptersCount: fInt(chs.length), updatedAt: fStr(nowIso()) },
+        ['chaptersCount', 'updatedAt']);
+    });
+  }).then(function () {
+    ADX.busy = false; AD = null;
+    return refreshTitles().then(function () {
+      toast(t.admDeleted);
+      go(L('/admin/title/' + encodeURIComponent(id)));
+    });
+  }).catch(function (e) {
+    ADX.busy = false;
+    toast(t.admDeleteFail + ' ' + String((e && e.message) || e));
+    viewAdmin();
+  });
+}
+function adSaveChapter() {
+  if (ADX.busy) return;
+  snapChapter();
+  var t = T(), n = parseInt(AD.num, 10);
+  if (!n || n < 1) { chMsg(t.needNum, true); return; }
+  var pending = AD.pages.some(function (p) { return !p.url && !p.err; });
+  if (pending) { chMsg(t.chPending, true); return; }
+  if (AD.pages.some(function (p) { return p.err; })) { chMsg(t.chFailed, true); return; }
+  var urls = AD.pages.map(function (p) { return p.url; }).filter(Boolean);
+  if (!urls.length) { chMsg(t.chNeedPage, true); return; }
+  var fields = {
+    number: fInt(n),
+    nameAr: fStr(AD.name),
+    pages: fArr(urls),
+    publishedAt: fStr(AD.at || nowIso())
+  };
+  var mask = Object.keys(fields);
+  var id = AD.id, cid = AD.cid;
+  ADX.busy = true; chMsg(t.adminSaving, false);
+  var p = cid === 'new'
+    ? fsCreate('titles/' + encodeURIComponent(id) + '/chapters', fields)
+    : fsPatch('titles/' + encodeURIComponent(id) + '/chapters/' + encodeURIComponent(cid), fields, mask);
+  p.then(function () {
+    CCACHE[id] = null;
+    return getChapters(id).then(function (chs) {
+      CCACHE[id] = chs;
+      return fsPatch('titles/' + encodeURIComponent(id),
+        { chaptersCount: fInt(chs.length), updatedAt: fStr(nowIso()) },
+        ['chaptersCount', 'updatedAt']);
+    });
+  }).then(function () {
+    ADX.busy = false;
+    return refreshTitles().then(function () {
+      AD = null;
+      toast(t.adminSaved);
+      go(L('/admin/title/' + encodeURIComponent(id)));
+    });
+  }).catch(function (e) {
+    ADX.busy = false;
+    chMsg(t.admSaveFail + ' ' + String((e && e.message) || e), true);
+  });
+}
+
+/* ---------- events ---------- */
+function bindAdmin() {
+  var box = $('view-admin');
+  if (!box) return;
+  box.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest(
+      '[data-adg],[data-updel],[data-admdel],[data-admchdel],[data-admcancel],[data-pmv],[data-pdel],#ad-save,#ch-save'
+    ) : null;
+    if (!el) return;
+    if (el.hasAttribute('data-updel')) {
+      var slot = el.getAttribute('data-updel');
+      AD[slot] = '';
+      paintPrev(slot);
+      var m = $('upm-' + slot);
+      if (m) { m.className = 'upmsg'; m.textContent = ''; }
+      return;
+    }
+    if (el.hasAttribute('data-admdel')) {
+      var id = el.getAttribute('data-admdel');
+      confirmBox({
+        title: T().delTitleQ, body: T().delTitleLine, ok: T().yesDelete, danger: true,
+        done: function () { adDeleteTitle(id); }
+      });
+      return;
+    }
+    if (el.hasAttribute('data-admchdel')) {
+      var cid = el.getAttribute('data-admchdel'), tid = AD.id;
+      confirmBox({
+        title: T().delChQ, body: T().delChLine, ok: T().yesDelete, danger: true,
+        done: function () { adDeleteChapter(tid, cid); }
+      });
+      return;
+    }
+    if (el.hasAttribute('data-pmv')) {
+      movePage(el.getAttribute('data-pmv'), parseInt(el.getAttribute('data-dir'), 10));
+      return;
+    }
+    if (el.hasAttribute('data-pdel')) { dropPage(el.getAttribute('data-pdel')); return; }
+    if (el.id === 'ad-save') { adSaveTitle(); return; }
+    if (el.id === 'ch-save') { adSaveChapter(); return; }
+  });
+  box.addEventListener('change', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'upf-cover' || id === 'upf-wide') {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) adUpload(id === 'upf-cover' ? 'cover' : 'wide', f);
+      return;
+    }
+    if (id === 'ch-files') {
+      var picked = e.target.files ? [].slice.call(e.target.files) : [];
+      e.target.value = '';          /* clearing the input empties the live FileList */
+      if (picked.length) addPages(picked);
+    }
+  });
 }
 
 /* ---------- boot ---------- */
