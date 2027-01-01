@@ -205,6 +205,46 @@ var I18N = {
     yesDelete: 'احذف',
     yesSignOut: 'اخرج',
     accountLabel: 'حسابي',
+    usTitle: 'الإعدادات',
+    usAccount: 'الحساب',
+    usNeedSignIn: 'سجّل دخول عشان تعدّل بيانات حسابك.',
+    usName: 'الاسم الظاهر',
+    usNameBad: 'الاسم ما ينفعش يكون فاضي.',
+    usNameOk: 'تم حفظ الاسم.',
+    usSave: 'حفظ',
+    usPhoto: 'الصورة الشخصية',
+    usPhotoPick: 'اختار صورة',
+    usPhotoClear: 'شيل الصورة',
+    usPhotoNote: 'الصورة بتتحفظ على الجهاز ده.',
+    usPhotoLocked: 'صورتك دلوقتي أول حرف من اسمك. رفع صورة بيحتاج توكن GitHub، وده متاح لحساب الأدمن.',
+    usPass: 'تغيير كلمة السر',
+    usPassNew: 'كلمة سر جديدة',
+    usPassAgain: 'تأكيد كلمة السر',
+    usPassOk: 'تم تغيير كلمة السر.',
+    usPassGoogle: 'الحساب ده داخل بجوجل، فمفيش كلمة سر هنا. غيّرها من حساب جوجل.',
+    usPassRelogin: 'سجّل دخول تاني، وبعدين جرّب تغيير كلمة السر.',
+    usReader: 'القارئ',
+    usDir: 'اتجاه القراءة',
+    usDirRtl: 'يمين ← يسار',
+    usDirLtr: 'يسار → يمين',
+    usSize: 'حجم الصفحة',
+    usSizeWidth: 'عرض كامل',
+    usSizeHeight: 'ارتفاع كامل',
+    usSizeMedium: 'متوسط',
+    usMode: 'وضع القراءة',
+    usModeScroll: 'تمرير',
+    usModePage: 'صفحة واحدة',
+    usReaderNote: 'الإعدادات دي بتتطبق على القارئ على الجهاز ده، ومكانك محفوظ فبترجع لآخر صفحة وقفت عندها.',
+    usPageHint: 'في وضع الصفحة الواحدة: الضغط على جنب الصفحة بيقلّبها، وفي النص بيخفي الشريط أو يظهره.',
+    usLook: 'المظهر واللغة',
+    usTheme: 'الثيم',
+    usThemeDark: 'غامق',
+    usThemeLight: 'فاتح',
+    usLang: 'اللغة',
+    usLangAr: 'عربي',
+    usLangEn: 'English',
+    usOpen: 'الإعدادات',
+    usSaved: 'تم الحفظ.',
     listsLabel: 'قوائمي',
     listsHint: 'العناوين التي أضفتها لقائمتك، وهي محفوظة في حسابك.',
     openLists: 'افتح قوائمي',
@@ -454,6 +494,46 @@ var I18N = {
     yesDelete: 'Delete',
     yesSignOut: 'Sign out',
     accountLabel: 'Account',
+    usTitle: 'Settings',
+    usAccount: 'Account',
+    usNeedSignIn: 'Sign in to edit your account.',
+    usName: 'Display name',
+    usNameBad: 'A name cannot be empty.',
+    usNameOk: 'Name saved.',
+    usSave: 'Save',
+    usPhoto: 'Profile photo',
+    usPhotoPick: 'Choose a photo',
+    usPhotoClear: 'Remove photo',
+    usPhotoNote: 'The photo is saved on this device.',
+    usPhotoLocked: 'Your photo is the first letter of your name. Uploading one needs a GitHub token, which only the admin account has.',
+    usPass: 'Change password',
+    usPassNew: 'New password',
+    usPassAgain: 'Confirm password',
+    usPassOk: 'Password changed.',
+    usPassGoogle: 'This account signs in with Google, so there is no password here. Change it in your Google account.',
+    usPassRelogin: 'Sign in again, then try changing the password.',
+    usReader: 'Reader',
+    usDir: 'Reading direction',
+    usDirRtl: 'Right to left',
+    usDirLtr: 'Left to right',
+    usSize: 'Page size',
+    usSizeWidth: 'Fit width',
+    usSizeHeight: 'Fit height',
+    usSizeMedium: 'Medium',
+    usMode: 'Reading mode',
+    usModeScroll: 'Scroll',
+    usModePage: 'One page',
+    usReaderNote: 'These apply to the reader on this device, and your place is remembered.',
+    usPageHint: 'In one-page mode: tap the side of the page to turn it, tap the middle to hide or show the bar.',
+    usLook: 'Look and language',
+    usTheme: 'Theme',
+    usThemeDark: 'Dark',
+    usThemeLight: 'Light',
+    usLang: 'Language',
+    usLangAr: 'Arabic',
+    usLangEn: 'English',
+    usOpen: 'Settings',
+    usSaved: 'Saved.',
     listsLabel: 'My lists',
     listsHint: 'The titles you saved, kept with your account.',
     openLists: 'Open my lists',
@@ -683,10 +763,6 @@ function applyLang() {
   var lm = $('logo-main'), ls = $('logo-sub');
   if (lm) lm.textContent = ar ? 'كادر' : 'KADER';
   if (ls) { ls.textContent = ar ? 'KADER' : 'كادر'; ls.className = ar ? 'latin' : 'arabic'; }
-  var lt = $('lang-txt');
-  if (lt) lt.textContent = ar ? 'EN' : 'ع';
-  var lb = $('lang-btn');
-  if (lb) lb.setAttribute('aria-label', T().langBtn);
   var qd = $('q-desk');
   if (qd) qd.placeholder = T().searchPh;
   var sb = $('search-btn');
@@ -708,7 +784,7 @@ function renderNav() {
     (has('genres') ? '<a href="#genres">' + esc(t.nav.genres) + '</a>' : '') +
     (isAdmin() ? '<a href="' + L('/admin') + '">' + esc(t.adminLabel) + '</a>' : '');
   var rt = parseRoute();
-  var act = rt.view === 'lists' ? 'lists' : rt.view === 'account' ? 'account'
+  var act = rt.view === 'lists' ? 'lists' : (rt.view === 'account' || rt.view === 'settings') ? 'account'
     : rt.view === 'admin' ? 'admin'
     : (rt.view === 'explore' || rt.view === 'search') ? 'explore' : 'home';
   var on = function (k) { return act === k ? ' on' : ''; };
@@ -1225,17 +1301,11 @@ function bind() {
   $('theme-btn').addEventListener('click', function () {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     applyTheme();
+    /* the settings page shows the same choice, so keep it in step */
+    if (document.body.getAttribute('data-view') === 'settings') viewSettings();
   });
-  $('lang-btn').addEventListener('click', function () {
-    var y = window.pageYOffset || 0;
-    state.lang = state.lang === 'ar' ? 'en' : 'ar';
-    var r = parseRoute();
-    r.lang = state.lang;
-    canon(r);
-    applyLang();
-    render();
-    requestAnimationFrame(function () { window.scrollTo(0, y); });
-  });
+  /* the header keeps the theme toggle; language lives on the settings page */
+  bindSettings();
   var sbtn = $('search-btn');
   if (sbtn) sbtn.addEventListener('click', function () { location.hash = '#/' + state.lang + '/search'; });
   $('user-btn').addEventListener('click', function () { go(L('/account')); });
@@ -1274,7 +1344,18 @@ function bind() {
   window.addEventListener('hashchange', route);
   window.addEventListener('scroll', rdScroll, { passive: true });
   window.addEventListener('resize', rdScroll);
-  $('rd-pages').addEventListener('click', function () { if (RD) setChrome(!RD.chrome); });
+  $('rd-pages').addEventListener('click', function (e) {
+    if (!RD) return;
+    /* one page at a time: the outer thirds turn the page the way the reader
+       reads, and the middle keeps the bar toggle it has always had */
+    if (RDS.mode === 'page' && e.target && e.target.tagName === 'IMG') {
+      var w = document.documentElement.clientWidth, x = e.clientX;
+      var third = w / 3;
+      if (x < third) { rdTurn(RDS.dir === 'rtl' ? 1 : -1); return; }
+      if (x > w - third) { rdTurn(RDS.dir === 'rtl' ? -1 : 1); return; }
+    }
+    setChrome(!RD.chrome);
+  });
   $('rd-pages').addEventListener('load', rdScroll, true);
   $('rd-chbtn').addEventListener('click', openChSheet);
   $('rd-copy').addEventListener('click', function () {
@@ -1436,6 +1517,7 @@ function parseRoute() {
   if ((m = h.match(/^\/explore\/?$/))) return { view: 'explore', lang: lang, ex: { genre: Q.genre || '', status: Q.status || '', sort: Q.sort || 'update' } };
   if ((m = h.match(/^\/search\/?$/))) return { view: 'search', lang: lang, sq: Q.q || '' };
   if ((m = h.match(/^\/account\/?$/))) return { view: 'account', lang: lang };
+  if ((m = h.match(/^\/settings\/?$/))) return { view: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/title\/([^\/]+)\/chapter\/([^\/]+)\/?$/))) {
     return { view: 'admin', aview: 'chapter', id: decodeURIComponent(m[1]), cid: decodeURIComponent(m[2]), lang: lang };
   }
@@ -1453,6 +1535,7 @@ function pathFor(r) {
   if (r.view === 'read') return '#/' + lg + '/read/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(r.ch);
   if (r.view === 'lists') return '#/' + lg + '/lists';
   if (r.view === 'account') return '#/' + lg + '/account';
+  if (r.view === 'settings') return '#/' + lg + '/settings';
   if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
   if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
   if (r.view === 'admin') {
@@ -1659,6 +1742,7 @@ function doGoogle() {
     });
   }).then(function () {
     AUTH.busy = false; AUTH.gBusy = false; AUTH.msg = ''; AUTH.ok = false; AUTH.code = '';
+    setProvider('google');
     updateAuthUI(); render(); route();
   }).catch(function (e) {
     AUTH.busy = false; AUTH.gBusy = false; AUTH.ok = false;
@@ -1862,13 +1946,15 @@ function displayName() {
 }
 function accountHtml() {
   var t = T();
-  if (!ME.uid) return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' + authFormHtml();
+  if (!ME.uid) return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' + authFormHtml() +
+    '<a class="btn ghost" href="' + L('/settings') + '" style="margin-top:12px">' + esc(t.usOpen) + '</a>';
   var ini = displayName().trim().charAt(0).toUpperCase();
+  var ph = photoUrl();
   var since = DOC && DOC.createdAt ? String(DOC.createdAt).slice(0, 10) : '';
   var n = ((DOC && DOC.lists) ? DOC.lists : (state.list || [])).length;
   return '<div class="lbl" style="margin-top:16px"><b>' + esc(t.accountLabel) + '</b></div>' +
     '<div class="frame" style="margin-top:12px"><div class="who">' +
-      '<span class="av">' + esc(ini) + '</span>' +
+      '<span class="av' + (ph ? ' has' : '') + '">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(ini)) + '</span>' +
       '<span><b>' + esc(displayName()) + '</b><small>' + esc(ME.email) + '</small>' +
         (since ? '<small>' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') + '</span>' +
       '<span class="acts"><button class="btn ghost" type="button" id="auth-out">' + esc(t.signOut) + '</button></span>' +
@@ -1876,6 +1962,7 @@ function accountHtml() {
     '<div class="lbl" style="margin-top:22px"><b>' + esc(t.listsLabel) + '</b>' +
       (n ? ' <span class="chip" style="pointer-events:none">' + esc(num(n)) + '</span>' : '') + '</div>' +
     '<p style="color:var(--dim);font-size:12.5px;margin-top:8px">' + esc(t.listsHint) + '</p>' +
+    '<a class="btn ghost" href="' + L('/settings') + '" style="margin-top:12px">' + esc(t.usOpen) + '</a>' +
     '<a class="btn ghost" href="' + L('/lists') + '" style="margin-top:12px">' + esc(t.openLists) + '</a>' +
     (isAdmin() ? '<a class="btn solid" href="' + L('/admin') + '" style="margin-top:12px">' + esc(t.adminTitle) + '</a>' : '') +
     (state.syncErr
@@ -1885,6 +1972,193 @@ function accountHtml() {
 }
 function viewAccount() {
   $('view-account').innerHTML = accountHtml();
+}
+
+/* ============================================================
+   settings: the visitor's own page
+   Account details, the reader's three preferences, and the two
+   things that used to sit in the header. Language lives here now.
+   ============================================================ */
+var SETX = { msg: '', bad: false };
+function setProvider(p) { try { localStorage.setItem('kader.provider', p); } catch (e) {} }
+function provider() { try { return localStorage.getItem('kader.provider') || ''; } catch (e) { return ''; } }
+function photoUrl() { try { return localStorage.getItem('kader.photo') || ''; } catch (e) { return ''; } }
+function setPhoto(v) {
+  try { if (v) localStorage.setItem('kader.photo', v); else localStorage.removeItem('kader.photo'); } catch (e) {}
+  updateAuthUI();
+}
+function switchLang(v) {
+  if (v === state.lang) return;
+  var y = window.pageYOffset || 0;
+  state.lang = v;
+  var r = parseRoute();
+  r.lang = state.lang;
+  canon(r);
+  applyLang(); render();
+  requestAnimationFrame(function () { window.scrollTo(0, y); });
+}
+/* one control for a short list of choices: no native select, no picker sheet */
+function segHtml(key, cur, opts) {
+  return '<div class="seg">' + opts.map(function (o) {
+    var on = o.v === cur;
+    return '<button class="seg-b' + (on ? ' on' : '') + '" type="button" data-set="' + esc(key) +
+      '" data-val="' + esc(o.v) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(o.t) + '</button>';
+  }).join('') + '</div>';
+}
+function setOption(k, v) {
+  if (k === 'theme') { state.theme = v === 'light' ? 'light' : 'dark'; applyTheme(); }
+  else if (k === 'lang') { switchLang(v === 'en' ? 'en' : 'ar'); }
+  else if (k === 'rddir') { RDS.dir = v === 'ltr' ? 'ltr' : 'rtl'; applyReaderSet(); }
+  else if (k === 'rdsize') { if (RDS_OK.size.indexOf(v) > -1) RDS.size = v; applyReaderSet(); }
+  else if (k === 'rdmode') { if (RDS_OK.mode.indexOf(v) > -1) RDS.mode = v; applyReaderSet(); }
+  SETX.msg = ''; SETX.bad = false;
+  viewSettings();
+}
+function saveName() {
+  var el = $('s-name'), t = T();
+  var v = el ? el.value.replace(/\s+/g, ' ').trim() : '';
+  if (!v) { SETX.msg = t.usNameBad; SETX.bad = true; viewSettings(); return; }
+  ME.name = v;
+  DOC = DOC || {};
+  DOC.name = v;
+  saveSession();
+  updateAuthUI();
+  SETX.msg = t.usNameOk; SETX.bad = false;
+  if (ME.uid) syncDoc();
+  viewSettings();
+}
+function savePass() {
+  var t = T(), a = $('s-p1'), b = $('s-p2');
+  var p1 = a ? a.value : '', p2 = b ? b.value : '';
+  if (!p1 || p1.length < 6) { SETX.msg = t.errWeak; SETX.bad = true; viewSettings(); return; }
+  if (p1 !== p2) { SETX.msg = t.errPassMatch; SETX.bad = true; viewSettings(); return; }
+  SETX.msg = t.working; SETX.bad = false; viewSettings();
+  token().then(function (tk) {
+    if (!tk) throw new Error('NO_TOKEN');
+    return idp('update', { idToken: tk, password: p1 });
+  }).then(function () {
+    SETX.msg = t.usPassOk; SETX.bad = false; viewSettings();
+  }).catch(function (e) {
+    var code = String((e && e.message) || e);
+    SETX.bad = true;
+    SETX.msg = code === 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN' ? t.usPassRelogin
+      : code === 'NO_TOKEN' ? t.usNeedSignIn : authErr(code);
+    viewSettings();
+  });
+}
+function signOutHere() {
+  doSignOut();
+  SETX.msg = ''; SETX.bad = false;
+  updateAuthUI(); render(); toast(T().signOut);
+  go(L('/account'));
+}
+function settingsHtml() {
+  var t = T(), out = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.usTitle) + '</b></div>';
+  /* ---- account ---- */
+  out += '<div class="lbl sec"><b>' + esc(t.usAccount) + '</b></div>';
+  if (!ME.uid) {
+    out += '<div class="frame state" style="margin-top:12px"><span class="kick">AUTH</span><b>' + esc(t.usNeedSignIn) +
+      '</b><a class="btn solid" href="' + L('/account') + '">' + esc(t.accountLabel) + '</a></div>';
+  } else {
+    var ph = photoUrl(), ini = displayName().trim().charAt(0).toUpperCase(), google = provider() === 'google';
+    out += '<div class="frame setpane">' +
+      '<div class="who">' +
+        '<span class="av' + (ph ? ' has' : '') + '">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(ini)) + '</span>' +
+        '<span><b>' + esc(displayName()) + '</b><small>' + esc(ME.email) + '</small></span>' +
+      '</div>' +
+      (ghHas()
+        ? '<div class="setfield"><span class="setlbl">' + esc(t.usPhoto) + '</span>' +
+            '<div class="upctl">' +
+              '<input type="file" id="set-pf" accept="image/*" hidden>' +
+              '<label class="btn ghost sm" for="set-pf">' + esc(t.usPhotoPick) + '</label>' +
+              '<button class="btn ghost sm" type="button" data-photo-clear="1"' + (ph ? '' : ' hidden') + '>' +
+                esc(t.usPhotoClear) + '</button>' +
+            '</div>' +
+            '<div class="upbar" id="set-pbar" hidden><i></i></div>' +
+            '<p class="upmsg" id="set-pmsg"></p>' +
+            '<p class="setnote">' + esc(t.usPhotoNote) + '</p></div>'
+        : '<p class="setnote">' + esc(t.usPhotoLocked) + '</p>') +
+      '<div class="field"><label for="s-name">' + esc(t.usName) + '</label>' +
+        '<input id="s-name" type="text" maxlength="40" value="' + esc(displayName()) + '"></div>' +
+      '<button class="btn solid" type="button" id="set-name">' + esc(t.usSave) + '</button>' +
+      (google
+        ? '<p class="setnote">' + esc(t.usPassGoogle) + '</p>'
+        : '<div class="field"><label for="s-p1">' + esc(t.usPassNew) + '</label>' +
+            '<input id="s-p1" type="password" autocomplete="new-password"></div>' +
+          '<div class="field"><label for="s-p2">' + esc(t.usPassAgain) + '</label>' +
+            '<input id="s-p2" type="password" autocomplete="new-password"></div>' +
+          '<button class="btn ghost" type="button" id="set-pass">' + esc(t.usPass) + '</button>') +
+      '<button class="btn ghost" type="button" id="set-out">' + esc(t.signOut) + '</button>' +
+    '</div>';
+  }
+  /* ---- reader ---- */
+  out += '<div class="lbl sec"><b>' + esc(t.usReader) + '</b></div>' +
+    '<div class="frame setpane">' +
+      '<div class="setfield"><span class="setlbl">' + esc(t.usDir) + '</span>' +
+        segHtml('rddir', RDS.dir, [{ v: 'rtl', t: t.usDirRtl }, { v: 'ltr', t: t.usDirLtr }]) + '</div>' +
+      '<div class="setfield"><span class="setlbl">' + esc(t.usSize) + '</span>' +
+        segHtml('rdsize', RDS.size, [{ v: 'width', t: t.usSizeWidth }, { v: 'height', t: t.usSizeHeight },
+          { v: 'medium', t: t.usSizeMedium }]) + '</div>' +
+      '<div class="setfield"><span class="setlbl">' + esc(t.usMode) + '</span>' +
+        segHtml('rdmode', RDS.mode, [{ v: 'scroll', t: t.usModeScroll }, { v: 'page', t: t.usModePage }]) + '</div>' +
+      '<p class="setnote">' + esc(t.usReaderNote) + '</p>' +
+      '<p class="setnote dim">' + esc(t.usPageHint) + '</p>' +
+    '</div>';
+  /* ---- look and language ---- */
+  out += '<div class="lbl sec"><b>' + esc(t.usLook) + '</b></div>' +
+    '<div class="frame setpane">' +
+      '<div class="setfield"><span class="setlbl">' + esc(t.usTheme) + '</span>' +
+        segHtml('theme', state.theme, [{ v: 'dark', t: t.usThemeDark }, { v: 'light', t: t.usThemeLight }]) + '</div>' +
+      '<div class="setfield"><span class="setlbl">' + esc(t.usLang) + '</span>' +
+        segHtml('lang', state.lang, [{ v: 'ar', t: t.usLangAr }, { v: 'en', t: t.usLangEn }]) + '</div>' +
+    '</div>';
+  if (SETX.msg) out += '<p class="msg' + (SETX.bad ? ' bad' : '') + '" style="margin-top:14px">' + esc(SETX.msg) + '</p>';
+  return out;
+}
+function viewSettings() {
+  var box = $('view-settings');
+  if (!box) return;
+  box.innerHTML = settingsHtml();
+  bindPhoto();
+}
+function bindPhoto() {
+  var f = $('set-pf');
+  if (!f) return;
+  f.addEventListener('change', function () {
+    var file = f.files && f.files[0];
+    if (!file) return;
+    var bar = $('set-pbar'), msg = $('set-pmsg'), fill = bar ? bar.querySelector('i') : null;
+    if (bar) bar.hidden = false;
+    if (msg) { msg.textContent = T().working; msg.classList.remove('bad'); }
+    uploadFile(file, 'avatars', function (pct) { if (fill) fill.style.width = pct + '%'; })
+      .then(function (url) {
+        setPhoto(url);
+        SETX.msg = T().usSaved; SETX.bad = false;
+        viewSettings();
+      })
+      .catch(function (e) {
+        if (bar) bar.hidden = true;
+        if (msg) { msg.textContent = String((e && e.message) || e); msg.classList.add('bad'); }
+      });
+  });
+}
+function bindSettings() {
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-set],#set-name,#set-pass,#set-out,[data-photo-clear]') : null;
+    if (!el) return;
+    e.preventDefault();
+    if (el.hasAttribute('data-set')) { setOption(el.getAttribute('data-set'), el.getAttribute('data-val')); return; }
+    if (el.id === 'set-name') { saveName(); return; }
+    if (el.id === 'set-pass') { savePass(); return; }
+    if (el.id === 'set-out') { signOutHere(); return; }
+    if (el.hasAttribute('data-photo-clear')) { setPhoto(''); SETX.msg = T().usSaved; SETX.bad = false; viewSettings(); return; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var id = e.target && e.target.id;
+    if (id === 's-name') { e.preventDefault(); saveName(); }
+    if (id === 's-p1' || id === 's-p2') { e.preventDefault(); savePass(); }
+  });
 }
 function readForm() {
   var e = $('f-email'), p = $('f-pass'), n = $('f-name'), p2 = $('f-pass2');
@@ -1900,6 +2174,7 @@ function submitAuth() {
   var p = AUTH.mode === 'up' ? doSignUp(f.email, f.pass, f.name) : doSignIn(f.email, f.pass);
   p.then(function () {
     AUTH.busy = false; AUTH.msg = ''; AUTH.ok = false;
+    setProvider('password');
     updateAuthUI(); render(); route();
   }).catch(function (err) {
     AUTH.busy = false; AUTH.ok = false;
@@ -1948,9 +2223,11 @@ function updateAuthUI() {
   var on = !!ME.uid;
   b.classList.toggle('on', on);
   b.setAttribute('aria-label', on ? displayName() : T().accountLabel);
-  $('user-mark').innerHTML = on
-    ? '<span class="ini">' + esc(displayName().trim().charAt(0).toUpperCase()) + '</span>'
-    : '<svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>';
+  var ph = on ? photoUrl() : '';
+  $('user-mark').innerHTML = !on
+    ? '<svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>'
+    : ph ? '<img class="ini-img" src="' + esc(ph) + '" alt="">'
+    : '<span class="ini">' + esc(displayName().trim().charAt(0).toUpperCase()) + '</span>';
 }
 
 /* ---------- page title + share card ---------- */
@@ -1975,6 +2252,7 @@ function setView(name) {
   show('view-title', name === 'title');
   show('view-lists', name === 'lists');
   show('view-account', name === 'account');
+  show('view-settings', name === 'settings');
   show('view-explore', name === 'explore');
   show('view-search', name === 'search');
   show('view-admin', name === 'admin');
@@ -2008,6 +2286,10 @@ function route() {
   } else if (r.view === 'account') {
     setView('account');
     viewAccount();
+  } else if (r.view === 'settings') {
+    setMeta(T().usTitle, T().usTitle);
+    setView('settings');
+    viewSettings();
   } else if (r.view === 'explore') {
     state.ex = r.ex || { genre: '', status: '', sort: 'update' };
     setMeta(T().exploreTitle, T().exploreDesc);
@@ -2032,6 +2314,7 @@ function renderActive() {
   else if (r.view === 'read') viewReader(r.id, r.ch, true);
   else if (r.view === 'lists') viewLists();
   else if (r.view === 'account') viewAccount();
+  else if (r.view === 'settings') viewSettings();
   else if (r.view === 'explore') viewExplore();
   else if (r.view === 'search') viewSearch();
   else if (r.view === 'admin') viewAdmin();
@@ -2130,7 +2413,43 @@ function viewTitle(id, keepScroll) {
     });
 }
 
-/* ---------- reader ---------- */
+/* ---------- the reader's preferences ----------
+   Three settings, kept on this device, and the reader really honours them:
+   the page box (width / height / medium), one page at a time with scroll
+   snapping, and which side of a page moves the story forward. */
+var RDS = { dir: 'rtl', size: 'width', mode: 'scroll' };
+var RDS_OK = { dir: ['rtl', 'ltr'], size: ['width', 'height', 'medium'], mode: ['scroll', 'page'] };
+function loadReaderSet() {
+  try {
+    var j = JSON.parse(localStorage.getItem('kader.rd') || 'null') || {}, k;
+    for (k in RDS) if (j[k] && RDS_OK[k].indexOf(j[k]) > -1) RDS[k] = j[k];
+  } catch (e) {}
+}
+function applyReaderSet() {
+  var d = document.documentElement;
+  d.setAttribute('data-rd-dir', RDS.dir);
+  d.setAttribute('data-rd-size', RDS.size);
+  d.setAttribute('data-rd-mode', RDS.mode);
+  try { localStorage.setItem('kader.rd', JSON.stringify(RDS)); } catch (e) {}
+}
+/* the page that fills most of the screen right now */
+function rdPageAt() {
+  var imgs = $('rd-pages').children, line = window.innerHeight * 0.45, idx = 1;
+  for (var i = 0; i < imgs.length; i++) if (imgs[i].getBoundingClientRect().top <= line) idx = i + 1;
+  return idx;
+}
+function rdTurn(step) {
+  if (!RD) return;
+  var imgs = $('rd-pages').children;
+  if (!imgs.length) return;
+  var cur = Math.max(1, Math.min(imgs.length, rdPageAt()));
+  var to = Math.max(1, Math.min(imgs.length, cur + step));
+  if (to === cur) return;
+  imgs[to - 1].scrollIntoView({ block: 'start' });
+  RD.page = to;
+  $('rd-count').textContent = to + ' / ' + RD.total;
+  saveProgress();
+}
 function setChrome(on) {
   if (!RD) return;
   RD.chrome = on;
@@ -3693,7 +4012,9 @@ function boot() {
   try { state.list = JSON.parse(localStorage.getItem('kader.list') || '[]') || []; } catch (e) {}
   if (!state.theme) state.theme = 'dark';
   loadSession();
+  loadReaderSet();
   applyTheme();
+  applyReaderSet();
   bind();
   updateAuthUI();
   render();     /* the chrome first, then the real data when it arrives */
