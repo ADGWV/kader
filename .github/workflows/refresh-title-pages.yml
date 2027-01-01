@@ -1,0 +1,45 @@
+name: Refresh title pages
+
+# A title page is a real HTML document per title per language, so a shared link
+# previews with that manga's name and banner. It has to be rebuilt whenever a
+# title is added or edited, and the admin panel runs from a phone, so this does
+# it on a schedule instead of asking anyone to run a command.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-title-pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Regenerate the title pages
+        run: node tools/gen-title-pages.mjs
+
+      - name: Commit them if anything changed
+        run: |
+          git config user.name "kader-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ar en
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "chore: refresh title pages"
+            git push
+          fi
