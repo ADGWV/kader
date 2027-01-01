@@ -299,6 +299,39 @@ var I18N = {
     notifBell: 'الإشعارات',
     readMore: 'قراءة المزيد',
     showLess: 'أقل',
+    repBtn: 'بلاغ',
+    repTitle: 'بلاغ عن العنوان',
+    repReason: 'السبب',
+    repInsult: 'محتوى مسيء',
+    repRights: 'حقوق نشر',
+    repData: 'خطأ في البيانات',
+    repOther: 'حاجة تانية',
+    repNote: 'ملاحظة (اختياري)',
+    repSend: 'ابعت البلاغ',
+    repDone: 'البلاغ وصل. شكرًا.',
+    repFail: 'البلاغ ما وصلش. جرّب تاني.',
+    repAlready: 'انت بلغت عن العنوان ده.',
+    repAlreadyC: 'انت بلغت عن التعليق ده.',
+    repSignIn: 'سجّل دخول عشان تبلغ عن عنوان.',
+    reportsTitle: 'البلاغات',
+    reportsOpen: 'مفتوح',
+    reportsEmpty: 'مفيش بلاغات',
+    reportsEmptyLine: 'أي بلاغ عن عنوان هيظهر هنا.',
+    reportsReporter: 'المُبلِّغ',
+    reportsResolve: 'تم الحل',
+    reportsResolved: 'اتحل',
+    reportsDelete: 'حذف',
+    reportsFail: 'البلاغات ما وصلتش.',
+    reportsDone: 'البلاغ اتحل.',
+    reportsDeleted: 'البلاغ اتمسح.',
+    editTitle: 'تعديل',
+    cEdit: 'تعديل',
+    cSave: 'حفظ',
+    cCancel: 'إلغاء',
+    cEdited: 'معدّل',
+    cEditDone: 'التعديل اتحفظ.',
+    cEditFail: 'التعديل ما اتحفظش.',
+    repComment: 'بلاغ عن التعليق',
     fAuthorUid: 'معرّف المؤلف (اختياري)',
     fAuthorUidHint: 'uid العضو اللي يفتح ملفه من صفحة العنوان.',
     cmtFail: 'التعليق ما اتنشرش. جرّب تاني.',
@@ -662,6 +695,39 @@ var I18N = {
     notifBell: 'Notifications',
     readMore: 'Read more',
     showLess: 'Show less',
+    repBtn: 'Report',
+    repTitle: 'Report this title',
+    repReason: 'Reason',
+    repInsult: 'Offensive content',
+    repRights: 'Copyright',
+    repData: 'Wrong information',
+    repOther: 'Something else',
+    repNote: 'Note (optional)',
+    repSend: 'Send report',
+    repDone: 'Report received. Thank you.',
+    repFail: 'The report did not send. Try again.',
+    repAlready: 'You already reported this title.',
+    repAlreadyC: 'You already reported this comment.',
+    repSignIn: 'Sign in to report a title.',
+    reportsTitle: 'Reports',
+    reportsOpen: 'open',
+    reportsEmpty: 'No reports',
+    reportsEmptyLine: 'Any report filed on a title shows up here.',
+    reportsReporter: 'Reporter',
+    reportsResolve: 'Resolve',
+    reportsResolved: 'Resolved',
+    reportsDelete: 'Delete',
+    reportsFail: 'The reports did not load.',
+    reportsDone: 'Report resolved.',
+    reportsDeleted: 'Report deleted.',
+    editTitle: 'Edit',
+    cEdit: 'Edit',
+    cSave: 'Save',
+    cCancel: 'Cancel',
+    cEdited: 'edited',
+    cEditDone: 'Comment updated.',
+    cEditFail: 'The edit did not save.',
+    repComment: 'Report this comment',
     fAuthorUid: 'Author uid (optional)',
     fAuthorUidHint: "The member's uid, so the title page links to their profile.",
     cmtFail: 'Your comment was not posted. Try again.',
@@ -1540,6 +1606,18 @@ function bind() {
     }
     var purge = e.target && e.target.closest ? e.target.closest('[data-purge]') : null;
     if (purge) { e.preventDefault(); confirmPurge(purge.getAttribute('data-purge')); return; }
+    var ced = e.target && e.target.closest ? e.target.closest('[data-cedit]') : null;
+    if (ced) { e.preventDefault(); CMT.editing = ced.getAttribute('data-cedit'); renderComments(); return; }
+    var ces = e.target && e.target.closest ? e.target.closest('[data-cesave]') : null;
+    if (ces) { e.preventDefault(); saveCommentEdit(ces.getAttribute('data-cesave')); return; }
+    var cec = e.target && e.target.closest ? e.target.closest('[data-cecancel]') : null;
+    if (cec) { e.preventDefault(); CMT.editing = ''; renderComments(); return; }
+    var crp = e.target && e.target.closest ? e.target.closest('[data-crep]') : null;
+    if (crp) { e.preventDefault(); openCommentReport(crp.getAttribute('data-crep')); return; }
+    var rres = e.target && e.target.closest ? e.target.closest('[data-repres]') : null;
+    if (rres) { e.preventDefault(); resolveReport(rres.getAttribute('data-repres')); return; }
+    var rdel = e.target && e.target.closest ? e.target.closest('[data-repdel]') : null;
+    if (rdel) { e.preventDefault(); deleteReport(rdel.getAttribute('data-repdel')); return; }
     var ro = e.target && e.target.closest ? e.target.closest('[data-urole]') : null;
     if (ro) {
       e.preventDefault();
@@ -1678,6 +1756,7 @@ function bind() {
     }
     var act = el.getAttribute('data-act');
     if (act === 'like') { e.preventDefault(); toggleTitleLike(el.getAttribute('data-id')); return; }
+    if (act === 'report') { e.preventDefault(); openReport(el.getAttribute('data-id')); return; }
     if (act === 'list') {
       e.preventDefault();
       var id = el.getAttribute('data-id'), at = state.list.indexOf(id);
@@ -1773,6 +1852,7 @@ function parseRoute() {
     return { view: 'admin', aview: 'title', id: decodeURIComponent(m[1]), lang: lang };
   }
   if ((m = h.match(/^\/admin\/users\/?$/))) return { view: 'admin', aview: 'users', lang: lang };
+  if ((m = h.match(/^\/admin\/reports\/?$/))) return { view: 'admin', aview: 'reports', lang: lang };
   if ((m = h.match(/^\/admin\/settings\/?$/))) return { view: 'admin', aview: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/?$/))) return { view: 'admin', lang: lang };
   if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
@@ -1793,6 +1873,7 @@ function pathFor(r) {
   if (r.view === 'admin') {
     if (r.aview === 'settings') return '#/' + lg + '/admin/settings';
     if (r.aview === 'users') return '#/' + lg + '/admin/users';
+    if (r.aview === 'reports') return '#/' + lg + '/admin/reports';
     if (r.aview === 'chapter') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id) + '/chapter/' + encodeURIComponent(r.cid);
     if (r.aview === 'title') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id);
     return '#/' + lg + '/admin';
@@ -3343,6 +3424,12 @@ function titlePageHtml(t, chs) {
           '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(id) + '">' + esc(inList ? tt.inList : tt.addList) + '</button>' +
           '<button class="btn ghost" type="button" data-act="copy" data-url="' + esc(titlePath(state.lang, id)) + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(tt.copyLink) + '</button>' +
+          (canPublish()
+            ? '<a class="btn ghost" href="' + L('/admin/title/' + encodeURIComponent(id)) + '">' +
+              '<svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg>' + esc(tt.editTitle) + '</a>'
+            : '') +
+          '<button class="btn ghost" type="button" data-act="report" data-id="' + esc(id) + '">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>' + esc(tt.repBtn) + '</button>' +
         '</div>' +
       '</div>' +
     '</article>' +
@@ -3374,8 +3461,198 @@ function bindDescToggle() {
   };
 }
 
+/* ---------- stage 19: editing a comment, and reporting one ---------- */
+function saveCommentEdit(cid) {
+  var el = document.getElementById('ce-text');
+  if (!el) return;
+  var v = String(el.value || '').replace(/\s+/g, ' ').trim();
+  if (!v) return;
+  if (v.length > 500) { toast(T().cmtTooLong); return; }
+  fsPatch('titles/' + encodeURIComponent(CMT.id) + '/comments/' + encodeURIComponent(cid),
+    { text: fstr(v), editedAt: fstr(new Date().toISOString()) }, ['text', 'editedAt']).then(function () {
+    for (var i = 0; i < CMT.list.length; i++) {
+      if (CMT.list[i].id === cid) { CMT.list[i].text = v; CMT.list[i].editedAt = new Date().toISOString(); }
+    }
+    CMT.editing = '';
+    renderComments();
+    toast(T().cEditDone);
+  }).catch(function (e) {
+    toast(T().cEditFail + ' ' + String((e && e.message) || e));
+  });
+}
+
+/* ---------- stage 19: reports ----------
+   The collection is reports/, the one the SRS already names, so nothing is
+   forked. Any signed-in member files one; only مسئول reads them back, which is
+   also what keeps the reporter's identity private. */
+var REPORTED = {};
+try { REPORTED = JSON.parse(localStorage.getItem('kader.reported') || '{}') || {}; } catch (e) { REPORTED = {}; }
+var REP = { list: [], busy: true, fail: false };
+function formBox(html, okLabel, cancelLabel, done) {
+  MODAL = { done: done, ok: okLabel, cancel: cancelLabel };
+  MODAL_BACK = document.activeElement;
+  var t = T();
+  $('modal-title').textContent = t.repTitle;
+  $('modal-body').innerHTML = html;
+  $('modal-acts').innerHTML =
+    '<button class="btn ghost" type="button" id="modal-no">' + esc(cancelLabel || t.adminCancel) + '</button>' +
+    '<button class="btn solid" type="button" id="modal-yes">' + esc(okLabel) + '</button>';
+  $('modal').setAttribute('data-open', '1');
+}
+function reportFormHtml() {
+  var t = T();
+  var reasons = [['insult', t.repInsult], ['rights', t.repRights], ['data', t.repData], ['other', t.repOther]];
+  return '<div class="repform">' +
+    '<span class="setlbl">' + esc(t.repReason) + '</span>' +
+    '<div class="rep-opts">' + reasons.map(function (r, i) {
+      return '<label class="rep-opt"><input type="radio" name="rep" value="' + r[0] + '"' + (i === 0 ? ' checked' : '') + '>' +
+        '<span>' + esc(r[1]) + '</span></label>';
+    }).join('') + '</div>' +
+    '<div class="field" style="margin-top:12px"><label for="rep-note">' + esc(t.repNote) + '</label>' +
+      '<textarea id="rep-note" rows="3" maxlength="300"></textarea></div>' +
+  '</div>';
+}
+function openCommentReport(cid) {
+  var t = T();
+  if (!ME.uid) { toast(t.repSignIn); location.hash = '#/' + state.lang + '/account'; return; }
+  if (blockedNow()) { toast(blockedNote()); return; }
+  if (REPORTED['c:' + cid]) { toast(t.repAlreadyC); return; }
+  var c = null;
+  for (var i = 0; i < CMT.list.length; i++) if (CMT.list[i].id === cid) c = CMT.list[i];
+  if (!c) return;
+  formBox(reportFormHtml(), t.repSend, t.adminCancel, function () {
+    var picked = document.querySelector('input[name="rep"]:checked');
+    var note = document.getElementById('rep-note');
+    var tt = byId(CMT.id) || {};
+    fsCreate('reports', {
+      uid: fstr(ME.uid),
+      titleId: fstr(CMT.id),
+      titleName: fstr(state.lang === 'en' ? (tt.en || tt.ar || '') : (tt.ar || tt.en || '')),
+      commentId: fstr(cid),
+      commentText: fstr(String(c.text || '').slice(0, 240)),
+      commentUid: fstr(c.uid || ''),
+      reason: fstr(picked ? picked.value : 'other'),
+      note: fstr(note ? String(note.value || '').slice(0, 300) : ''),
+      at: fstr(new Date().toISOString()),
+      status: fstr('open')
+    }).then(function () {
+      REPORTED['c:' + cid] = true;
+      try { localStorage.setItem('kader.reported', JSON.stringify(REPORTED)); } catch (e) {}
+      toast(t.repDone);
+    }).catch(function (e) { toast(t.repFail + ' ' + String((e && e.message) || e)); });
+  });
+}
+function openReport(titleId) {
+  var t = T();
+  if (!ME.uid) { toast(t.repSignIn); location.hash = '#/' + state.lang + '/account'; return; }
+  if (blockedNow()) { toast(blockedNote()); return; }
+  if (REPORTED[titleId]) { toast(t.repAlready); return; }
+  formBox(reportFormHtml(), t.repSend, t.adminCancel, function () { submitReport(titleId); });
+}
+function submitReport(titleId) {
+  var t = T();
+  var picked = document.querySelector('input[name="rep"]:checked');
+  var note = document.getElementById('rep-note');
+  var tt = byId(titleId) || {};
+  var fields = {
+    uid: fstr(ME.uid),
+    titleId: fstr(titleId),
+    titleName: fstr(state.lang === 'en' ? (tt.en || tt.ar || '') : (tt.ar || tt.en || '')),
+    reason: fstr(picked ? picked.value : 'other'),
+    note: fstr(note ? String(note.value || '').slice(0, 300) : ''),
+    at: fstr(new Date().toISOString()),
+    status: fstr('open')
+  };
+  fsCreate('reports', fields).then(function () {
+    REPORTED[titleId] = true;
+    try { localStorage.setItem('kader.reported', JSON.stringify(REPORTED)); } catch (e) {}
+    toast(t.repDone);
+  }).catch(function (e) {
+    toast(t.repFail + ' ' + String((e && e.message) || e));
+  });
+}
+function reasonLabel(r) {
+  var t = T();
+  return r === 'insult' ? t.repInsult : r === 'rights' ? t.repRights : r === 'data' ? t.repData : t.repOther;
+}
+function loadReports() {
+  REP.busy = true;
+  return listDocs('reports').then(function (rows) {
+    REP.list = rows.map(function (r) {
+      var f = r.data.fields || {}, o = { id: r.id };
+      Object.keys(f).forEach(function (k) { o[k] = f[k].stringValue || (f[k].booleanValue ? true : ''); });
+      return o;
+    }).sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+    REP.busy = false; REP.fail = false;
+    return REP.list;
+  }).catch(function () { REP.busy = false; REP.fail = true; return []; });
+}
+function openReports() { return REP.list.filter(function (r) { return r.status !== 'resolved'; }).length; }
+function repRowsHtml() {
+  var t = T();
+  if (REP.busy) return '<div class="skelgrid">' + [0, 1].map(function () { return '<div class="urow skel"><i></i></div>'; }).join('') + '</div>';
+  if (REP.fail) return '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' + esc(t.reportsFail) + '</b></div>';
+  if (!REP.list.length) return '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.reportsEmpty) + '</b><p>' + esc(t.reportsEmptyLine) + '</p></div>';
+  return '<div class="replist">' + REP.list.map(function (r) {
+    return '<div class="rep-row' + (r.status === 'resolved' ? ' done' : '') + '">' +
+      '<div class="rep-h"><b>' + esc(r.titleName || r.titleId || '—') + '</b>' +
+        (r.status === 'resolved' ? '<span class="rl">' + esc(t.reportsResolved) + '</span>' : '') + '</div>' +
+      '<div class="rep-m"><span>' + esc(reasonLabel(r.reason)) + '</span>' +
+        '<small class="n">' + esc(String(r.at || '').slice(0, 10)) + '</small></div>' +
+      (r.commentText ? '<p class="rep-quote">' + esc(r.commentText) + '</p>' : '') +
+      (r.note ? '<p class="rep-note">' + esc(r.note) + '</p>' : '') +
+      '<div class="rep-u"><small dir="ltr">' + esc(r.uid || '') + '</small></div>' +
+      '<div class="rep-acts">' +
+        (r.status === 'resolved' ? '' : '<button class="btn ghost sm" type="button" data-repres="' + esc(r.id) + '">' + esc(t.reportsResolve) + '</button>') +
+        '<button class="btn ghost sm danger" type="button" data-repdel="' + esc(r.id) + '">' + esc(t.reportsDelete) + '</button>' +
+      '</div></div>';
+  }).join('') + '</div>';
+}
+function viewAdminReports() {
+  var box = $('view-admin'), t = T();
+  if (!box) return;
+  if (!isAdmin()) { box.innerHTML = adminGateHtml(); return; }
+  box.innerHTML = '<a class="back" href="' + L('/admin') + '">' +
+      '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(t.adminTitle) + '</a>' +
+    '<div class="lbl" style="margin-top:16px"><b>' + esc(t.reportsTitle) + '</b>' +
+      '<span class="chip" style="pointer-events:none">' + esc(num(openReports())) + '</span></div>' +
+    '<div id="rep-rows" style="margin-top:12px">' + repRowsHtml() + '</div>';
+  loadReports().then(function () {
+    var rows = $('rep-rows');
+    if (rows) rows.innerHTML = repRowsHtml();
+    var chip = box.querySelector('.lbl .chip');
+    if (chip) chip.textContent = num(openReports());
+    paintReportsLink();
+  });
+}
+function resolveReport(id) {
+  fsPatch('reports/' + encodeURIComponent(id), { status: fStr('resolved') }, ['status']).then(function () {
+    for (var i = 0; i < REP.list.length; i++) if (REP.list[i].id === id) REP.list[i].status = 'resolved';
+    var rows = $('rep-rows'); if (rows) rows.innerHTML = repRowsHtml();
+    paintReportsLink();
+    toast(T().reportsDone);
+  }).catch(function (e) { toast(String((e && e.message) || e)); });
+}
+function deleteReport(id) {
+  fsDelete('reports/' + encodeURIComponent(id)).then(function () {
+    REP.list = REP.list.filter(function (r) { return r.id !== id; });
+    var rows = $('rep-rows'); if (rows) rows.innerHTML = repRowsHtml();
+    paintReportsLink();
+    toast(T().reportsDeleted);
+  }).catch(function (e) { toast(String((e && e.message) || e)); });
+}
+function paintReportsLink() {
+  var n = openReports();
+  var el = $('rep-n-chip');
+  if (el) {
+    if (n > 0) { el.removeAttribute('hidden'); el.textContent = String(n); } else el.setAttribute('hidden', '');
+  }
+  var head = document.querySelector('#view-admin .lbl .chip');
+  if (head && document.body.getAttribute('data-view') === 'admin') head.textContent = num(n);
+}
+
 /* ---------- likes and comments ---------- */
-var CMT = { id: '', list: [], busy: false, fail: false, draft: '' };
+var CMT = { id: '', list: [], busy: false, fail: false, draft: '', editing: '' };
 function mapComment(doc) {
   var f = doc.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
@@ -3387,7 +3664,7 @@ function commentsUrl(id) {
   return fsDocs('titles/' + encodeURIComponent(id) + '/comments') + '?pageSize=50&key=' + encodeURIComponent(FIREBASE.apiKey);
 }
 function loadComments(id) {
-  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '' };
+  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '', editing: '' };
   renderComments();
   fsGet(commentsUrl(id)).then(function (j) {
     if (CMT.id !== id) return;
@@ -3412,13 +3689,20 @@ function commentHtml(c) {
         '<div class="cmt-h">' + (c.uid
             ? '<a class="cmt-u" href="' + U(c.uid) + '">' + esc(c.name || '—') + '</a>'
             : '<b>' + esc(c.name || '—') + '</b>') +
-          '<small class="n">' + esc(fmtDate(c.at) || '') + '</small></div>' +
-        '<p>' + esc(c.text || '') + '</p>' +
+          '<small class="n">' + esc(fmtDate(c.at) || '') + '</small>' +
+          (c.editedAt ? '<small class="cmt-ed">' + esc(t.cEdited) + '</small>' : '') + '</div>' +
+        (CMT.editing === c.id
+          ? '<div class="cmt-edit"><textarea id="ce-text" rows="3" maxlength="500">' + esc(c.text || '') + '</textarea>' +
+            '<div class="cmt-ebar"><button class="btn solid sm" type="button" data-cesave="' + esc(c.id) + '">' + esc(t.cSave) + '</button>' +
+            '<button class="btn ghost sm" type="button" data-cecancel="1">' + esc(t.cCancel) + '</button></div></div>'
+          : '<p>' + esc(c.text || '') + '</p>') +
         '<div class="cmt-a">' +
           '<button class="cmt-l' + (liked ? ' on' : '') + '" type="button" data-clike="' + esc(c.id) + '"' +
             ' aria-pressed="' + (liked ? 'true' : 'false') + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>' +
             esc(String(c.likes.length)) + '</button>' +
+          (mine ? '<button class="cmt-e" type="button" data-cedit="' + esc(c.id) + '">' + esc(t.cEdit) + '</button>' : '') +
+          (!mine && ME.uid ? '<button class="cmt-f" type="button" data-crep="' + esc(c.id) + '">' + esc(t.repBtn) + '</button>' : '') +
           ((mine || canModerate()) ? '<button class="cmt-d" type="button" data-cdel="' + esc(c.id) + '">' + esc(t.cmtDelete) + '</button>'
                 : (ME.uid && c.uid && !FOLLOWING[c.uid]
                     ? '<button class="cmt-f" type="button" data-follow="' + esc(c.uid) + '" aria-pressed="false">' + esc(t.follow) + '</button>'
@@ -4296,6 +4580,8 @@ function adminDash() {
       '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' + esc(t.adminNew) + '</a>' +
     '<div class="admbar">' +
       (isAdmin() ? '<a class="btn ghost sm" href="' + L('/admin/users') + '">' + esc(t.adminUsers) + '</a>' : '') +
+      (isAdmin() ? '<a class="btn ghost sm" href="' + L('/admin/reports') + '">' + esc(t.reportsTitle) +
+        ' <span class="chip" id="rep-n-chip" style="pointer-events:none" hidden>0</span></a>' : '') +
       (isAdmin() ? '<a class="btn ghost sm" href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a>' : '') +
       '<span class="ghstat' + (ghHas() ? ' ok' : '') + '">' + esc(t.upStatusLbl) + ' · ' +
         esc(ghHas() ? t.upStatusOk : t.upStatusNo) + '</span>' +
@@ -4587,7 +4873,7 @@ function viewAdmin() {
   if (!box) return;
   if (!canPanel()) { box.innerHTML = adminGateHtml(); return; }
   var r = parseRoute();
-  if (!isAdmin() && (r.aview === 'users' || r.aview === 'settings')) {
+  if (!isAdmin() && (r.aview === 'users' || r.aview === 'settings' || r.aview === 'reports')) {
     /* a publisher edits titles and chapters; roles and the upload token stay with مسئول */
     box.innerHTML = '<a class="back" href="' + L('/admin') + '">' +
       '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(T().adminTitle) + '</a>' +
@@ -4596,10 +4882,12 @@ function viewAdmin() {
     return;
   }
   if (r.aview === 'users') return viewAdminUsers();
+  if (r.aview === 'reports') return viewAdminReports();
   if (r.aview === 'settings') return viewAdminSettings();
   if (r.aview === 'title') return viewAdminTitle(r.id);
   if (r.aview === 'chapter') return viewAdminChapter(r.id, r.cid);
   box.innerHTML = adminDash();
+  if (isAdmin()) loadReports().then(paintReportsLink);
 }
 
 /* ---------- uploads on the title form ---------- */
@@ -5302,7 +5590,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '18';
+var BUILD = '19';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
