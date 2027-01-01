@@ -2230,7 +2230,9 @@ function putDoc() {
   var mask = ['name', 'email', 'createdAt', 'lists', 'progress', 'photoUrl'];
   if (create) {
     f.uid = { stringValue: ME.uid };
-    f.role = { stringValue: 'user' };
+    /* the live create rule wants 'admin' from the panel identity and 'user' from
+       everyone else, so a first-time document is written with the matching value */
+    f.role = { stringValue: isAdmin() ? 'admin' : 'user' };
     mask = ['uid', 'role'].concat(mask);
   }
   var url = userUrl(ME.uid) + mask.map(function (k) { return '&updateMask.fieldPaths=' + k; }).join('');
@@ -3488,6 +3490,8 @@ function saveCommentEdit(cid) {
 var REPORTED = {};
 try { REPORTED = JSON.parse(localStorage.getItem('kader.reported') || '{}') || {}; } catch (e) { REPORTED = {}; }
 var REP = { list: [], busy: true, fail: false };
+/* the collection the project already has, not a parallel one */
+var REPORTS = 'bug_reports';
 function formBox(html, okLabel, cancelLabel, done) {
   MODAL = { done: done, ok: okLabel, cancel: cancelLabel };
   MODAL_BACK = document.activeElement;
@@ -3524,7 +3528,7 @@ function openCommentReport(cid) {
     var picked = document.querySelector('input[name="rep"]:checked');
     var note = document.getElementById('rep-note');
     var tt = byId(CMT.id) || {};
-    fsCreate('reports', {
+    fsCreate(REPORTS, {
       uid: fstr(ME.uid),
       titleId: fstr(CMT.id),
       titleName: fstr(state.lang === 'en' ? (tt.en || tt.ar || '') : (tt.ar || tt.en || '')),
@@ -3563,7 +3567,7 @@ function submitReport(titleId) {
     at: fstr(new Date().toISOString()),
     status: fstr('open')
   };
-  fsCreate('reports', fields).then(function () {
+  fsCreate(REPORTS, fields).then(function () {
     REPORTED[titleId] = true;
     try { localStorage.setItem('kader.reported', JSON.stringify(REPORTED)); } catch (e) {}
     toast(t.repDone);
@@ -3577,7 +3581,7 @@ function reasonLabel(r) {
 }
 function loadReports() {
   REP.busy = true;
-  return listDocs('reports').then(function (rows) {
+  return listDocs(REPORTS).then(function (rows) {
     REP.list = rows.map(function (r) {
       var f = r.data.fields || {}, o = { id: r.id };
       Object.keys(f).forEach(function (k) { o[k] = f[k].stringValue || (f[k].booleanValue ? true : ''); });
@@ -3626,7 +3630,7 @@ function viewAdminReports() {
   });
 }
 function resolveReport(id) {
-  fsPatch('reports/' + encodeURIComponent(id), { status: fStr('resolved') }, ['status']).then(function () {
+  fsPatch(REPORTS + '/' + encodeURIComponent(id), { status: fStr('resolved') }, ['status']).then(function () {
     for (var i = 0; i < REP.list.length; i++) if (REP.list[i].id === id) REP.list[i].status = 'resolved';
     var rows = $('rep-rows'); if (rows) rows.innerHTML = repRowsHtml();
     paintReportsLink();
@@ -3634,7 +3638,7 @@ function resolveReport(id) {
   }).catch(function (e) { toast(String((e && e.message) || e)); });
 }
 function deleteReport(id) {
-  fsDelete('reports/' + encodeURIComponent(id)).then(function () {
+  fsDelete(REPORTS + '/' + encodeURIComponent(id)).then(function () {
     REP.list = REP.list.filter(function (r) { return r.id !== id; });
     var rows = $('rep-rows'); if (rows) rows.innerHTML = repRowsHtml();
     paintReportsLink();
@@ -5590,7 +5594,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '19';
+var BUILD = '20';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
