@@ -1,3 +1,6 @@
+# غير مستخدمة: المشروع على خطة Firebase Spark وStorage مش متفعّل (محتاج Blaze + بطاقة).
+# الرفع بقى على GitHub — شوف docs/uploads-github.md. الملف محفوظ للمرجع بس.
+
 # KADER - stage 4: the Storage rules for uploads
 #
 # WHERE IT GOES
