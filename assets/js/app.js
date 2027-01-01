@@ -273,6 +273,32 @@ var I18N = {
     roleFail: 'الدور ما اتغيرش.',
     roleSaved: 'الدور اتغير.',
     rolePanelOnly: 'الصفحة دي للمسئول بس.',
+    manage: 'إدارة',
+    ban: 'حظر',
+    unban: 'إلغاء الحظر',
+    bannedChip: 'محظور',
+    banSaved: 'تم الحظر.',
+    unbanSaved: 'تم إلغاء الحظر.',
+    banFail: 'الحظر ما اتسجلش.',
+    bannedNote: 'حسابك محظور. مش هتقدر تعلّق أو تعمل إعجاب أو تتابع.',
+    deletedNote: 'الحساب ده اتحذف نهائيًا.',
+    purge: 'حذف نهائي',
+    purgeTitle: 'حذف العضو نهائيًا؟',
+    purgeBody: 'هيتم حذف: حساب العضو، تعليقاته في كل العناوين، متابعاته ومتابعيه، وقوائمه. الخطوة دي مش بترجع.',
+    purgeOk: 'احذف نهائيًا',
+    purgeWorking: 'بيتمسح…',
+    purgeDone: 'اتحذف: {c} تعليق، {f} متابعة، {r} متابع.',
+    purgeFail: 'في جزء ما اتمسحش:',
+    notifTitle: 'الإشعارات',
+    notifEmpty: 'مفيش إشعارات',
+    notifEmptyLine: 'لما حد يتابعك أو ينزل شابتر في عنوان عندك في القوائم، هتلاقيه هنا.',
+    notifFollow: 'بدأ يتابعك',
+    notifChapter: 'شابتر جديد',
+    notifFail: 'الإشعارات ما وصلتش.',
+    notifReadFail: 'ما قدرناش نعلّم الإشعارات كمقروءة.',
+    notifBell: 'الإشعارات',
+    readMore: 'قراءة المزيد',
+    showLess: 'أقل',
     fAuthorUid: 'معرّف المؤلف (اختياري)',
     fAuthorUidHint: 'uid العضو اللي يفتح ملفه من صفحة العنوان.',
     cmtFail: 'التعليق ما اتنشرش. جرّب تاني.',
@@ -610,6 +636,32 @@ var I18N = {
     roleFail: 'That role did not save.',
     roleSaved: 'Role updated.',
     rolePanelOnly: 'This page is for the owner only.',
+    manage: 'Manage',
+    ban: 'Block',
+    unban: 'Unblock',
+    bannedChip: 'Blocked',
+    banSaved: 'Blocked.',
+    unbanSaved: 'Unblocked.',
+    banFail: 'That block did not save.',
+    bannedNote: 'Your account is blocked. You cannot comment, like or follow.',
+    deletedNote: 'This account has been permanently deleted.',
+    purge: 'Delete forever',
+    purgeTitle: 'Delete this member permanently?',
+    purgeBody: 'This removes: the member account, their comments on every title, who they follow and who follows them, and their lists. It cannot be undone.',
+    purgeOk: 'Delete forever',
+    purgeWorking: 'Deleting…',
+    purgeDone: 'Deleted: {c} comments, {f} following, {r} followers.',
+    purgeFail: 'Part of it did not delete:',
+    notifTitle: 'Notifications',
+    notifEmpty: 'No notifications',
+    notifEmptyLine: 'When someone follows you, or a title in your list gets a new chapter, it shows up here.',
+    notifFollow: 'started following you',
+    notifChapter: 'New chapter',
+    notifFail: 'Notifications did not load.',
+    notifReadFail: 'Could not mark them as read.',
+    notifBell: 'Notifications',
+    readMore: 'Read more',
+    showLess: 'Show less',
     fAuthorUid: 'Author uid (optional)',
     fAuthorUidHint: "The member's uid, so the title page links to their profile.",
     cmtFail: 'Your comment was not posted. Try again.',
@@ -1476,6 +1528,18 @@ function bind() {
     if (id === 'f-email' || id === 'f-pass' || id === 'f-name') { e.preventDefault(); submitAuth(); }
   });
   document.addEventListener('click', function (e) {
+    var bell = e.target && e.target.closest ? e.target.closest('#bell-btn') : null;
+    if (bell) { e.preventDefault(); location.hash = '#/' + state.lang + '/notifications'; return; }
+    var ban = e.target && e.target.closest ? e.target.closest('[data-ban]') : null;
+    if (ban) {
+      e.preventDefault();
+      var bid = ban.getAttribute('data-ban'), on = true;
+      for (var i = 0; i < ADU.list.length; i++) if (ADU.list[i].id === bid) on = !ADU.list[i].banned;
+      setBanned(bid, on);
+      return;
+    }
+    var purge = e.target && e.target.closest ? e.target.closest('[data-purge]') : null;
+    if (purge) { e.preventDefault(); confirmPurge(purge.getAttribute('data-purge')); return; }
     var ro = e.target && e.target.closest ? e.target.closest('[data-urole]') : null;
     if (ro) {
       e.preventDefault();
@@ -1700,6 +1764,7 @@ function parseRoute() {
   if ((m = h.match(/^\/account\/?$/))) return { view: 'account', lang: lang };
   if ((m = h.match(/^\/u\/([^\/]+)\/?$/))) return { view: 'user', id: decodeURIComponent(m[1]), lang: lang };
   if ((m = h.match(/^\/following\/?$/))) return { view: 'following', lang: lang };
+  if ((m = h.match(/^\/notifications\/?$/))) return { view: 'notifications', lang: lang };
   if ((m = h.match(/^\/settings\/?$/))) return { view: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/title\/([^\/]+)\/chapter\/([^\/]+)\/?$/))) {
     return { view: 'admin', aview: 'chapter', id: decodeURIComponent(m[1]), cid: decodeURIComponent(m[2]), lang: lang };
@@ -1721,6 +1786,7 @@ function pathFor(r) {
   if (r.view === 'account') return '#/' + lg + '/account';
   if (r.view === 'user') return '#/' + lg + '/u/' + encodeURIComponent(r.id);
   if (r.view === 'following') return '#/' + lg + '/following';
+  if (r.view === 'notifications') return '#/' + lg + '/notifications';
   if (r.view === 'settings') return '#/' + lg + '/settings';
   if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
   if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
@@ -2035,7 +2101,7 @@ function mapUser(j) {
   var f = j.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
   return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '',
-    photoUrl: o.photoUrl || '', role: o.role || '', followersCount: Number(o.followersCount || 0) || 0,
+    photoUrl: o.photoUrl || '', role: o.role || '', banned: !!o.banned, deleted: !!o.deleted, followersCount: Number(o.followersCount || 0) || 0,
     followingCount: Number(o.followingCount || 0) || 0,
     lists: (o.lists || []).slice(), progress: o.progress || {} };
 }
@@ -2068,6 +2134,7 @@ function progFields(prog) {
   return out;
 }
 function putDoc() {
+  if (DOC && DOC.deleted) return Promise.resolve(false);
   var d = DOC || {}, create = !DOC_EXISTS;
   var f = {
     name: { stringValue: d.name || '' },
@@ -2135,9 +2202,10 @@ function onAuth(j) {
   saveSession();
   return loadDoc().then(function (d) {
     DOC = d || { name: ME.name, email: ME.email, createdAt: new Date().toISOString(), lists: [], progress: {} };
+    if (DOC.deleted) { saveSession(); return false; }
     if (!DOC.name) DOC.name = ME.name || (ME.email ? ME.email.split('@')[0] : '');
     mergeLocal();
-    return syncDoc().then(function () { migratePhoto(); });
+    return syncDoc().then(function () { migratePhoto(); recountMine(); loadNotifs(); });
   }).then(function () { saveSession(); });
 }
 function doSignIn(email, pass) { return idp('signInWithPassword', { email: email, password: pass, returnSecureToken: true }).then(onAuth); }
@@ -2346,6 +2414,7 @@ function followCount() {
 function followUser(uid, on) {
   var t = T();
   if (!ME.uid) { toast(t.followSignIn); return; }
+  if (blockedNow()) { toast(blockedNote()); return; }
   if (!uid || uid === ME.uid || FOLB[uid]) return;
   FOLB[uid] = true;
   var was = !!FOLLOWING[uid];
@@ -2359,25 +2428,32 @@ function followUser(uid, on) {
       .then(function () { return linkDoc(them + '/followers/' + encodeURIComponent(ME.uid), ME.uid); })
       .then(function () { return getUser(uid); })
       .then(function (u) {
-        var n = ((u && u.followersCount) || 0) + 1;
+        /* a missing field reads as zero; if the rules still refuse the write the
+           follow link is already real, and the owner's own client recounts it */
+        var n = (u && typeof u.followersCount === 'number' ? u.followersCount : 0) + 1;
         if (u) { u.followersCount = n; if (SOC.uid === uid) SOC.user = u; }
-        return setCount(uid, 'followersCount', n);
+        return setCount(uid, 'followersCount', n).catch(function () {});
       });
   } else {
     chain = fsDelete(me + '/following/' + encodeURIComponent(uid))
       .then(function () { return fsDelete(them + '/followers/' + encodeURIComponent(ME.uid)); })
       .then(function () { return getUser(uid); })
       .then(function (u) {
-        var n = Math.max(0, ((u && u.followersCount) || 0) - 1);
+        var n = Math.max(0, (u && typeof u.followersCount === 'number' ? u.followersCount : 0) - 1);
         if (u) { u.followersCount = n; if (SOC.uid === uid) SOC.user = u; }
-        return setCount(uid, 'followersCount', n);
+        return setCount(uid, 'followersCount', n).catch(function () {});
       });
   }
   return chain.then(function () {
-    DOC = DOC || {};
-    DOC.followingCount = followCount();
-    /* the counter on my own document is a nicety: the following collection is the truth */
-    return setCount(ME.uid, 'followingCount', followCount()).catch(function () {});
+    /* my own count is recounted from my following subcollection, not guessed */
+    return recountMine();
+  }).then(function () {
+    if (on) {
+      notifyUser(uid, {
+        type: fstr('follow'), from: fstr(ME.uid), fromName: fstr(displayName()), fromPhoto: fstr(photoShown()),
+        at: fstr(new Date().toISOString()), read: fBool(false)
+      });
+    }
   }).then(function () {
     FOLB[uid] = false; paintFollow();
   }).catch(function () {
@@ -2386,6 +2462,282 @@ function followUser(uid, on) {
     paintFollow();
   });
 }
+/* ---------- stage 17: blocking and permanent delete ----------
+   A block is one boolean on the account document: the member can still sign in
+   and read, but the app refuses to comment, like or follow, and says so.
+   A permanent delete is a cascade the panel runs step by step and reports on:
+   comments across every title, both sides of every follow link, then the account
+   document, then a tombstone so the app never quietly rebuilds a profile for it. */
+function iAmBanned() { return !!(DOC && DOC.banned); }
+function iAmDeleted() { return !!(DOC && DOC.deleted); }
+function blockedNow() { return iAmBanned() || iAmDeleted(); }
+function blockedNote() { return iAmDeleted() ? T().deletedNote : T().bannedNote; }
+function listDocs(path) {
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    return fetch(fsDocs(path) + '?pageSize=300&key=' + encodeURIComponent(FIREBASE.apiKey),
+      { headers: { Authorization: 'Bearer ' + tk } });
+  }).then(function (r) {
+    if (r.status === 404) return { documents: [] };
+    if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+    return r.json();
+  }).then(function (j) {
+    return (j.documents || []).map(function (d) {
+      return { id: String(d.name || '').split('/').pop(), data: d };
+    });
+  });
+}
+function setBanned(uid, on) {
+  if (!isAdmin() || !uid || uid === ME.uid) return;
+  fsWrite('users/' + encodeURIComponent(uid), { banned: fBool(!!on) }, ['banned']).then(function () {
+    for (var i = 0; i < ADU.list.length; i++) if (ADU.list[i].id === uid) ADU.list[i].banned = !!on;
+    ADU.open = '';
+    renderAdminUsers();
+    toast(on ? T().banSaved : T().unbanSaved);
+  }).catch(function (e) {
+    toast(T().banFail + ' ' + String((e && e.message) || e));
+  });
+}
+function purgeMember(uid) {
+  var rep = { comments: 0, following: 0, followers: 0, doc: false, tomb: false, fails: [] };
+  var fail = function (what, e) { rep.fails.push(what + ': ' + String((e && e.message) || e)); };
+  var me = 'users/' + encodeURIComponent(uid);
+  var chain = Promise.resolve();
+  (state.titles || []).forEach(function (x) {
+    var tid = x.id;
+    chain = chain.then(function () {
+      return listDocs('titles/' + encodeURIComponent(tid) + '/comments').then(function (list) {
+        var mine = list.filter(function (c) {
+          var f = (c.data.fields || {}).uid;
+          return f && f.stringValue === uid;
+        });
+        return mine.reduce(function (p, c) {
+          return p.then(function () {
+            return fsDelete('titles/' + encodeURIComponent(tid) + '/comments/' + encodeURIComponent(c.id))
+              .then(function () { rep.comments++; }, function (e) { fail('comment ' + c.id, e); });
+          });
+        }, Promise.resolve());
+      }, function (e) { fail('comments of ' + tid, e); });
+    });
+  });
+  chain = chain.then(function () {
+    return listDocs(me + '/following').then(function (list) {
+      return list.reduce(function (p, d) {
+        return p.then(function () {
+          return fsDelete('users/' + encodeURIComponent(d.id) + '/followers/' + encodeURIComponent(uid))
+            .then(function () { rep.followers++; }, function (e) { fail('their followers entry ' + d.id, e); })
+            .then(function () { return fsDelete(me + '/following/' + encodeURIComponent(d.id)); })
+            .then(function () { rep.following++; }, function (e) { fail('following ' + d.id, e); });
+        });
+      }, Promise.resolve());
+    }, function (e) { fail('following list', e); });
+  });
+  chain = chain.then(function () {
+    return listDocs(me + '/followers').then(function (list) {
+      return list.reduce(function (p, d) {
+        return p.then(function () {
+          return fsDelete(me + '/followers/' + encodeURIComponent(d.id))
+            .then(function () { rep.followers++; }, function (e) { fail('follower ' + d.id, e); });
+        });
+      }, Promise.resolve());
+    }, function (e) { fail('followers list', e); });
+  });
+  chain = chain.then(function () {
+    return fsDelete(me).then(function () { rep.doc = true; }, function (e) { fail('account document', e); });
+  }).then(function () {
+    return fsWrite(me, {
+      uid: fstr(uid), deleted: fBool(true), banned: fBool(true), deletedAt: fstr(new Date().toISOString())
+    }, ['uid', 'deleted', 'banned', 'deletedAt']).then(function () { rep.tomb = true; }, function (e) { fail('tombstone', e); });
+  }).then(function () {
+    ADU.list = ADU.list.filter(function (u) { return u.id !== uid; });
+    ADU.open = '';
+    renderAdminUsers();
+    return rep;
+  });
+  return chain;
+}
+function confirmPurge(uid) {
+  if (!isAdmin() || !uid || uid === ME.uid) return;
+  confirmBox({
+    title: T().purgeTitle, body: T().purgeBody, ok: T().purgeOk, danger: true,
+    done: function () {
+      toast(T().purgeWorking);
+      purgeMember(uid).then(function (rep) {
+        var line = T().purgeDone.replace('{c}', num(rep.comments)).replace('{f}', num(rep.following)).replace('{r}', num(rep.followers));
+        toast(rep.fails.length ? line + ' ' + T().purgeFail + ' ' + rep.fails.slice(0, 2).join(' | ') : line);
+      });
+    }
+  });
+}
+
+/* ---------- stage 18: honest counters, and two kinds of notification ----------
+   The follower counter is the one number a non-owner may touch, and only by one
+   at a time, so it drifts: a target with no followersCount field, or a write the
+   rules refuse, leaves it at zero while the follow link is real. The followers
+   subcollection is the truth, and only its owner may read it, so the owner's own
+   client recounts it on every load and writes the real number. */
+function countAll(path) {
+  var total = 0;
+  var page = function (next) {
+    return token().then(function (tk) {
+      if (!tk) throw new Error('NO_AUTH');
+      return fetch(fsDocs(path) + '?pageSize=300&key=' + encodeURIComponent(FIREBASE.apiKey) +
+        (next ? '&pageToken=' + encodeURIComponent(next) : ''),
+        { headers: { Authorization: 'Bearer ' + tk } });
+    }).then(function (r) {
+      if (r.status === 404) return { documents: [] };
+      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      return r.json();
+    }).then(function (j) {
+      total += (j.documents || []).length;
+      if (j.nextPageToken && total < 3000) return page(j.nextPageToken);
+      return total;
+    });
+  };
+  return page('');
+}
+var RECOUNTING = false;
+function recountMine() {
+  if (!ME.uid || RECOUNTING || (DOC && DOC.deleted)) return Promise.resolve(false);
+  RECOUNTING = true;
+  return Promise.all([countAll('users/' + encodeURIComponent(ME.uid) + '/followers'),
+                      countAll('users/' + encodeURIComponent(ME.uid) + '/following')])
+    .then(function (n) {
+      RECOUNTING = false;
+      DOC = DOC || {};
+      var f = n[0], g = n[1];
+      var wasF = Number(DOC.followersCount || 0), wasG = Number(DOC.followingCount || 0);
+      DOC.followersCount = f; DOC.followingCount = g;
+      if (f === wasF && g === wasG) return false;
+      return fsWrite('users/' + encodeURIComponent(ME.uid),
+        { followersCount: fnum(f), followingCount: fnum(g) }, ['followersCount', 'followingCount'])
+        .then(function () {
+          var v = document.body.getAttribute('data-view');
+          if (v === 'user' && SOC.uid === ME.uid) viewUser(ME.uid);
+          else if (v === 'following') viewFollowing();
+          return true;
+        }, function () { return false; });
+    }, function () { RECOUNTING = false; return false; });
+}
+function notifyUser(uid, fields) {
+  if (!uid || !ME.uid) return Promise.resolve(false);
+  return fsCreate('users/' + encodeURIComponent(uid) + '/notifications', fields)
+    .then(function () { return true; }, function () { return false; });
+}
+/* one collection read for the whole member list, then one write per list owner */
+function notifyListOwners(titleId, titleName, chapterName) {
+  if (!ME.uid) return Promise.resolve(0);
+  return listDocs('users').then(function (users) {
+    var owners = users.filter(function (u) {
+      if (u.id === ME.uid) return false;
+      var f = u.data.fields || {};
+      var vals = f.lists && f.lists.arrayValue ? (f.lists.arrayValue.values || []) : [];
+      var lists = vals.map(function (v) { return v.stringValue; });
+      var gone = (f.deleted && f.deleted.booleanValue) || (f.banned && f.banned.booleanValue);
+      return !gone && lists.indexOf(titleId) > -1;
+    });
+    var at = new Date().toISOString();
+    return owners.reduce(function (p, u) {
+      return p.then(function () {
+        return notifyUser(u.id, {
+          type: fstr('chapter'), from: fstr(ME.uid), fromName: fstr(displayName()), fromPhoto: fstr(photoShown()),
+          titleId: fstr(titleId), titleName: fstr(titleName || ''), chapterName: fstr(chapterName || ''),
+          at: fstr(at), read: fBool(false)
+        });
+      });
+    }, Promise.resolve()).then(function () { return owners.length; });
+  }).catch(function () { return 0; });
+}
+var NOTIF = { list: [], busy: true, fail: false, unread: 0 };
+function loadNotifs() {
+  if (!ME.uid) { NOTIF = { list: [], busy: false, fail: false, unread: 0 }; return Promise.resolve([]); }
+  NOTIF.busy = true;
+  return listDocs('users/' + encodeURIComponent(ME.uid) + '/notifications').then(function (rows) {
+    NOTIF.list = rows.map(function (r) {
+      var f = r.data.fields || {};
+      var o = { id: r.id, read: false };
+      Object.keys(f).forEach(function (k) {
+        if (k === 'read') o.read = !!f[k].booleanValue;
+        else o[k] = f[k].stringValue || '';
+      });
+      return o;
+    }).sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+    NOTIF.unread = NOTIF.list.filter(function (n) { return !n.read; }).length;
+    NOTIF.busy = false; NOTIF.fail = false;
+    paintBell();
+    return NOTIF.list;
+  }).catch(function () { NOTIF.busy = false; NOTIF.fail = true; paintBell(); return []; });
+}
+function paintBell() {
+  var btn = $('bell-btn'), n = $('bell-n');
+  if (!btn) return;
+  if (!ME.uid) { btn.setAttribute('hidden', ''); return; }
+  btn.removeAttribute('hidden');
+  btn.setAttribute('aria-label', T().notifBell);
+  if (!n) return;
+  if (NOTIF.unread > 0) { n.removeAttribute('hidden'); n.textContent = NOTIF.unread > 99 ? '99+' : String(NOTIF.unread); }
+  else n.setAttribute('hidden', '');
+}
+function markAllRead() {
+  var unread = NOTIF.list.filter(function (n) { return !n.read; });
+  if (!unread.length || !ME.uid) return Promise.resolve(0);
+  unread.forEach(function (n) { n.read = true; });
+  NOTIF.unread = 0; paintBell();
+  var box = $('notif-rows');
+  if (box) box.innerHTML = notifRows();
+  return unread.reduce(function (p, n) {
+    return p.then(function () {
+      return fsWrite('users/' + encodeURIComponent(ME.uid) + '/notifications/' + encodeURIComponent(n.id),
+        { read: fBool(true) }, ['read']).catch(function () {});
+    });
+  }, Promise.resolve()).then(function () { return unread.length; });
+}
+function notifText(n) {
+  var t = T();
+  if (n.type === 'follow') return (n.fromName || t.member) + ' ' + t.notifFollow;
+  return t.notifChapter + (n.titleName ? ' · ' + n.titleName : '') + (n.chapterName ? ' · ' + n.chapterName : '');
+}
+function notifHref(n) {
+  if (n.type === 'follow' && n.from) return U(n.from);
+  if (n.type === 'chapter' && n.titleId) return L('/title/' + encodeURIComponent(n.titleId));
+  return L('/notifications');
+}
+function notifRows() {
+  var t = T();
+  if (NOTIF.busy) {
+    return '<div class="skelgrid">' + [0, 1, 2].map(function () { return '<div class="urow skel"><i></i></div>'; }).join('') + '</div>';
+  }
+  if (NOTIF.fail) return '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' + esc(t.notifFail) + '</b></div>';
+  if (!NOTIF.list.length) {
+    return '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.notifEmpty) +
+      '</b><p>' + esc(t.notifEmptyLine) + '</p></div>';
+  }
+  return '<div class="nlist">' + NOTIF.list.map(function (n) {
+    var icon = n.type === 'follow' ? '#i-user' : '#i-book';
+    return '<a class="nrow' + (n.read ? '' : ' unread') + '" href="' + notifHref(n) + '">' +
+      '<span class="n-ic"><svg class="ico" aria-hidden="true"><use href="' + icon + '"/></svg></span>' +
+      '<span class="n-tx"><b>' + esc(notifText(n)) + '</b>' +
+        '<small class="n">' + esc(String(n.at || '').slice(0, 10)) + '</small></span>' +
+      (n.read ? '' : '<span class="n-dot" aria-hidden="true"></span>') +
+    '</a>';
+  }).join('') + '</div>';
+}
+function viewNotifications() {
+  var box = $('view-notifs'), t = T();
+  if (!box) return;
+  if (!ME.uid) {
+    box.innerHTML = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.notifTitle) + '</b></div>' + authFormHtml();
+    return;
+  }
+  box.innerHTML = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.notifTitle) + '</b></div>' +
+    '<div id="notif-rows" style="margin-top:12px">' + notifRows() + '</div>';
+  loadNotifs().then(function () {
+    var rows = $('notif-rows');
+    if (rows) rows.innerHTML = notifRows();
+    markAllRead();
+  });
+}
+
 /* repaint the follow controls that are on screen without rebuilding the page */
 function paintFollow() {
   var t = T(), v = document.body.getAttribute('data-view');
@@ -2423,7 +2775,7 @@ function userHtml(u, uid) {
     '<div class="prof">' +
       '<span class="av big' + (u.photoUrl ? ' has' : '') + '">' +
         (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
-      '<b class="prof-n">' + esc(nm) + roleChip(u) + '</b>' +
+      '<b class="prof-n">' + esc(nm) + roleChip(u) + (u.banned ? '<span class="rl rl-ban">' + esc(t.bannedChip) + '</span>' : '') + '</b>' +
       (since ? '<small class="prof-s">' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') +
       '<div class="prof-c">' +
         '<span><b class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</b>' + esc(t.followers) + '</span>' +
@@ -2798,7 +3150,8 @@ function updateAuthUI() {
   var on = !!ME.uid;
   b.classList.toggle('on', on);
   b.setAttribute('aria-label', on ? displayName() : T().accountLabel);
-  var ph = on ? photoUrl() : '';
+  paintBell();
+  var ph = on ? photoShown() : '';
   $('user-mark').innerHTML = !on
     ? '<svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>'
     : ph ? '<img class="ini-img" src="' + esc(ph) + '" alt="">'
@@ -2829,6 +3182,7 @@ function setView(name) {
   show('view-account', name === 'account');
   show('view-user', name === 'user');
   show('view-following', name === 'following');
+  show('view-notifs', name === 'notifications');
   show('view-settings', name === 'settings');
   show('view-explore', name === 'explore');
   show('view-search', name === 'search');
@@ -2867,6 +3221,10 @@ function route() {
     setMeta(T().profTitle, T().profTitle);
     setView('user');
     viewUser(r.id);
+  } else if (r.view === 'notifications') {
+    setMeta(T().notifTitle, T().notifTitle);
+    setView('notifications');
+    viewNotifications();
   } else if (r.view === 'following') {
     setMeta(T().followTitle, T().followTitle);
     setView('following');
@@ -2971,7 +3329,8 @@ function titlePageHtml(t, chs) {
           (t.authorUid ? '<a href="' + U(t.authorUid) + '">' + esc(t.author) + '</a>' : esc(t.author)) + '</p>' : '') +
       '</div>' +
       '<div class="tbody">' +
-        (d ? '<p class="tdesc">' + esc(d) + '</p>' : '') +
+        (d ? '<div class="tdesc-w"><p class="tdesc clamp" id="tdesc">' + esc(d) + '</p>' +
+          '<button class="more" type="button" id="tdesc-more" aria-expanded="false" hidden>' + esc(tt.readMore) + '</button></div>' : '') +
         (genres ? '<div class="chips">' + genres + '</div>' : '') +
         '<div class="tacts">' +
           (target
@@ -2992,6 +3351,29 @@ function titlePageHtml(t, chs) {
       '<span class="chip" id="cmt-n" style="pointer-events:none">0</span></div>' +
       '<div id="cmt-body"></div></section>';
 }
+/* a description is clamped to four lines; the toggle only exists when the text
+   really is longer than that, and expanding never moves what the reader is
+   looking at, because the growth is paid back with a scroll correction */
+function bindDescToggle() {
+  var p = document.getElementById('tdesc');
+  var b = document.getElementById('tdesc-more');
+  if (!p || !b) return;
+  var over = p.scrollHeight - p.clientHeight > 2;
+  if (!over) { b.setAttribute('hidden', ''); return; }
+  b.removeAttribute('hidden');
+  b.textContent = T().readMore;
+  b.onclick = function () {
+    var open = !p.classList.contains('clamp');
+    var before = b.getBoundingClientRect().top + window.pageYOffset;
+    if (open) p.classList.add('clamp'); else p.classList.remove('clamp');
+    b.setAttribute('aria-expanded', open ? 'false' : 'true');
+    b.textContent = open ? T().readMore : T().showLess;
+    var after = b.getBoundingClientRect().top + window.pageYOffset;
+    /* keep the button where the finger left it instead of jumping the page */
+    if (Math.abs(after - before) > 1) window.scrollBy(0, after - before);
+  };
+}
+
 /* ---------- likes and comments ---------- */
 var CMT = { id: '', list: [], busy: false, fail: false, draft: '' };
 function mapComment(doc) {
@@ -3052,7 +3434,9 @@ function renderComments() {
   var count = document.getElementById('cmt-n');
   if (count) count.textContent = String(CMT.list.length);
   var write;
-  if (!ME.uid) {
+  if (ME.uid && blockedNow()) {
+    write = '<div class="frame cmt-in"><p class="cmt-note">' + esc(blockedNote()) + '</p></div>';
+  } else if (!ME.uid) {
     write = '<div class="frame cmt-in"><p class="cmt-note">' + esc(t.cmtSignIn) + '</p>' +
       '<a class="btn ghost sm" href="' + L('/account') + '">' + esc(t.accountLabel) + '</a></div>';
   } else {
@@ -3071,6 +3455,7 @@ function renderComments() {
   box.innerHTML = write + list;
 }
 function toggleTitleLike(id) {
+  if (blockedNow()) { toast(blockedNote()); return; }
   if (!ME.uid) { toast(T().cmtSignIn); go(L('/account')); return; }
   var t = byId(id) || TCACHE[id];
   if (!t) return;
@@ -3106,7 +3491,9 @@ function toggleCommentLike(cid) {
 }
 function postComment() {
   var el = document.getElementById('cmt-text');
-  if (!el || !ME.uid) return;
+  if (!ME.uid) return;
+  if (blockedNow()) { toast(blockedNote()); return; }
+  if (!el) return;
   var text = String(el.value || '').replace(/\s+/g, ' ').trim();
   if (!text) return;
   if (text.length > 500) { toast(T().cmtTooLong); return; }
@@ -3148,6 +3535,7 @@ function viewTitle(id, keepScroll) {
       box.innerHTML = titlePageHtml(t, res[1]);
       if (CMT.id === t.id && (CMT.list.length || CMT.busy)) renderComments();
       else loadComments(t.id);
+      bindDescToggle();
       if (ME.uid) loadFollowing().then(function () { renderComments(); });
       var d = desc(t);
       setMeta((name(t) || t.id) + ' — كادر', d && d.trim().length > 4 ? d : META0.desc);
@@ -4436,6 +4824,12 @@ function adSaveChapter() {
     : fsPatch('titles/' + encodeURIComponent(id) + '/chapters/' + encodeURIComponent(cid), fields, mask);
   p.then(function () {
     CCACHE[id] = null;
+    if (cid === 'new') {
+      /* a new chapter tells everyone who has this title in their list. One
+         collection read finds them; one write each tells them. */
+      var tt = byId(id) || {};
+      notifyListOwners(id, state.lang === 'en' ? (tt.en || tt.ar) : (tt.ar || tt.en), AD.name || '');
+    }
     return getChapters(id).then(function (chs) {
       CCACHE[id] = chs;
       return fsPatch('titles/' + encodeURIComponent(id),
@@ -4564,7 +4958,7 @@ function auRowsHtml() {
       '<a class="ur-l" href="' + U(u.id) + '">' +
         '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
           (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
-        '<span class="au-tx"><b>' + esc(nm) + roleChip(u) + '</b>' +
+        '<span class="au-tx"><b>' + esc(nm) + roleChip(u) + (u.banned ? '<span class="rl rl-ban">' + esc(t.bannedChip) + '</span>' : '') + '</b>' +
           '<small dir="ltr">' + esc(u.email || '—') + '</small>' +
           '<small class="au-m">' +
             '<span class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) +
@@ -4574,7 +4968,7 @@ function auRowsHtml() {
       '</a>' +
       (isAdmin() && u.id !== ME.uid
         ? '<button class="btn ghost sm rl-btn" type="button" data-urole-open="' + esc(u.id) + '" aria-expanded="' +
-          (ADU.open === u.id ? 'true' : 'false') + '">' + esc(t.roleLabel) + '</button>'
+          (ADU.open === u.id ? 'true' : 'false') + '">' + esc(t.manage) + '</button>'
         : '') +
       '</div>' +
       (ADU.open === u.id && isAdmin()
@@ -4583,7 +4977,12 @@ function auRowsHtml() {
             return '<button class="rl-b' + (on ? ' on' : '') + '" type="button" data-urole="' + esc(u.id) + ':' + r +
               '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(roleName(r)) + '</b>' +
               '<small>' + esc(roleWhat(r)) + '</small></button>';
-          }).join('') + '</div>'
+          }).join('') + '</div>' +
+          '<div class="au-acts">' +
+            '<button class="btn ghost sm" type="button" data-ban="' + esc(u.id) + '">' +
+              esc(u.banned ? t.unban : t.ban) + '</button>' +
+            '<button class="btn ghost sm danger" type="button" data-purge="' + esc(u.id) + '">' + esc(t.purge) + '</button>' +
+          '</div>'
         : '');
   }).join('') + '</div>';
 }
@@ -4903,7 +5302,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '16';
+var BUILD = '18';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
@@ -4975,6 +5374,8 @@ function boot() {
         state.list = isArr(DOC.lists) ? DOC.lists.slice() : [];
         lsSet('kader.list', JSON.stringify(state.list));
         updateAuthUI(); render(); route(); migratePhoto();
+        recountMine();
+        loadNotifs();
       }).catch(function () { clearSession(); updateAuthUI(); });
     });
   }
