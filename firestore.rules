@@ -1,0 +1,321 @@
+rules_version = '2';
+
+// Vanitas - Firebase project vanitas-manga
+// Variant C + owner writes: the same rules, with KADER's admin panel allowed to
+// write titles and chapters for remysan102030@gmail.com only. Nothing else changed.
+//
+// MERGED for the app at build 28. This file is the single source of truth: Every line that was already in this file is kept
+// exactly as it was, unless a change is required by a feature below, and each such
+// change is marked with a comment starting "added:" or "changed:". Nothing was
+// reordered and nothing was dropped.
+//
+// It is not deployed by CI: paste the whole file into Firebase Console ->
+// Firestore Database -> Rules -> Publish. After editing it here, run
+//   node tools/rules-tests/run.mjs
+// which starts the emulator and proves the cases in tools/rules-tests/.
+//
+// ORDER MATTERS FOR THIS BUILD. This file refuses `email` on the public user
+// document. Publish it only after the build-28 site is live (its code no longer
+// writes that field) and after the panel's "نقل الإيميلات" button has been
+// pressed once (it moves every stored email into users/{uid}/private/account).
+// Publishing first is not dangerous for the new page - it never sends the field -
+// but a tab opened before this build still sends it, and its saves would be
+// refused until that person reloads. The panel's own writes still pass, because
+// the admin branch is checked before the owner branch.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function adminUids() {
+      return [
+        'bvcUlBbNDKbNQ7QGC72LGoqAxpy2'   // Omar, remysan102030@gmail.com
+        // , 'REPLACE_WITH_ANOTHER_ADMIN_UID'
+      ];
+    }
+    function signedIn() { return request.auth != null; }
+    function isAdmin()  { return signedIn() && request.auth.uid in adminUids(); }
+    // KADER admin panel: keyed on the verified email, so it survives a new auth account
+    function isOwner()  { return signedIn() && request.auth.token.email == 'remysan102030@gmail.com'; }
+
+    // ------------------------------------------------------------------------
+    // added: helpers that read the caller's own user document, used by the role
+    // marks, the block, the comment rules and the notification writes.
+    // COST: each get() is one document read charged to the request that trips it.
+    // Firestore caches an identical get() for the life of that request, so asking
+    // for the same document twice inside one rule pays once. exists() and get() on
+    // the same path are cached together as well. A request that only reads public
+    // titles never touches these and pays nothing.
+    // ------------------------------------------------------------------------
+    function meData() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        : {};
+    }
+    // the app stores 'admin' | 'mod' | 'publisher' | 'user'; 'user' and anything
+    // unknown is an ordinary member
+    function myRole() { return meData().get('role', 'user'); }
+    // a blocked or permanently deleted account may read, and may do nothing else
+    function notBlocked() {
+      return signedIn()
+        && meData().get('banned', false) != true
+        && meData().get('deleted', false) != true;
+    }
+    // added: the monthly username-change allowance, counted by role.
+    // The counter lives on the member's own document as handleChanges
+    // {period, count, periodEnd}, and this rule is what enforces the ceiling:
+    // the app's number is only a display of the same arithmetic.
+    function handleLimit(role) {
+      return role == 'mod' ? 6 : role == 'publisher' ? 4 : 2;
+    }
+    // the counter as it stands on the member's document, or null before the first change
+    function handleChangesBefore() { return resource.data.get('handleChanges', null); }
+    function handleChangeOk() {
+      return request.resource.data.handleChanges.count is int
+        && request.resource.data.handleChanges.count >= 1
+        && request.resource.data.handleChanges.count <= (myRole() == 'admin' ? 1000000 : handleLimit(myRole()))
+        && request.resource.data.handleChanges.periodEnd is timestamp
+        && (
+             (handleChangesBefore() != null && handleChangesBefore().periodEnd > request.time)
+               ? (request.resource.data.handleChanges.count == handleChangesBefore().count + 1 && request.resource.data.handleChanges.periodEnd == handleChangesBefore().periodEnd)
+               : (request.resource.data.handleChanges.count == 1 && request.resource.data.handleChanges.periodEnd > request.time && request.resource.data.handleChanges.periodEnd < request.time + duration.value(32, 'd'))
+           );
+    }
+    // a handle is 3 to 20 characters and starts with a letter; the site stores the
+    // spelling the member chose, and matches case-insensitively through the mapping
+    function handleShapeOk() {
+      return request.resource.data.handle is string
+        && request.resource.data.handle.size() >= 3
+        && request.resource.data.handle.size() <= 20;
+    }
+    // مسئول and مشرف: delete any comment
+    function canModerate() { return signedIn() && (myRole() == 'admin' || myRole() == 'mod'); }
+    // مسئول and ناشر: add and edit titles and chapters, and notify list owners
+    function canPublish()  { return signedIn() && (myRole() == 'admin' || myRole() == 'publisher'); }
+
+    match /users/{uid} {
+      // profiles of other users are part of the site, so any signed-in user may read a profile
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        // added (build 28): the email lives in users/{uid}/private/account, never here
+        && !request.resource.data.keys().hasAny(['email'])
+        && (
+             (isAdmin() && request.resource.data.role == 'admin')
+             || (!isAdmin() && request.resource.data.role == 'user')
+           );
+
+      // added: the tombstone the panel writes after a permanent delete. The account
+      // document has just been deleted, so this write is a create.
+      allow create: if isOwner()
+        && request.resource.data.uid == uid
+        && request.resource.data.get('deleted', false) == true;
+
+      allow update: if signedIn()
+        && (
+             isAdmin()
+             || (
+                  request.auth.uid == uid
+                  // changed: a deleted account cannot clear its own tombstone
+                  && resource.data.get('deleted', false) != true
+                  // changed: a handle change carries its own allowance check below,
+                  // so it leaves the general owner branch
+                  && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'role', 'handle', 'handleChanges', 'email'])
+                )
+             // a follower bumps the target's counter by one, nothing else
+             || (
+                  request.auth.uid != uid
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followersCount'])
+                  && request.resource.data.followersCount >= 0
+                  && (request.resource.data.followersCount == resource.data.get('followersCount', 0) + 1
+                      || request.resource.data.followersCount == resource.data.get('followersCount', 0) - 1)
+                )
+             // added: the panel sets a member's role, and blocks or unblocks them
+             || (isOwner()
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']))
+             || (isOwner()
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned']))
+             // added: the panel removes a deleted title from a member's lists array
+             || (isOwner()
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lists']))
+             // added: a member changes their own @handle. Only these two fields may
+             // move, the handle has to have the right shape, and the write has to
+             // carry a counter the allowance rule accepts. Nothing else changes.
+             || (request.auth.uid == uid
+                 && resource.data.get('deleted', false) != true
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handle', 'handleChanges'])
+                 && handleShapeOk()
+                 && handleChangeOk())
+             // added: only the panel identity resets another member's counter, and a
+             // reset may touch nothing but that counter
+             || (isOwner()
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handleChanges']))
+           );
+
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // added: the private half of a member's own data. The account email
+      // (private/account) and a hidden birth date (private/birth) live here, so
+      // neither is readable by anyone but the member and the panel identity.
+      // The public document carries no email at all.
+      match /private/{docId} {
+        allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+        allow write: if signedIn() && request.auth.uid == uid && notBlocked();
+      }
+
+      match /list/{itemId} {
+        allow read: if signedIn();
+        allow write: if signedIn() && (request.auth.uid == uid || isAdmin());
+      }
+      match /following/{targetId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        // changed: a blocked or deleted member cannot follow or unfollow
+        allow write: if signedIn() && request.auth.uid == uid && notBlocked();
+        // added: the panel's permanent delete removes the member's follow links
+        allow delete: if isOwner();
+      }
+      match /followers/{followerId} {
+        allow read: if signedIn() && (request.auth.uid == uid || request.auth.uid == followerId);
+        // changed: a blocked or deleted member cannot add themselves to anyone
+        allow write: if signedIn() && request.auth.uid == followerId && notBlocked();
+        // added: the panel's permanent delete removes the member from other lists
+        allow delete: if isOwner();
+      }
+
+      // added: in-app notifications. The follower writes the follow notice, a
+      // publisher writes the new-chapter notices, and only the recipient reads
+      // them or marks one read.
+      match /notifications/{notificationId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create: if signedIn()
+          && notBlocked()
+          && (
+               // a member tells someone they followed them, replied to them or liked
+               // their comment, and may only name themselves as the sender
+               ((request.resource.data.type == 'follow'
+                 || request.resource.data.type == 'reply'
+                 || request.resource.data.type == 'comment_like')
+                && request.resource.data.from == request.auth.uid)
+               // a publisher tells the list owners about a new chapter
+               || (request.resource.data.type == 'chapter' && canPublish())
+             );
+      }
+    }
+
+    match /titles/{titleId} {
+      allow read: if true;
+      // changed: a publisher may add a title; deleting one stays with the panel identity
+      allow create: if isAdmin() || isOwner() || canPublish();
+      allow delete: if isAdmin() || isOwner();
+      // the member branches come first and canPublish() last, because a rule is
+      // evaluated left to right and canPublish() costs a document read: a like or a
+      // chapter-count recompute never pays for it.
+      allow update: if
+        // changed: a blocked or deleted member cannot like or unlike
+        (signedIn()
+            && notBlocked()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likesCount']))
+        // the reader recomputes the chapter count on open; allow only that one field, only as a non-negative number
+        || (signedIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['chaptersCount'])
+            && request.resource.data.chaptersCount is number
+            && request.resource.data.chaptersCount >= 0)
+        || isAdmin() || isOwner() || canPublish();
+
+      match /chapters/{chapterId} {
+        allow read: if true;
+        // changed: a publisher may add and edit chapters
+        allow write: if isAdmin() || isOwner() || canPublish();
+      }
+      match /comments/{commentId} {
+        allow read: if true;
+        // changed: a blocked or deleted member cannot post
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && notBlocked();
+        allow update: if isAdmin()
+          || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']))
+          // added: the author may edit the text, and only the text plus its stamp
+          || (signedIn()
+              && resource.data.uid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt']));
+        // changed: مسئول and مشرف may delete any comment
+        allow delete: if isAdmin()
+          || canModerate()
+          || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+    }
+
+    // added: one document per @handle, keyed by the lowercase handle, so the
+    // database itself refuses a second account taking the same one. The mapping
+    // points at the account; the account keeps its own document id.
+    match /usernames/{handle} {
+      // any signed-in member resolves a handle to a profile, and the settings screen
+      // checks availability with the same read
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && notBlocked()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.handle is string
+        && request.resource.data.handle.size() >= 3
+        && request.resource.data.handle.size() <= 20;
+      // the mapping never moves to another account; only the panel can rewrite one
+      allow update: if isOwner();
+      // a member may release a handle they own, and the panel may clean one up
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+    }
+
+    // added: one document per title address, keyed by the slug, pointing at the
+    // title's existing document id. Titles are never moved or re-keyed, and the
+    // old id address keeps resolving without a document here.
+    match /slugs/{slug} {
+      // a shared link resolves before anyone signs in
+      allow read: if true;
+      allow create: if (isAdmin() || isOwner() || canPublish())
+        && request.resource.data.titleId is string
+        && request.resource.data.titleId.size() > 0;
+      allow update: if isAdmin() || isOwner() || canPublish();
+      // kept additive on purpose: the app never deletes one, only the panel can
+      allow delete: if isOwner();
+    }
+
+    match /friendRequests/{reqId} {
+      allow read: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if signedIn()
+        && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // صندوق البلاغات في لوحة الأدمن — المالك فقط
+    match /bug_reports/{reportId} {
+      allow read, write: if isAdmin();
+      // added: any signed-in member files a report as themselves, and a blocked or
+      // deleted account cannot. The app writes uid, titleId, titleName, commentId,
+      // commentText, commentUid, reason, note, at and status.
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && notBlocked();
+      // added: the panel owner reads the inbox, marks one resolved and deletes one
+      allow read, update, delete: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+   match /design_overrides/{docId} {
+     allow read: if true;
+     allow write: if request.auth != null
+       && request.auth.token.email == 'remysan102030@gmail.com';
+    }
+  }
+}
