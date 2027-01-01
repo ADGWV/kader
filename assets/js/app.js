@@ -244,6 +244,46 @@ var I18N = {
     usLangAr: 'عربي',
     usLangEn: 'English',
     usOpen: 'الإعدادات',
+    like: 'أعجبني',
+    liked: 'أعجبك',
+    likeN: 'إعجاب',
+    commentsLabel: 'التعليقات',
+    cmtEmpty: 'مفيش تعليقات لسه. كن أول واحد يعلّق.',
+    cmtPh: 'اكتب تعليقك…',
+    cmtSend: 'نشر',
+    cmtSignIn: 'سجّل دخول عشان تعلّق وتعمل إعجاب.',
+    cmtDelete: 'حذف',
+    cmtDelQ: 'تحذف تعليقك؟',
+    cmtDelLine: 'التعليق هيتمسح نهائيًا.',
+    cmtTooLong: 'التعليق طويل — ٥٠٠ حرف بالكتير.',
+    adminUsers: 'المستخدمون',
+    auSearch: 'ابحث بالاسم أو الإيميل',
+    auEmpty: 'مفيش أعضاء',
+    auEmptyLine: 'لسه مفيش حد مسجّل، أو البحث مش لاقي حد.',
+    auFail: 'ما قدرناش نحمّل الأعضاء.',
+    auSortJoined: 'الأحدث',
+    auSortName: 'الاسم',
+    auSortFollowers: 'المتابعون',
+    auMembers: 'عضو',
+    fAuthorUid: 'معرّف المؤلف (اختياري)',
+    fAuthorUidHint: 'uid العضو اللي يفتح ملفه من صفحة العنوان.',
+    cmtFail: 'التعليق ما اتنشرش. جرّب تاني.',
+    likeFail: 'الإعجاب ما اتسجلش. جرّب تاني.',
+    follow: 'متابعة',
+    following: 'بتتابع',
+    unfollow: 'إلغاء المتابعة',
+    followers: 'متابع',
+    followingCount: 'يتابع',
+    profTitle: 'الملف الشخصي',
+    followTitle: 'الذين تتابعهم',
+    followEmpty: 'لسه مش بتتابع حد',
+    followEmptyLine: 'افتح ملف أي عضو وابدأ تتابعه، وهتلاقيهم هنا.',
+    followSignIn: 'سجّل دخول عشان تتابع الأعضاء.',
+    followFail: 'المتابعة ما اتسجلتش. جرّب تاني.',
+    profGone: 'العضو ده مش موجود',
+    profGoneLine: 'يمكن الحساب اتمسح أو الرابط قديم.',
+    profFail: 'ما قدرناش نحمّل الملف ده.',
+    member: 'عضو',
     usSaved: 'تم الحفظ.',
     listsLabel: 'قوائمي',
     listsHint: 'العناوين التي أضفتها لقائمتك، وهي محفوظة في حسابك.',
@@ -533,6 +573,46 @@ var I18N = {
     usLangAr: 'Arabic',
     usLangEn: 'English',
     usOpen: 'Settings',
+    like: 'Like',
+    liked: 'Liked',
+    likeN: 'likes',
+    commentsLabel: 'Comments',
+    cmtEmpty: 'No comments yet. Be the first.',
+    cmtPh: 'Write a comment…',
+    cmtSend: 'Post',
+    cmtSignIn: 'Sign in to comment and like.',
+    cmtDelete: 'Delete',
+    cmtDelQ: 'Delete your comment?',
+    cmtDelLine: 'This cannot be undone.',
+    cmtTooLong: 'Too long — 500 characters at most.',
+    adminUsers: 'Members',
+    auSearch: 'Search by name or email',
+    auEmpty: 'No members',
+    auEmptyLine: 'Nobody has signed up yet, or the search found nobody.',
+    auFail: 'The members did not load.',
+    auSortJoined: 'Newest',
+    auSortName: 'Name',
+    auSortFollowers: 'Followers',
+    auMembers: 'members',
+    fAuthorUid: 'Author uid (optional)',
+    fAuthorUidHint: "The member's uid, so the title page links to their profile.",
+    cmtFail: 'Your comment was not posted. Try again.',
+    likeFail: 'That like did not save. Try again.',
+    follow: 'Follow',
+    following: 'Following',
+    unfollow: 'Unfollow',
+    followers: 'followers',
+    followingCount: 'following',
+    profTitle: 'Profile',
+    followTitle: 'People you follow',
+    followEmpty: 'You follow nobody yet',
+    followEmptyLine: "Open a member's profile and follow them, and they will show up here.",
+    followSignIn: 'Sign in to follow members.',
+    followFail: 'That follow did not save. Try again.',
+    profGone: 'This member does not exist',
+    profGoneLine: 'The account may have been deleted, or the link is old.',
+    profFail: 'This profile did not load.',
+    member: 'Member',
     usSaved: 'Saved.',
     listsLabel: 'My lists',
     listsHint: 'The titles you saved, kept with your account.',
@@ -924,6 +1004,9 @@ function visibleTitles() {
 function renderLibrary() {
   var list = visibleTitles();
   var filtered = !!state.genre;
+  /* the same loading grid the explore and search views use: the home library
+     shows it too instead of standing empty while the read is in flight */
+  if (!state.loaded && !state.failed) { show('library', true); $('lib-rows').innerHTML = skelHtml(6); return; }
   /* the featured title is in the list like any other, just not pinned to the first row */
   if (!filtered && list.length > 1) {
     list = list.filter(function (t) { return t.id !== state.heroId; })
@@ -972,7 +1055,9 @@ function renderGenres() {
 
 function renderEmpty() {
   var box = $('empty');
-  if (state.titles.length) { show('empty', false); return; }
+  /* an empty library is a fact about the server, not about the page: until the
+     read settles, only the skeleton speaks. */
+  if (state.titles.length || (!state.loaded && !state.failed)) { show('empty', false); return; }
   var t = T();
   var failed = state.failed;
   box.innerHTML =
@@ -1290,6 +1375,7 @@ function mapDoc(doc) {
     year: o.year || '',
     type: o.type || 'manga',
     author: o.author || '',
+    authorUid: o.authorUid || '',
     genres: g,
     updated: o.updatedAt || '',
     feat: o.featured === true
@@ -1373,7 +1459,31 @@ function bind() {
     var id = e.target && e.target.id;
     if (id === 'f-email' || id === 'f-pass' || id === 'f-name') { e.preventDefault(); submitAuth(); }
   });
+  document.addEventListener('click', function (e) {
+    var au = e.target && e.target.closest ? e.target.closest('[data-aus]') : null;
+    if (au) {
+      e.preventDefault();
+      ADU.sort = au.getAttribute('data-aus') || 'joined';
+      viewAdminUsers();
+      return;
+    }
+    var el = e.target;
+    while (el && el !== document && !(el.getAttribute && el.getAttribute('data-follow'))) el = el.parentNode;
+    if (!el || el === document || !el.getAttribute) return;
+    var uid = el.getAttribute('data-follow');
+    if (!uid) return;
+    e.preventDefault();
+    followUser(uid, !FOLLOWING[uid]);
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'au-q') { ADU.q = e.target.value; renderAdminUsers(); return; }
+    if (!e.target || e.target.id !== 'cmt-text') return;
+    CMT.draft = e.target.value;
+    var n = document.getElementById('cmt-count');
+    if (n) n.textContent = e.target.value.length + ' / 500';
+  });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'cmt-text') { e.preventDefault(); postComment(); }
     if (e.key !== 'Escape') return;
     if ($('chsheet').getAttribute('data-open') === '1') closeChSheet();
   });
@@ -1432,7 +1542,7 @@ function bind() {
   });
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-act],[data-genre],[data-fgenre],[data-gmore],[data-stub],[data-clear],[data-retry],[data-search]') : null;
+    var el = e.target.closest ? e.target.closest('[data-act],[data-genre],[data-fgenre],[data-gmore],[data-stub],[data-clear],[data-retry],[data-search],[data-clike],[data-cdel],#cmt-send') : null;
     if (!el) return;
     if (el.hasAttribute('data-retry')) { e.preventDefault(); load(); return; }
     if (el.hasAttribute('data-clear')) {
@@ -1449,6 +1559,9 @@ function bind() {
       return;
     }
     if (el.hasAttribute('data-search')) { e.preventDefault(); location.hash = '#/' + state.lang + '/search'; return; }
+    if (el.id === 'cmt-send') { e.preventDefault(); postComment(); return; }
+    if (el.hasAttribute('data-clike')) { e.preventDefault(); toggleCommentLike(el.getAttribute('data-clike')); return; }
+    if (el.hasAttribute('data-cdel')) { e.preventDefault(); deleteComment(el.getAttribute('data-cdel')); return; }
     if (el.hasAttribute('data-gmore')) {
       e.preventDefault();
       state.ex.more = !state.ex.more;
@@ -1469,6 +1582,7 @@ function bind() {
       return;
     }
     var act = el.getAttribute('data-act');
+    if (act === 'like') { e.preventDefault(); toggleTitleLike(el.getAttribute('data-id')); return; }
     if (act === 'list') {
       e.preventDefault();
       var id = el.getAttribute('data-id'), at = state.list.indexOf(id);
@@ -1553,6 +1667,8 @@ function parseRoute() {
   if ((m = h.match(/^\/explore\/?$/))) return { view: 'explore', lang: lang, ex: { genre: Q.genre || '', status: Q.status || '', sort: Q.sort || 'update' } };
   if ((m = h.match(/^\/search\/?$/))) return { view: 'search', lang: lang, sq: Q.q || '' };
   if ((m = h.match(/^\/account\/?$/))) return { view: 'account', lang: lang };
+  if ((m = h.match(/^\/u\/([^\/]+)\/?$/))) return { view: 'user', id: decodeURIComponent(m[1]), lang: lang };
+  if ((m = h.match(/^\/following\/?$/))) return { view: 'following', lang: lang };
   if ((m = h.match(/^\/settings\/?$/))) return { view: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/title\/([^\/]+)\/chapter\/([^\/]+)\/?$/))) {
     return { view: 'admin', aview: 'chapter', id: decodeURIComponent(m[1]), cid: decodeURIComponent(m[2]), lang: lang };
@@ -1560,6 +1676,7 @@ function parseRoute() {
   if ((m = h.match(/^\/admin\/title\/([^\/]+)\/?$/))) {
     return { view: 'admin', aview: 'title', id: decodeURIComponent(m[1]), lang: lang };
   }
+  if ((m = h.match(/^\/admin\/users\/?$/))) return { view: 'admin', aview: 'users', lang: lang };
   if ((m = h.match(/^\/admin\/settings\/?$/))) return { view: 'admin', aview: 'settings', lang: lang };
   if ((m = h.match(/^\/admin\/?$/))) return { view: 'admin', lang: lang };
   if (h === 'library' || h === 'ranked' || h === 'genres') return { view: 'home', anchor: h, lang: lang };
@@ -1571,11 +1688,14 @@ function pathFor(r) {
   if (r.view === 'read') return '#/' + lg + '/read/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(r.ch);
   if (r.view === 'lists') return '#/' + lg + '/lists';
   if (r.view === 'account') return '#/' + lg + '/account';
+  if (r.view === 'user') return '#/' + lg + '/u/' + encodeURIComponent(r.id);
+  if (r.view === 'following') return '#/' + lg + '/following';
   if (r.view === 'settings') return '#/' + lg + '/settings';
   if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
   if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
   if (r.view === 'admin') {
     if (r.aview === 'settings') return '#/' + lg + '/admin/settings';
+    if (r.aview === 'users') return '#/' + lg + '/admin/users';
     if (r.aview === 'chapter') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id) + '/chapter/' + encodeURIComponent(r.cid);
     if (r.aview === 'title') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id);
     return '#/' + lg + '/admin';
@@ -1826,6 +1946,56 @@ function token() {
     return ME.idToken;
   });
 }
+/* ---------- writes ----------
+   Every write is field-scoped: the live rules allow a member to touch the two
+   like keys on a title, and the single `likes` key on a comment, and nothing
+   else. Anything wider is refused, so the masks here are exact. */
+function fsDocs(path) {
+  return 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
+    '/databases/(default)/documents/' + path;
+}
+function fstr(v) { return { stringValue: String(v == null ? '' : v) }; }
+function fnum(v) { return { integerValue: String(Math.max(0, Math.round(Number(v) || 0))) }; }
+function farr(a) { return { arrayValue: { values: (a || []).map(function (x) { return { stringValue: String(x) }; }) } }; }
+function fsWrite(path, fields, mask) {
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    var url = fsDocs(path) + '?key=' + encodeURIComponent(FIREBASE.apiKey) +
+      (mask ? mask.map(function (k) { return '&updateMask.fieldPaths=' + encodeURIComponent(k); }).join('') : '');
+    return fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ fields: fields })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      return r.json();
+    });
+  });
+}
+function fsCreate(path, fields) {
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    return fetch(fsDocs(path) + '?key=' + encodeURIComponent(FIREBASE.apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ fields: fields })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      return r.json();
+    });
+  });
+}
+function fsDelete(path) {
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    return fetch(fsDocs(path) + '?key=' + encodeURIComponent(FIREBASE.apiKey), {
+      method: 'DELETE', headers: { Authorization: 'Bearer ' + tk }
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+      return true;
+    });
+  });
+}
 function userUrl(uid) {
   return 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId +
     '/databases/(default)/documents/users/' + encodeURIComponent(uid) + '?key=' + encodeURIComponent(FIREBASE.apiKey);
@@ -1833,7 +2003,10 @@ function userUrl(uid) {
 function mapUser(j) {
   var f = j.fields || {}, o = {}, k;
   for (k in f) o[k] = fieldVal(f[k]);
-  return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '', lists: (o.lists || []).slice(), progress: o.progress || {} };
+  return { name: o.name || '', email: o.email || '', createdAt: o.createdAt || '',
+    photoUrl: o.photoUrl || '', followersCount: Number(o.followersCount || 0) || 0,
+    followingCount: Number(o.followingCount || 0) || 0,
+    lists: (o.lists || []).slice(), progress: o.progress || {} };
 }
 function fsErr(status, body) {
   var code = '', msg = '';
@@ -2002,6 +2175,7 @@ function accountHtml() {
     '<p style="color:var(--dim);font-size:12.5px;margin-top:8px">' + esc(t.listsHint) + '</p>' +
     '<a class="btn ghost" href="' + L('/settings') + '" style="margin-top:12px">' + esc(t.usOpen) + '</a>' +
     '<a class="btn ghost" href="' + L('/lists') + '" style="margin-top:12px">' + esc(t.openLists) + '</a>' +
+    '<a class="btn ghost" href="' + L('/following') + '" style="margin-top:12px">' + esc(t.followTitle) + '</a>' +
     (isAdmin() ? '<a class="btn solid" href="' + L('/admin') + '" style="margin-top:12px">' + esc(t.adminTitle) + '</a>' : '') +
     (state.syncErr
       ? '<p class="msg bad" style="margin-top:14px">' + esc(t.syncFail) + '</p>' +
@@ -2010,6 +2184,212 @@ function accountHtml() {
 }
 function viewAccount() {
   $('view-account').innerHTML = accountHtml();
+}
+
+/* ============================================================
+   members: a profile page, follow and unfollow, who I follow
+   Follow is two documents plus a counter, matching the live rules:
+   the follower writes users/<me>/following/<them> and
+   users/<them>/followers/<me>, and only the follower counts on the
+   target document are touched, one at a time.
+   ============================================================ */
+var SOC = { uid: '', user: null, busy: true, fail: false, err: '' };
+var FLW = { busy: true };
+var FOLLOWING = {};
+var FOLB = {};
+function U(uid) { return L('/u/' + encodeURIComponent(uid)); }
+function getUser(uid) {
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    return fetch(userUrl(uid), { headers: { Authorization: 'Bearer ' + tk } });
+  }).then(function (r) {
+    if (r.status === 404) return null;
+    if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+    return r.json();
+  }).then(function (j) { return j ? mapUser(j) : null; });
+}
+function setCount(uid, key, n) {
+  var f = {}; f[key] = fnum(n);
+  return fsWrite('users/' + encodeURIComponent(uid), f, [key]);
+}
+function linkDoc(path, uid) {
+  return fsWrite(path, { uid: fstr(uid), at: fstr(new Date().toISOString()) });
+}
+function loadFollowing() {
+  if (!ME.uid) { FOLLOWING = {}; FLW.busy = false; return Promise.resolve(FOLLOWING); }
+  return token().then(function (tk) {
+    if (!tk) return { documents: [] };
+    return fetch(fsDocs('users/' + encodeURIComponent(ME.uid) + '/following') +
+        '?pageSize=300&key=' + encodeURIComponent(FIREBASE.apiKey),
+      { headers: { Authorization: 'Bearer ' + tk } })
+      .then(function (r) { return r.ok ? r.json() : { documents: [] }; });
+  }).then(function (j) {
+    var m = {};
+    (j.documents || []).forEach(function (d) {
+      var id = String(d.name || '').split('/').pop();
+      if (id) m[id] = true;
+    });
+    FOLLOWING = m; FLW.busy = false;
+    return m;
+  }).catch(function () { FLW.busy = false; return FOLLOWING; });
+}
+function followCount() {
+  return Object.keys(FOLLOWING).filter(function (k) { return FOLLOWING[k]; }).length;
+}
+function followUser(uid, on) {
+  var t = T();
+  if (!ME.uid) { toast(t.followSignIn); return; }
+  if (!uid || uid === ME.uid || FOLB[uid]) return;
+  FOLB[uid] = true;
+  var was = !!FOLLOWING[uid];
+  FOLLOWING[uid] = !!on;
+  paintFollow();
+  var me = 'users/' + encodeURIComponent(ME.uid);
+  var them = 'users/' + encodeURIComponent(uid);
+  var chain;
+  if (on) {
+    chain = linkDoc(me + '/following/' + encodeURIComponent(uid), uid)
+      .then(function () { return linkDoc(them + '/followers/' + encodeURIComponent(ME.uid), ME.uid); })
+      .then(function () { return getUser(uid); })
+      .then(function (u) {
+        var n = ((u && u.followersCount) || 0) + 1;
+        if (u) { u.followersCount = n; if (SOC.uid === uid) SOC.user = u; }
+        return setCount(uid, 'followersCount', n);
+      });
+  } else {
+    chain = fsDelete(me + '/following/' + encodeURIComponent(uid))
+      .then(function () { return fsDelete(them + '/followers/' + encodeURIComponent(ME.uid)); })
+      .then(function () { return getUser(uid); })
+      .then(function (u) {
+        var n = Math.max(0, ((u && u.followersCount) || 0) - 1);
+        if (u) { u.followersCount = n; if (SOC.uid === uid) SOC.user = u; }
+        return setCount(uid, 'followersCount', n);
+      });
+  }
+  return chain.then(function () {
+    DOC = DOC || {};
+    DOC.followingCount = followCount();
+    /* the counter on my own document is a nicety: the following collection is the truth */
+    return setCount(ME.uid, 'followingCount', followCount()).catch(function () {});
+  }).then(function () {
+    FOLB[uid] = false; paintFollow();
+  }).catch(function () {
+    FOLLOWING[uid] = was; FOLB[uid] = false;
+    toast(t.followFail);
+    paintFollow();
+  });
+}
+/* repaint the follow controls that are on screen without rebuilding the page */
+function paintFollow() {
+  var t = T(), v = document.body.getAttribute('data-view');
+  if (v === 'user' && SOC.uid) {
+    var box = $('view-user');
+    if (box && SOC.user) box.innerHTML = userHtml(SOC.user, SOC.uid);
+  }
+  if (v === 'following') viewFollowing();
+  var chips = document.querySelectorAll('[data-follow]');
+  for (var i = 0; i < chips.length; i++) {
+    var b = chips[i], id = b.getAttribute('data-follow'), on = !!FOLLOWING[id];
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (b.className.indexOf('cmt-f') > -1) {
+      b.className = 'cmt-f' + (on ? ' on' : '');
+      b.textContent = on ? t.following : t.follow;
+    } else if (b.id === 'prof-follow') {
+      b.className = 'btn ' + (on ? 'ghost' : 'solid');
+      b.textContent = on ? t.unfollow : t.follow;
+    } else if (b.className.indexOf('sm') > -1) {
+      b.textContent = on ? t.unfollow : t.follow;
+    }
+  }
+}
+function userHtml(u, uid) {
+  var t = T(), self = !!ME.uid && uid === ME.uid;
+  var back = '<a class="back" href="' + L('/') + '">' +
+    '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(t.back) + '</a>';
+  if (!u) return back + '<div class="frame state" style="margin-top:12px"><span class="kick">404</span><b>' +
+    esc(t.profGone) + '</b><p>' + esc(t.profGoneLine) + '</p></div>';
+  var nm = u.name || t.member;
+  var ini = String(nm).trim().charAt(0).toUpperCase() || '?';
+  var since = u.createdAt ? String(u.createdAt).slice(0, 10) : '';
+  var on = !!FOLLOWING[uid];
+  return back +
+    '<div class="prof">' +
+      '<span class="av big' + (u.photoUrl ? ' has' : '') + '">' +
+        (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
+      '<b class="prof-n">' + esc(nm) + '</b>' +
+      (since ? '<small class="prof-s">' + esc(t.memberSince) + ' ' + esc(since) + '</small>' : '') +
+      '<div class="prof-c">' +
+        '<span><b class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</b>' + esc(t.followers) + '</span>' +
+        '<span><b class="n" dir="ltr">' + esc(num(u.followingCount || 0)) + '</b>' + esc(t.followingCount) + '</span>' +
+      '</div>' +
+      (self
+        ? '<a class="btn ghost" href="' + L('/following') + '" style="margin-top:14px">' + esc(t.followTitle) + '</a>'
+        : (!ME.uid
+            ? '<a class="btn solid" href="' + L('/account') + '" style="margin-top:14px">' + esc(t.follow) + '</a>'
+            : '<button class="btn ' + (on ? 'ghost' : 'solid') + '" type="button" id="prof-follow" data-follow="' + esc(uid) +
+              '" aria-pressed="' + (on ? 'true' : 'false') + '" style="margin-top:14px">' + esc(on ? t.unfollow : t.follow) + '</button>')) +
+    '</div>';
+}
+function viewUser(uid) {
+  var box = $('view-user');
+  if (!box) return;
+  SOC.uid = uid; SOC.user = null; SOC.busy = true; SOC.fail = false;
+  box.innerHTML = '<div class="prof"><span class="av big"></span><span class="skel-line"><i></i><i></i></span></div>';
+  if (!ME.uid) {
+    /* a profile is members-only, so a visitor gets the invitation, not a dead page */
+    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">MEMBERS</span><b>' +
+      esc(T().followSignIn) + '</b><p>' + esc(T().cmtSignIn) + '</p>' +
+      '<a class="btn solid" href="' + L('/account') + '">' + esc(T().accountLabel) + '</a></div>';
+    return;
+  }
+  var need = ME.uid ? loadFollowing() : Promise.resolve({});
+  need.then(function () { return getUser(uid); }).then(function (u) {
+    SOC.user = u; SOC.busy = false;
+    var r = parseRoute();
+    if (r.view === 'user' && r.id === uid) box.innerHTML = userHtml(u, uid);
+  }, function (e) {
+    SOC.busy = false; SOC.fail = true; SOC.err = String((e && e.message) || e);
+    box.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' +
+      esc(T().profFail) + '</b><p dir="ltr">' + esc(SOC.err) + '</p></div>';
+  });
+}
+function viewFollowing() {
+  var box = $('view-following'), t = T();
+  if (!box) return;
+  if (!ME.uid) {
+    box.innerHTML = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.followTitle) + '</b></div>' + authFormHtml();
+    return;
+  }
+  box.innerHTML = '<div class="lbl" style="margin-top:16px"><b>' + esc(t.followTitle) + '</b></div>' +
+    '<div id="flw-rows"><div class="skelgrid">' + [0, 1, 2].map(function () {
+      return '<div class="urow skel"><i></i></div>';
+    }).join('') + '</div></div>';
+  var rows = $('flw-rows');
+  loadFollowing().then(function () {
+    var ids = Object.keys(FOLLOWING).filter(function (k) { return FOLLOWING[k]; });
+    if (!ids.length) {
+      rows.innerHTML = '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' +
+        esc(t.followEmpty) + '</b><p>' + esc(t.followEmptyLine) + '</p></div>';
+      return;
+    }
+    return Promise.all(ids.map(function (id) { return getUser(id).catch(function () { return null; }); }))
+      .then(function (us) {
+        rows.innerHTML = us.map(function (u, i) {
+          var id = ids[i];
+          if (!u) return '';
+          var ini = String(u.name || '?').trim().charAt(0).toUpperCase() || '?';
+          return '<div class="urow">' +
+            '<a class="ur-l" href="' + U(id) + '">' +
+              '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
+                (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
+              '<span><b>' + esc(u.name || t.member) + '</b><small>' +
+                '<span dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) + '</small></span>' +
+            '</a>' +
+            '<button class="btn ghost sm" type="button" data-follow="' + esc(id) + '" aria-pressed="true">' +
+              esc(t.unfollow) + '</button></div>';
+        }).join('');
+      });
+  });
 }
 
 /* ============================================================
@@ -2290,6 +2670,8 @@ function setView(name) {
   show('view-title', name === 'title');
   show('view-lists', name === 'lists');
   show('view-account', name === 'account');
+  show('view-user', name === 'user');
+  show('view-following', name === 'following');
   show('view-settings', name === 'settings');
   show('view-explore', name === 'explore');
   show('view-search', name === 'search');
@@ -2324,6 +2706,14 @@ function route() {
   } else if (r.view === 'account') {
     setView('account');
     viewAccount();
+  } else if (r.view === 'user') {
+    setMeta(T().profTitle, T().profTitle);
+    setView('user');
+    viewUser(r.id);
+  } else if (r.view === 'following') {
+    setMeta(T().followTitle, T().followTitle);
+    setView('following');
+    viewFollowing();
   } else if (r.view === 'settings') {
     setMeta(T().usTitle, T().usTitle);
     setView('settings');
@@ -2387,6 +2777,9 @@ function titlePageHtml(t, chs) {
   var readHref = target ? L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(target.num)) : '';
   var selfPath = titlePath(state.lang, id);
   var inList = state.list.indexOf(id) > -1;
+  var likedBy = isArr(t.likedBy) ? t.likedBy : [];
+  var likes = t.likesCount || likedBy.length || 0;
+  var mine = !!ME.uid && likedBy.indexOf(ME.uid) > -1;
   var meta = '<div class="chips">' +
       '<span>' + esc(typeLabel(t)) + '</span>' +
       '<span>' + esc(statusLabel(t)) + '</span>' +
@@ -2417,7 +2810,8 @@ function titlePageHtml(t, chs) {
         '<h1>' + esc(nm) + '</h1>' +
         (other ? '<p class="tsub">' + esc(other) + '</p>' : '') +
         meta +
-        (t.author ? '<p class="tauthor"><b>' + esc(tt.authorLabel) + '</b>' + esc(t.author) + '</p>' : '') +
+        (t.author ? '<p class="tauthor"><b>' + esc(tt.authorLabel) + '</b>' +
+          (t.authorUid ? '<a href="' + U(t.authorUid) + '">' + esc(t.author) + '</a>' : esc(t.author)) + '</p>' : '') +
       '</div>' +
       '<div class="tbody">' +
         (d ? '<p class="tdesc">' + esc(d) + '</p>' : '') +
@@ -2426,14 +2820,168 @@ function titlePageHtml(t, chs) {
           (target
             ? '<a class="btn solid" href="' + readHref + '"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>' + esc(resume ? tt.resumeCh : tt.readNow) + '</a>'
             : '<span class="quiet">' + esc(tt.noChapters) + '</span>') +
+          '<button class="btn ghost' + (mine ? ' on' : '') + '" type="button" data-act="like" data-id="' + esc(id) + '"' +
+            ' aria-pressed="' + (mine ? 'true' : 'false') + '" id="like-btn">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>' +
+            esc((mine ? tt.liked : tt.like) + (likes ? ' · ' + likes : '')) + '</button>' +
           '<button class="btn ghost" type="button" data-act="list" data-id="' + esc(id) + '">' + esc(inList ? tt.inList : tt.addList) + '</button>' +
           '<button class="btn ghost" type="button" data-act="copy" data-url="' + esc(titlePath(state.lang, id)) + '">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>' + esc(tt.copyLink) + '</button>' +
         '</div>' +
       '</div>' +
     '</article>' +
-    '<section class="tsec"><div class="lbl"><b>' + esc(tt.chaptersLabel) + '</b></div>' + chBlock + '</section>';
+    '<section class="tsec"><div class="lbl"><b>' + esc(tt.chaptersLabel) + '</b></div>' + chBlock + '</section>' +
+    '<section class="tsec" id="cmt-sec"><div class="lbl"><b>' + esc(tt.commentsLabel) + '</b>' +
+      '<span class="chip" id="cmt-n" style="pointer-events:none">0</span></div>' +
+      '<div id="cmt-body"></div></section>';
 }
+/* ---------- likes and comments ---------- */
+var CMT = { id: '', list: [], busy: false, fail: false, draft: '' };
+function mapComment(doc) {
+  var f = doc.fields || {}, o = {}, k;
+  for (k in f) o[k] = fieldVal(f[k]);
+  o.id = String(doc.name || '').split('/').pop();
+  o.likes = isArr(o.likes) ? o.likes : [];
+  return o;
+}
+function commentsUrl(id) {
+  return fsDocs('titles/' + encodeURIComponent(id) + '/comments') + '?pageSize=50&key=' + encodeURIComponent(FIREBASE.apiKey);
+}
+function loadComments(id) {
+  CMT = { id: id, list: [], busy: true, fail: false, draft: CMT.id === id ? CMT.draft : '' };
+  renderComments();
+  fsGet(commentsUrl(id)).then(function (j) {
+    if (CMT.id !== id) return;
+    CMT.list = (j.documents || []).map(mapComment).sort(function (a, b) {
+      return String(b.at || '').localeCompare(String(a.at || ''));
+    });
+    CMT.busy = false;
+    renderComments();
+  }, function () {
+    if (CMT.id !== id) return;
+    CMT.busy = false; CMT.fail = true;
+    renderComments();
+  });
+}
+function commentHtml(c) {
+  var t = T(), mine = !!ME.uid && c.uid === ME.uid, liked = !!ME.uid && c.likes.indexOf(ME.uid) > -1;
+  var ini = String(c.name || '?').trim().charAt(0).toUpperCase() || '?';
+  return '<div class="cmt">' +
+      '<span class="av' + (c.photoUrl ? ' has' : '') + '">' +
+        (c.photoUrl ? '<img src="' + esc(c.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
+      '<div class="cmt-b">' +
+        '<div class="cmt-h">' + (c.uid
+            ? '<a class="cmt-u" href="' + U(c.uid) + '">' + esc(c.name || '—') + '</a>'
+            : '<b>' + esc(c.name || '—') + '</b>') +
+          '<small class="n">' + esc(fmtDate(c.at) || '') + '</small></div>' +
+        '<p>' + esc(c.text || '') + '</p>' +
+        '<div class="cmt-a">' +
+          '<button class="cmt-l' + (liked ? ' on' : '') + '" type="button" data-clike="' + esc(c.id) + '"' +
+            ' aria-pressed="' + (liked ? 'true' : 'false') + '">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>' +
+            esc(String(c.likes.length)) + '</button>' +
+          (mine ? '<button class="cmt-d" type="button" data-cdel="' + esc(c.id) + '">' + esc(t.cmtDelete) + '</button>'
+                : (ME.uid && c.uid && !FOLLOWING[c.uid]
+                    ? '<button class="cmt-f" type="button" data-follow="' + esc(c.uid) + '" aria-pressed="false">' + esc(t.follow) + '</button>'
+                    : (ME.uid && c.uid ? '<button class="cmt-f on" type="button" data-follow="' + esc(c.uid) + '" aria-pressed="true">' + esc(t.following) + '</button>' : ''))) +
+        '</div>' +
+      '</div>' +
+    '</div>';
+}
+function renderComments() {
+  var box = document.getElementById('cmt-body');
+  if (!box) return;
+  var t = T();
+  var count = document.getElementById('cmt-n');
+  if (count) count.textContent = String(CMT.list.length);
+  var write;
+  if (!ME.uid) {
+    write = '<div class="frame cmt-in"><p class="cmt-note">' + esc(t.cmtSignIn) + '</p>' +
+      '<a class="btn ghost sm" href="' + L('/account') + '">' + esc(t.accountLabel) + '</a></div>';
+  } else {
+    write = '<div class="frame cmt-in">' +
+      '<label class="sr" for="cmt-text">' + esc(t.cmtPh) + '</label>' +
+      '<textarea id="cmt-text" rows="3" maxlength="500" placeholder="' + esc(t.cmtPh) + '">' + esc(CMT.draft || '') + '</textarea>' +
+      '<div class="cmt-row"><small class="n" id="cmt-count">0 / 500</small>' +
+        '<button class="btn solid sm" type="button" id="cmt-send">' + esc(t.cmtSend) + '</button></div>' +
+      '</div>';
+  }
+  var list;
+  if (CMT.busy) list = '<div class="cmt-skel"><i></i><i></i></div>';
+  else if (CMT.fail) list = '<p class="cmt-note">' + esc(t.errLine) + '</p>';
+  else if (!CMT.list.length) list = '<p class="cmt-note">' + esc(t.cmtEmpty) + '</p>';
+  else list = '<div class="rows cmt-list">' + CMT.list.map(commentHtml).join('') + '</div>';
+  box.innerHTML = write + list;
+}
+function toggleTitleLike(id) {
+  if (!ME.uid) { toast(T().cmtSignIn); go(L('/account')); return; }
+  var t = byId(id) || TCACHE[id];
+  if (!t) return;
+  var twin = TCACHE[id] && TCACHE[id] !== t ? TCACHE[id] : null;
+  var by = isArr(t.likedBy) ? t.likedBy.slice() : [];
+  var at = by.indexOf(ME.uid), on = at < 0;
+  if (on) by.push(ME.uid); else by.splice(at, 1);
+  var before = { by: isArr(t.likedBy) ? t.likedBy.slice() : [], n: t.likesCount || 0 };
+  t.likedBy = by;
+  t.likesCount = by.length;
+  if (twin) { twin.likedBy = by.slice(); twin.likesCount = by.length; }
+  viewTitle(id, true);
+  fsWrite('titles/' + encodeURIComponent(id), { likedBy: farr(by), likesCount: fnum(by.length) },
+    ['likedBy', 'likesCount']).catch(function () {
+      t.likedBy = before.by; t.likesCount = before.n;
+      if (twin) { twin.likedBy = before.by.slice(); twin.likesCount = before.n; }
+      viewTitle(id, true);
+      toast(T().likeFail);
+    });
+}
+function toggleCommentLike(cid) {
+  if (!ME.uid) { toast(T().cmtSignIn); go(L('/account')); return; }
+  var c = null, i;
+  for (i = 0; i < CMT.list.length; i++) if (CMT.list[i].id === cid) c = CMT.list[i];
+  if (!c) return;
+  var at = c.likes.indexOf(ME.uid), before = c.likes.slice();
+  if (at < 0) c.likes.push(ME.uid); else c.likes.splice(at, 1);
+  renderComments();
+  fsWrite('titles/' + encodeURIComponent(CMT.id) + '/comments/' + encodeURIComponent(cid),
+    { likes: farr(c.likes) }, ['likes']).catch(function () {
+      c.likes = before; renderComments(); toast(T().likeFail);
+    });
+}
+function postComment() {
+  var el = document.getElementById('cmt-text');
+  if (!el || !ME.uid) return;
+  var text = String(el.value || '').replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  if (text.length > 500) { toast(T().cmtTooLong); return; }
+  var btn = document.getElementById('cmt-send');
+  if (btn) { btn.disabled = true; btn.textContent = T().working; }
+  fsCreate('titles/' + encodeURIComponent(CMT.id) + '/comments', {
+    uid: fstr(ME.uid),
+    name: fstr(displayName()),
+    photoUrl: fstr(photoUrl()),
+    text: fstr(text),
+    at: fstr(new Date().toISOString()),
+    likes: farr([])
+  }).then(function (doc) {
+    CMT.list.unshift(mapComment(doc));
+    CMT.draft = '';
+    renderComments();
+  }).catch(function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = T().cmtSend; }
+    toast(T().cmtFail);
+  });
+}
+function deleteComment(cid) {
+  confirmBox({
+    title: T().cmtDelQ, body: T().cmtDelLine, ok: T().cmtDelete, danger: true, done: function () {
+      fsDelete('titles/' + encodeURIComponent(CMT.id) + '/comments/' + encodeURIComponent(cid)).then(function () {
+        CMT.list = CMT.list.filter(function (c) { return c.id !== cid; });
+        renderComments();
+      }, function () { toast(T().cmtFail); });
+    }
+  });
+}
+
 function viewTitle(id, keepScroll) {
   var box = $('view-title');
   if (!keepScroll) box.innerHTML = '<div class="frame state"><span class="kick">' + esc(T().loading) + '</span></div>';
@@ -2441,6 +2989,9 @@ function viewTitle(id, keepScroll) {
     .then(function (res) {
       var t = res[0];
       box.innerHTML = titlePageHtml(t, res[1]);
+      if (CMT.id === t.id && (CMT.list.length || CMT.busy)) renderComments();
+      else loadComments(t.id);
+      if (ME.uid) loadFollowing().then(function () { renderComments(); });
       var d = desc(t);
       setMeta((name(t) || t.id) + ' — كادر', d && d.trim().length > 4 ? d : META0.desc);
       if (!keepScroll) window.scrollTo(0, 0);
@@ -3133,11 +3684,11 @@ function uploadFile(file, dir, onp) {
 }
 /* ---------- drafts ---------- */
 function newDraft() {
-  return { mode: 'new', id: '', ar: '', en: '', dAr: '', dEn: '', author: '',
+  return { mode: 'new', id: '', ar: '', en: '', dAr: '', dEn: '', author: '', authorUid: '',
     genres: [], status: 'جاري', cover: '', wide: '', chs: [], feat: false };
 }
 function editDraft(t, chs) {
-  return { mode: 'edit', id: t.id, ar: t.ar, en: t.en, dAr: t.dAr, dEn: t.dEn, author: t.author,
+  return { mode: 'edit', id: t.id, ar: t.ar, en: t.en, dAr: t.dAr, dEn: t.dEn, author: t.author, authorUid: t.authorUid || '',
     genres: (t.genres || []).slice(),
     status: normStr(t.status) === 'مكتمل' ? 'مكتمل' : 'جاري',
     cover: t.cover, wide: t.wide, chs: chs || [], feat: !!t.feat };
@@ -3148,6 +3699,7 @@ function snapForm() {
   if (document.getElementById('ad-ar')) AD.ar = g('ad-ar');
   if (document.getElementById('ad-en')) AD.en = g('ad-en');
   if (document.getElementById('ad-author')) AD.author = g('ad-author');
+  if (document.getElementById('ad-author-uid')) AD.authorUid = g('ad-author-uid');
   if (document.getElementById('ad-desc')) AD.dAr = g('ad-desc');
   if (document.getElementById('ad-descen')) AD.dEn = g('ad-descen');
 }
@@ -3198,6 +3750,7 @@ function adminDash() {
     '<a class="btn solid" style="margin-top:12px" href="' + L('/admin/title/new') + '">' +
       '<svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>' + esc(t.adminNew) + '</a>' +
     '<div class="admbar">' +
+      '<a class="btn ghost sm" href="' + L('/admin/users') + '">' + esc(t.adminUsers) + '</a>' +
       '<a class="btn ghost sm" href="' + L('/admin/settings') + '">' + esc(t.setTitle) + '</a>' +
       '<span class="ghstat' + (ghHas() ? ' ok' : '') + '">' + esc(t.upStatusLbl) + ' · ' +
         esc(ghHas() ? t.upStatusOk : t.upStatusNo) + '</span>' +
@@ -3308,6 +3861,9 @@ function titleFormHtml() {
         '<input id="ad-en" type="text" dir="ltr" value="' + esc(AD.en) + '" maxlength="120"></div>' +
       '<div class="field"><label for="ad-author">' + esc(t.fAuthor) + '</label>' +
         '<input id="ad-author" type="text" value="' + esc(AD.author) + '" maxlength="80"></div>' +
+      '<div class="field"><label for="ad-author-uid">' + esc(t.fAuthorUid) + '</label>' +
+        '<input id="ad-author-uid" type="text" dir="ltr" value="' + esc(AD.authorUid || '') + '" maxlength="120">' +
+        '<p class="hint">' + esc(t.fAuthorUidHint) + '</p></div>' +
       '<div class="field"><label for="ad-desc">' + esc(t.fDesc) + '</label>' +
         '<textarea id="ad-desc" rows="3" maxlength="900">' + esc(AD.dAr) + '</textarea></div>' +
       '<div class="field"><label for="ad-descen">' + esc(t.fDescEn) + '</label>' +
@@ -3486,6 +4042,7 @@ function viewAdmin() {
   if (!box) return;
   if (!isAdmin()) { box.innerHTML = adminGateHtml(); return; }
   var r = parseRoute();
+  if (r.aview === 'users') return viewAdminUsers();
   if (r.aview === 'settings') return viewAdminSettings();
   if (r.aview === 'title') return viewAdminTitle(r.id);
   if (r.aview === 'chapter') return viewAdminChapter(r.id, r.cid);
@@ -3617,6 +4174,7 @@ function adSaveTitle() {
     desc: fStr(AD.dAr),
     descEn: fStr(AD.dEn),
     author: fStr(AD.author),
+    authorUid: fStr(String(AD.authorUid || '').trim()),
     genres: fArr(AD.genres),
     status: fStr(AD.status),
     coverUrl: fStr(AD.cover),
@@ -3774,6 +4332,112 @@ function adminSettingsHtml() {
       '<p class="ghdim">' + esc(t.setHostNote) + '</p>' +
     '</div></div>';
 }
+/* ============================================================
+   stage 14: the members screen
+   Every member with their name, photo, email, join date and counts,
+   searchable over name and email and sortable three ways. Reading the
+   users collection only needs a signed-in member, which the admin
+   already is, so this needs no rules change.
+   ============================================================ */
+var ADU = { list: [], busy: true, loading: false, fail: false, err: '', q: '', sort: 'joined' };
+function loadUsers() {
+  if (ADU.loading) return Promise.resolve(ADU.list);
+  ADU.busy = true; ADU.loading = true; ADU.fail = false; ADU.err = '';
+  return token().then(function (tk) {
+    if (!tk) throw new Error('NO_AUTH');
+    return fetch(fsDocs('users') + '?pageSize=300&key=' + encodeURIComponent(FIREBASE.apiKey),
+      { headers: { Authorization: 'Bearer ' + tk } });
+  }).then(function (r) {
+    if (!r.ok) return r.text().then(function (b) { throw new Error(fsErr(r.status, b)); });
+    return r.json();
+  }).then(function (j) {
+    ADU.list = (j.documents || []).map(function (d) {
+      var u = mapUser(d);
+      u.id = String(d.name || '').split('/').pop();
+      return u;
+    });
+    ADU.busy = false; ADU.loading = false;
+    return ADU.list;
+  }).catch(function (e) {
+    ADU.busy = false; ADU.loading = false; ADU.fail = true; ADU.err = String((e && e.message) || e);
+    return ADU.list;
+  });
+}
+function auList() {
+  var q = normAr(ADU.q || '').trim();
+  var out = ADU.list.filter(function (u) {
+    if (!q) return true;
+    return normAr([u.name, u.email].join(' ')).indexOf(q) > -1;
+  });
+  out.sort(function (a, b) {
+    if (ADU.sort === 'name') return String(a.name || a.email || '').localeCompare(String(b.name || b.email || ''));
+    if (ADU.sort === 'followers') return (b.followersCount || 0) - (a.followersCount || 0);
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  return out;
+}
+function auRowsHtml() {
+  var t = T(), list = auList();
+  if (ADU.busy) {
+    return '<div class="skelgrid">' + [0, 1, 2, 3].map(function () {
+      return '<div class="urow skel"><i></i></div>';
+    }).join('') + '</div>';
+  }
+  if (ADU.fail) {
+    return '<div class="frame state" style="margin-top:12px"><span class="kick">ERR</span><b>' + esc(t.auFail) +
+      '</b><p dir="ltr">' + esc(ADU.err) + '</p></div>';
+  }
+  if (!list.length) {
+    return '<div class="frame state" style="margin-top:12px"><span class="kick">EMPTY</span><b>' + esc(t.auEmpty) +
+      '</b><p>' + esc(t.auEmptyLine) + '</p></div>';
+  }
+  return '<div class="urows">' + list.map(function (u) {
+    var nm = u.name || u.email || t.member;
+    var ini = String(nm).trim().charAt(0).toUpperCase() || '?';
+    var since = u.createdAt ? String(u.createdAt).slice(0, 10) : '';
+    return '<div class="urow">' +
+      '<a class="ur-l" href="' + U(u.id) + '">' +
+        '<span class="av' + (u.photoUrl ? ' has' : '') + '">' +
+          (u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" alt="">' : esc(ini)) + '</span>' +
+        '<span class="au-tx"><b>' + esc(nm) + '</b>' +
+          '<small dir="ltr">' + esc(u.email || '—') + '</small>' +
+          '<small class="au-m">' +
+            '<span class="n" dir="ltr">' + esc(num(u.followersCount || 0)) + '</span> ' + esc(t.followers) +
+            ' · <span class="n" dir="ltr">' + esc(num(u.followingCount || 0)) + '</span> ' + esc(t.followingCount) +
+            (since ? ' · ' + esc(t.memberSince) + ' <span class="n" dir="ltr">' + esc(since) + '</span>' : '') +
+          '</small></span>' +
+      '</a></div>';
+  }).join('') + '</div>';
+}
+function renderAdminUsers() {
+  var box = $('au-rows');
+  if (box) box.innerHTML = auRowsHtml();
+  var n = $('au-n');
+  if (n) n.textContent = String(auList().length);
+}
+function viewAdminUsers() {
+  var box = $('view-admin'), t = T();
+  if (!box) return;
+  var seg = [['joined', t.auSortJoined], ['name', t.auSortName], ['followers', t.auSortFollowers]].map(function (o) {
+    var on = ADU.sort === o[0];
+    return '<button class="seg-b' + (on ? ' on' : '') + '" type="button" data-aus="' + o[0] +
+      '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(o[1]) + '</button>';
+  }).join('');
+  box.innerHTML = '<a class="back" href="' + L('/admin') + '">' +
+      '<svg class="ico flip" aria-hidden="true"><use href="#i-chev"/></svg>' + esc(t.adminTitle) + '</a>' +
+    '<div class="lbl" style="margin-top:16px"><b>' + esc(t.adminUsers) + '</b>' +
+      '<span class="chip" style="pointer-events:none" id="au-n">' + esc(num(ADU.list.length)) + '</span></div>' +
+    '<div class="srchbar" style="margin-top:12px">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>' +
+      '<input id="au-q" type="text" value="' + esc(ADU.q) + '" placeholder="' +
+        esc(t.auSearch) + '" aria-label="' + esc(t.auSearch) + '" autocomplete="off"></div>' +
+    '<div class="seg" style="margin-top:10px">' + seg + '</div>' +
+    '<div id="au-rows" style="margin-top:12px">' + auRowsHtml() + '</div>';
+  if (!ADU.list.length && !ADU.loading && !ADU.fail) {
+    loadUsers().then(function () { if (parseRoute().aview === 'users') renderAdminUsers(); });
+  }
+}
+
 function viewAdminSettings() {
   var box = $('view-admin');
   if (box) box.innerHTML = adminSettingsHtml();
@@ -4061,7 +4725,7 @@ function staleShell() {
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-var BUILD = '11';
+var BUILD = '14';
 var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
