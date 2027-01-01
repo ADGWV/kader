@@ -769,7 +769,16 @@ label.ck,label.sw{display:flex;align-items:center}
 .ghlead{margin:0;font-family:var(--sans);font-size:12.5px;line-height:1.9;color:var(--body)}
 .ghrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;
   border-bottom:1px solid var(--line);padding:8px 0;font-size:11.5px}
-.ghrow .kick{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+/* the label is Arabic most of the time, and the mono face has no Arabic: it
+   used to break "رابط الصور" into two pieces */
+.ghrow .kick{font-family:var(--sans);font-weight:800;font-size:10.5px;letter-spacing:0;
+  color:var(--dim);flex:0 0 auto;white-space:nowrap}
+html[lang="en"] .ghrow .kick{font-family:var(--mono);font-weight:500;font-size:9.5px;
+  letter-spacing:.16em;text-transform:uppercase}
+/* a long value (the image host) gets its own line instead of squeezing the label */
+.ghrow.wide{display:block}
+.ghrow.wide .kick{display:block;margin-bottom:5px}
+.ghrow.wide b{display:block;text-align:start}
 .ghrow b{font-family:var(--mono);font-weight:500;font-size:11px;word-break:break-all;text-align:end}
 .ghrow b.okline{color:var(--ink)}
 .ghrow b.badline{color:var(--acc)}
@@ -785,3 +794,42 @@ label.ck,label.sw{display:flex;align-items:center}
 /* the count keeps the mono face; the Arabic word next to it cannot */
 .atx small.n{font-family:var(--sans)}
 .atx small.n .mn{font-family:var(--mono);font-style:normal}
+
+/* ============================================================
+   stage 6: pull to refresh, drawn in the site's own frame
+   the browser's indicator stays off (overscroll-behavior-y:none),
+   so this strip is the only one that appears
+   ============================================================ */
+.ptr{
+  /* under the sticky header (z-index 30) so it slides out from behind it
+     instead of cutting across it while the pull is still short */
+  position:fixed;inset-inline:0;top:var(--hdr-h,56px);z-index:25;
+  display:flex;align-items:center;gap:9px;
+  height:40px;padding:0 14px;overflow:hidden;
+  background:var(--panel2);border-bottom:2px solid var(--ink);
+  transform:translateY(-100%);opacity:0;
+  transition:transform 200ms cubic-bezier(.2,.7,.3,1),opacity 160ms ease 120ms;
+  will-change:transform,opacity;
+}
+/* hidden until a pull starts: the header height changes with scroll, and a stale
+   measurement must never leave the strip peeking under the header */
+.ptr[data-on="1"]{transition:none;opacity:1}
+.ptr-k{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--dim)}
+.ptr-a{display:flex;align-items:center;justify-content:center;width:18px;height:18px;
+  color:var(--ink);transition:transform 170ms ease,color 170ms ease}
+.ptr-a .ico{width:13px;height:13px}
+.ptr[data-ready="1"] .ptr-a{transform:rotate(180deg);color:var(--acc)}
+.ptr-t{font-family:var(--sans);font-weight:800;font-size:11.5px;color:var(--ink);
+  margin-inline-start:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[lang="en"] .ptr-t{font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.ptr-bar{position:absolute;inset-inline:0;bottom:0;height:3px;background:transparent;overflow:hidden}
+.ptr-bar b{display:block;height:100%;width:0;background:var(--acc)}
+.ptr[data-busy="1"] .ptr-bar b{width:38%;animation:ptrgo 1.15s cubic-bezier(.4,0,.6,1) infinite}
+@keyframes ptrgo{
+  0%{transform:translateX(-110%)}
+  100%{transform:translateX(280%)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ptr{transition:none}
+  .ptr[data-busy="1"] .ptr-bar b{animation:none;width:100%}
+}
