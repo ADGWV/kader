@@ -1021,3 +1021,13 @@ html[data-rd-dir="ltr"] .rdnav{flex-direction:row-reverse}
 .cmt-f.on{color:var(--ink)}
 .cmt-f:hover{color:var(--ink)}
 .hint{font-family:var(--sans);font-size:11px;color:var(--dim);margin-top:6px;line-height:1.5}
+/* ---------- stage 14: the members screen ---------- */
+.urows{margin-top:4px}
+.urows .urow{align-items:flex-start}
+.au-tx{min-width:0;flex:1}
+.au-tx b{overflow-wrap:anywhere}
+.au-tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;max-width:100%}
+.au-tx .au-m{margin-top:5px;font-family:var(--sans);font-size:11px;color:var(--dim);white-space:normal;line-height:1.6}
+.au-m .n{font-family:var(--mono);color:var(--ink)}
+html[dir="rtl"] .au-tx small[dir="ltr"]{text-align:right}
+html[dir="ltr"] .au-tx small[dir="ltr"]{text-align:left}
