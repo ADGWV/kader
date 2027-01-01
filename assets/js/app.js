@@ -920,10 +920,13 @@ function renderRanked() {
   if (!top.length) { $('rank-rows').innerHTML = ''; return; }
   $('rank-rows').innerHTML = top.map(function (item, i) {
     var thumb = item.cover || item.wide || '';
+    /* the same shape as a library row (cover, title, trailing mark) so the
+       titles line up across both sections, and the rank sits at the far end
+       as an index instead of taking the title's place */
     return '<a class="r" href="' + TP(item.id) + '">' +
-        '<span class="num" dir="ltr">' + esc(('0' + (i + 1)).slice(-2)) + '</span>' +
-        '<span class="t"><b>' + esc(name(item)) + '</b><small>' + chapterHtml(item) + '</small></span>' +
         '<span class="tile">' + (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" decoding="async" width="92" height="138">' : '') + '</span>' +
+        '<span class="t"><b>' + esc(name(item)) + '</b><small>' + chapterHtml(item) + '</small></span>' +
+        '<span class="rk" dir="ltr">' + esc(('0' + (i + 1)).slice(-2)) + '</span>' +
       '</a>';
   }).join('');
 }
