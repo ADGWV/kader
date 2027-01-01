@@ -2600,27 +2600,42 @@ function closeChSheet() {
 var MODAL = null, MODAL_BACK = null;
 
 /* ---------- the context menu ----------
-   Suppressed everywhere, on touch and on desktop, so a right-click or a long
-   press on a card does nothing. Left alone inside text fields and on the
-   title description, where it is the only way to copy or paste. */
+   Suppressed on every control, so a long press on a card, a row, a button, a
+   tab or a reader page does nothing. Left alone on reading text and inside
+   fields, where the system menu is the only way to copy, select all, paste or
+   share. */
+/* Is the thing under the finger text the visitor is meant to select? The
+   stylesheet already answers that: reading text is user-select:text, every
+   control is user-select:none. Ask the same question here instead of keeping a
+   second list, so a long press on a description, a title, a genre label, the
+   chapter name or an empty-state line opens the system menu with copy, select
+   all and share, while a press on a card, a row, a button, a tab, a dropdown,
+   an upload control or the reader's pages stays a press. */
+function textAt(el) {
+  if (!el || !el.closest) return false;
+  if (el.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""]')) return true;
+  var n = el, hops = 0;
+  while (n && n.nodeType === 1 && n !== document.documentElement && hops++ < 12) {
+    var cs = window.getComputedStyle(n);
+    var us = cs.userSelect || cs.webkitUserSelect || '';
+    if (us === 'text') return true;
+    if (us === 'none') return false;
+    n = n.parentElement;
+  }
+  return false;
+}
 function bindNative() {
   document.addEventListener('contextmenu', function (e) {
     /* touch only: on a fine pointer the browser menu stays, so a right-click
        can still open a card in a new tab */
     if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""]')) return;
-    if (t.closest('.tdesc')) return;
+    if (textAt(e.target)) return;
     e.preventDefault();
   });
   document.addEventListener('selectstart', function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest('input,textarea,[contenteditable="true"]')) return;
-    if (t.closest('.tdesc')) return;
     /* a stray drag inside a control must not start a selection either */
-    if (t.closest('a,button,.card3,.tab,.fchip,.dd,.rows,.adm-row,.tabbar,.sysbar')) e.preventDefault();
+    if (textAt(e.target)) return;
+    e.preventDefault();
   });
 }
 
