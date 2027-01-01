@@ -9,6 +9,7 @@
    Writes  ar/title/<id>/index.html and en/title/<id>/index.html next to index.html. */
 
 import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
+import { check as checkStamp } from './build-stamp.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -142,6 +143,13 @@ for (const lang of LANGS) {
     await rm(join(dir, name), { recursive: true, force: true });
     pruned++;
   }
+}
+/* the pages are copied from index.html, so a stale shell would copy a stale
+   build number into every one of them: refuse instead */
+const stamp = await checkStamp(ROOT);
+if (!stamp.ok) {
+  stamp.problems.forEach((p) => console.error('FAIL ' + p));
+  throw new Error('build stamp mismatch after generating title pages: run node tools/build-stamp.mjs');
 }
 console.log(`wrote ${written} page(s) for ${titles.length} title(s) into ${ROOT}/{ar,en}/title/<id>/index.html` +
   (pruned ? `, pruned ${pruned} stale page(s)` : ''));
