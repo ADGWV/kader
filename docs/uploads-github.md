@@ -6,8 +6,10 @@
 
 1. اللوحة تقرا الملف في المتصفح وتحوّله base64.
 2. تبعته `PUT https://api.github.com/repos/ADGWV/kader/contents/assets/uploads/<path>` بتوكن الأدمن.
-3. GitHub يعمل commit على `main`، والملف يبقى على `https://adgwv.github.io/kader/assets/uploads/<path>`.
+3. GitHub يعمل commit على `main`، والملف يبقى على `https://raw.githubusercontent.com/ADGWV/kader/main/assets/uploads/<path>` — الرابط ده بيقرا الملف لحظة ما الـcommit يتسجل، مش بعد إعادة بناء Pages.
 4. الرابط المطلق ده بيتحفظ في Firestore: `coverUrl`، `coverWideUrl`، أو مصفوفة `pages` في الشابتر.
+
+**الاحتياطي:** أي `<img>` في الموقع بيراقب فشل التحميل (listener واحد على `document` بوضع capture). لو رابط `raw` مافتحش — بعض الشبكات بتحجبه — الصورة بتتبدّل لوحدها بنفس المسار على `https://adgwv.github.io/kader/assets/uploads/…`، واللي بتبقى موجودة هناك بعد دقيقة من الـcommit. علامة `data-fb="1"` بتمنع أي حلقة لو الاتنين فشلوا. العناوين المحفوظة قبل كده بروابط دومين الموقع مش بتتغيّر وبتشتغل زي ما هي.
 
 مسار الملف: `assets/uploads/titles/<titleId>/<timestamp>-<rand>.<ext>`، وصفحات الشابتر: `assets/uploads/titles/<titleId>/chapters/<chapterNumber>/<timestamp>-<rand>.<ext>`. العنوان الجديد اللي لسه مش محفوظ بيستخدم `titles/_new`.
 
@@ -32,7 +34,7 @@
 
 - 3 ميجابايت للصورة الواحدة. الملف الأكبر بيترفض في المتصفح قبل أي رفع، والسبب مكتوب على الصورة نفسها.
 - كل صورة = commit واحد على `main`. رفع عشر صفحات = عشرة commits. ده مقصود: كل ملف مستقل، وفشل واحد مش بيوقف الباقي.
-- الصورة بتظهر بعد ما GitHub Pages يعيد البناء، خلال دقيقة تقريبًا. الحفظ في Firestore بيحصل فورًا، فممكن تلاقي الصورة مكسورة لدقيقة.
+- الصورة بتظهر فورًا بعد الرفع. لو `raw` اتأخر أو اتحجب عند حد، الاحتياطي على دومين الموقع بيغطي بعد دقيقة من الـcommit.
 - GitHub بيحذّر عند 1 جيجابايت في المستودع، وحد GitHub Pages حوالي 5 جيجابايت. صور مضغوطة بحجم 200–600 كيلو تكفي سنين.
 - الـworkflow `refresh-title-pages.yml` بيعمل commit لـ`ar` و`en` بس، فمش بيتعارض مع `assets/uploads`.
 
