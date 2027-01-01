@@ -26,7 +26,8 @@
 ├── index.html                      الصفحة الوحيدة: كل الشاشات كحاويات <main> مخفية، والهيدر وشريط التبويبات والبحث والنوافذ. حيّة.
 ├── 404.html                        صفحة GitHub Pages لأي مسار غير موجود. حيّة.
 ├── .nojekyll                       يمنع معالجة Jekyll على Pages. حيّة.
-├── build.json                      رقم البناء الوحيد في المشروع (27). حيّ.
+├── build.json                      رقم البناء الوحيد في المشروع (28). حيّ.
+├── firestore.rules                 قواعد Firestore كاملة، المصدر الوحيد من build 28. تُنشر يدويًا من Firebase Console.
 ├── build.js                        يدمج الصفحة في ملف واحد dist/kader-preview.html للفتح أوفلاين. أداة تطوير، ليست جزءًا من النشر.
 ├── README.md                       وصف المشروع والتشغيل والمسارات. حيّ.
 ├── assets/
@@ -40,10 +41,6 @@
 ├── docs/
 │   ├── SRS.md                      متطلبات النظام (هذا المستند رفيقه).
 │   ├── ARCHITECTURE.md             هذا الملف.
-│   ├── firestore-rules-reference.txt      نسخة مرجعية من القواعد وقت كتابتها (قد تتأخر عن القواعد المنشورة).
-│   ├── firestore-rules-stage2-add.txt     بلوك القواعد الخاص بالمرحلة 2.
-│   ├── firestore-rules-stage4-admin.txt   بلوك قواعد الأدمن.
-│   ├── firestore-rules-before-stage2.txt  نسخة ما قبل المرحلة 2، للرجوع.
 │   ├── storage-rules-stage4.txt           قواعد Storage (Storage غير مستخدم).
 │   └── uploads-github.md                  خطوات توكن الرفع.
 └── tools/
@@ -53,7 +50,10 @@
 ```
 
 ملاحظات على الملفات:
-- لا توجد نسخ rollback داخل المستودع. النسخ القديمة للسكربت (`app-24.js`، `app-25.js`، `app-26.js`) موجودة على فرع `main` المنشور كرجوع، لكنها ليست في هذه الشجرة ولا تدخل أي zip.
+- لا توجد نسخ rollback داخل المستودع. النسخ القديمة (`assets/js/app-24.js`، `app-25.js`، `app-26.js`، `assets/css/main-26.css`) اتشالت من `main` في build 28؛ الرجوع بقى على git history نفسه (`git show <commit>:assets/js/app.js`)، ومش موجودة في الشجرة ولا في أي zip.
+- `firestore.rules` في جذر المستودع هو المصدر الوحيد للقواعد من build 28. بيتنشر يدويًا: انسخ الملف كله والصقه في Firebase Console → Firestore → Rules → Publish. مافيش CI بينشره.
+- `tools/rules-tests/run.mjs` بيشغّل الإيموليتور ويجرّب القواعد كحالات مسماة (قراءة/كتابة حقيقية بهويات مختلفة). `tools/csp-hash.mjs` بيتأكد إن الـ CSP في `index.html` بيسمح للسكريبت الإنلاين بتاع أول رسم (لو السكريبت اتغير والهاش لأ، الصفحة بتفقد اللغة والثيم بصمت).
+- سياسة الأمان (CSP) في `<meta>` داخل `index.html`، ومنسوخة في صفحات العناوين مع هاش إضافي للسطر اللي بيحمل `KADER_BOOT`. مافيش wildcard في السياسة: المضيفين مكتوبين بالاسم.
 - `ar/title/` و`en/title/` مولّدة: لا تُحرَّر يدويًا، تُعاد بالـ generator أو بالـ workflow كل 30 دقيقة.
 
 ---
