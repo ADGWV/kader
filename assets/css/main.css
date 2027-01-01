@@ -92,6 +92,10 @@ html[lang="en"] .field input{font-family:var(--mono);font-size:13px}
 .gbadge{display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--ink);background:var(--ink);
   color:var(--bg);font-family:var(--mono);font-size:11px;font-weight:600;line-height:1}
 .who{display:flex;align-items:center;gap:12px;padding:16px}
+/* the name column gives way before the row does: a long email must never push
+   the sign-out button past the edge of a 360px phone */
+.who>span{min-width:0}
+.who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who .av{width:52px;height:52px;display:grid;place-items:center;background:var(--ink);color:var(--bg);
   font-family:var(--mono);font-weight:600;font-size:22px;flex:0 0 auto}
 .who b{display:block;font-family:var(--disp);font-weight:900;font-size:18px;line-height:1.3}
@@ -900,3 +904,50 @@ html[lang="en"] .gsec-h b,html[lang="en"] .cksec-h b{
 @media (prefers-reduced-motion:reduce){
   .fchip.more .ico{transition:none}
 }
+
+/* ============================================================
+   settings: the visitor's own page
+   ============================================================ */
+.lbl.sec{margin-top:26px}
+.setpane{padding:14px 16px 16px;margin-top:10px}
+.setfield + .setfield{margin-top:14px}
+.setlbl{display:block;font-family:var(--sans);font-weight:800;font-size:11px;color:var(--dim);margin-bottom:7px}
+/* a short list of choices, drawn here: never a native picker */
+.seg{display:flex;border:2px solid var(--ink);background:var(--panel)}
+.seg-b{flex:1 1 0;min-width:0;padding:9px 4px;border:0;background:none;color:var(--ink);
+  font-family:var(--sans);font-weight:800;font-size:11.5px;line-height:1.2;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background-color 140ms ease,color 140ms ease}
+.seg-b + .seg-b{border-inline-start:2px solid var(--line)}
+.seg-b.on{background:var(--ink);color:var(--bg)}
+.seg-b:active{background:var(--panel2)}
+html[lang="en"] .seg-b{font-family:var(--mono);font-weight:600;font-size:10.5px;letter-spacing:.06em}
+.setnote{margin:10px 0 0;font-size:11.5px;line-height:1.75;color:var(--dim)}
+.setpane .setnote + .setnote{margin-top:4px;opacity:.8}
+.setpane .field:first-of-type{margin-top:14px}
+.setpane .btn{margin-top:12px}
+.setpane .btn + .btn{margin-top:10px}
+/* an empty message line should not leave a gap */
+.upmsg:empty{display:none}
+/* the avatar carries a photo when there is one */
+.who .av.has{padding:0;overflow:hidden}
+.who .av img{width:100%;height:100%;object-fit:cover;display:block}
+.sq .ini-img{width:28px;height:28px;object-fit:cover;display:block}
+
+/* ============================================================
+   the reader honours its three settings
+   ============================================================ */
+/* fit height: the page box is a full screen and the art is contained in it */
+html[data-rd-size="height"] .rdpages img{
+  width:100%;height:calc(100vh - 58px);max-width:100%;
+  object-fit:contain;object-position:center;
+}
+html[data-rd-size="medium"] .rdpages img{max-width:min(86%,680px)}
+html[data-rd-mode="page"]{scroll-snap-type:y mandatory}
+html[data-rd-mode="page"] .rdpages img{
+  margin:0 auto;scroll-snap-align:start;scroll-margin-top:58px;
+}
+html[data-rd-mode="page"] .rdend{scroll-snap-align:end}
+html[data-rd-dir="rtl"] .rdbar{direction:rtl}
+html[data-rd-dir="ltr"] .rdbar{direction:ltr}
+html[data-rd-dir="ltr"] .rdnav{flex-direction:row-reverse}
