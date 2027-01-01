@@ -486,3 +486,258 @@ html[lang="en"] .srchbar input{font-family:var(--mono);font-size:13px}
   .sel{flex:0 0 170px}
   .card3 .cmeta{font-size:10.5px}
 }
+
+/* ============================================================
+   stage 4: admin panel
+   same chrome: 2px rules, mono numerals, no radius, no shadow blur
+   ============================================================ */
+.adm{max-width:860px;margin:0 auto;padding-bottom:96px}
+.adm .back{margin-top:14px}
+.admpane{padding:16px 14px 18px;margin-top:10px}
+.admpane .field{margin-top:14px}
+.admpane .field:first-child{margin-top:0}
+.admpane textarea,.admpane select{
+  width:100%;background:var(--panel2);border:2px solid var(--line);color:var(--ink);
+  font-family:var(--sans);font-size:13px;line-height:1.7;padding:10px;border-radius:0
+}
+.admpane select{font-weight:800;font-size:12.5px;appearance:none}
+.admpane textarea{resize:vertical}
+.admpane textarea:focus,.admpane select:focus{outline:none;border-color:var(--ink)}
+.admpane .msg{margin-top:14px;font-size:12.5px;line-height:1.7;color:var(--body);min-height:0}
+.admpane .msg.bad{color:var(--acc)}
+.frow2{display:grid;grid-template-columns:104px 1fr;gap:10px;margin-top:0}
+.frow2 .field{margin-top:0}
+.ups{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+@media (min-width:620px){.ups{grid-template-columns:210px 1fr;align-items:start}}
+.upbox{padding:10px}
+.uplbl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  font-family:var(--sans);font-weight:800;font-size:11.5px;color:var(--ink)}
+.uplbl small{font-family:var(--mono);font-weight:500;font-size:10px;color:var(--dim);direction:ltr}
+.upprev{margin-top:8px;border:2px solid var(--line);background:var(--panel2);overflow:hidden;
+  display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:10.5px}
+.upprev.p23{aspect-ratio:2/3;max-width:172px}
+.upprev.p169{aspect-ratio:16/9}
+.upprev img{display:block;width:100%;height:100%;object-fit:cover}
+.upctl{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.upbar{height:8px;border:1px solid var(--line);background:var(--panel2);margin-top:9px}
+.upbar i{display:block;height:100%;width:0;background:var(--acc)}
+.upmsg{margin-top:6px;font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--dim);
+  min-height:14px;word-break:break-word}
+.upmsg.ok{color:var(--body)}
+.upmsg.bad{color:var(--acc)}
+.btn.sm{padding:7px 10px;font-size:11px;box-shadow:3px 3px 0 var(--sh)}
+.admwide{width:100%;justify-content:center;margin-top:18px}
+.admrows{border:2px solid var(--line);background:var(--panel);margin-top:12px}
+.adm-row{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;
+  padding:10px;border-bottom:1px solid var(--line)}
+.adm-row:last-child{border-bottom:0}
+.aart{display:block;width:42px;aspect-ratio:2/3;border:1px solid var(--line);background:var(--panel2);overflow:hidden}
+.aart img{display:block;width:100%;height:100%;object-fit:cover}
+.atx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.atx b{font-family:var(--sans);font-weight:800;font-size:12.5px;line-height:1.4}
+.atx small{font-size:10.5px;color:var(--dim);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atx small.n{font-family:var(--mono)}
+.aact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.del{color:var(--acc);border-color:var(--acc)}
+.chrow{grid-template-columns:40px 1fr auto}
+.arn{font-family:var(--mono);font-size:12px;color:var(--acc);border:1px solid var(--line);
+  text-align:center;padding:5px 0}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;
+  margin-top:10px;border:2px dashed var(--line);padding:8px;min-height:66px;align-content:start}
+.strip>.quiet{border:0;padding:8px 0}
+.ptile{border:2px solid var(--line);background:var(--panel2);min-width:0}
+.ptile.ok{border-color:var(--ink)}
+.ptile.up{border-style:dashed}
+.ptile.err{border-color:var(--acc)}
+.tart{aspect-ratio:2/3;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tart img{display:block;width:100%;height:100%;object-fit:cover}
+.tpct{position:absolute;inset-inline:0;bottom:0;background:var(--veil);color:var(--ink);
+  font-size:11px;text-align:center;padding:3px 0}
+.tbad{font-family:var(--mono);font-size:18px;color:var(--acc)}
+.tctl{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);
+  background:var(--panel)}
+.tctl button{border:0;background:none;color:var(--ink);font-family:var(--mono);font-size:14px;
+  line-height:1;padding:7px 6px;min-width:26px;cursor:pointer}
+.tctl button:disabled{color:var(--dim);opacity:.35;cursor:default}
+.tctl .tdel{color:var(--acc);font-size:15px}
+.tn{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.terr{margin:0;padding:4px 5px 6px;font-family:var(--mono);font-size:9.5px;line-height:1.45;
+  color:var(--acc);word-break:break-word;border-top:1px solid var(--line)}
+
+/* ---------- the dropdown ---------- */
+.dd{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dd.grow{flex:1 1 0}
+.dd-lab{font-family:var(--sans);font-weight:800;font-size:10px;color:var(--dim)}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  border:2px solid var(--ink);background:var(--panel);color:var(--ink);
+  font-family:var(--sans);font-weight:800;font-size:12px;padding:8px 9px;border-radius:0;
+  text-align:start;cursor:pointer;min-height:38px;line-height:1.4}
+html[lang="en"] .dd-btn{font-family:var(--mono);font-weight:600;font-size:11.5px}
+.dd-btn:focus-visible,.dd.open .dd-btn{outline:none;border-color:var(--acc)}
+.dd-btn .ico{width:10px;height:10px;flex:0 0 auto;color:var(--dim)}
+.dd.open .dd-btn .ico{color:var(--ink)}
+.dd-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:70;min-width:100%;
+  background:var(--panel);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--sh2);
+  padding:4px;max-height:58vh;overflow:auto}
+.dd-menu.up{top:auto;bottom:calc(100% + 6px)}
+.dd-menu:focus{outline:none}
+.dd-opt{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;
+  font-family:var(--sans);font-weight:800;font-size:12px;color:var(--body);line-height:1.5}
+html[lang="en"] .dd-opt{font-family:var(--mono);font-weight:600;font-size:11.5px}
+.dd-opt .dd-mk{width:6px;height:6px;flex:0 0 auto;background:transparent}
+.dd-opt:hover,.dd-opt:focus{outline:none;background:var(--panel2);color:var(--ink)}
+.dd-opt.on{background:var(--ink);color:var(--bg)}
+.dd-opt.on .dd-mk{background:var(--acc)}
+
+/* ============================================================
+   press and selection
+   A control never selects text and never shows Android's grey
+   flash; it answers a press with a short tighten instead.
+   Reading content stays selectable.
+   ============================================================ */
+/* the whole document is unselectable by default; only reading prose opts back in */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{-webkit-tap-highlight-color:transparent}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+a,button,.tab,.fchip,.dd,.dd-btn,.dd-opt,.dd-lab,.sel,.lbl,.lbl b,.chips>span,.chips>a,.gen a,
+.card3,.card3 .nm,.card3 .cmeta,.rows .r,.rows .r *,.adm-row,.adm-row *,.sq,.nav a,.tabbar,
+.sysbar,.upctl,.upctl *,.uplbl,.atx b,.atx small,.tctl,.tctl *,.strip,.fclear,.field>label,
+.logo,.brand,.who,.back,.state b,.state .kick,.rdtop,.rdcount,.rdnav,.hsearch,.srchbar,
+.authtabs button,.tag,.cont .in,.cont .in *,.ptile,.ptile *,.uplbl small{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+/* the words you actually read stay selectable: the description, and nothing else */
+.tdesc,.tdesc *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+.card3,.fchip,.btn,.tab,.dd-btn,.rows .r,.gen a,.sq,.nav a,.fclear,.tctl button,.cont .in,
+.lbl .chip,.authtabs button,.upctl label{
+  transition:transform 140ms cubic-bezier(.2,.7,.3,1),border-color 140ms ease,color 140ms ease,
+             box-shadow 140ms ease,background-color 140ms ease;
+  touch-action:manipulation
+}
+.card3:active,.fchip:active,.btn:active,.tab:active,.dd-btn:active,.rows .r:active,
+.gen a:active,.sq:active,.nav a:active,.fclear:active,.tctl button:active,.cont .in:active,
+.lbl .chip:active,.authtabs button:active,.upctl label:active{
+  transform:scale(.97);border-color:var(--acc)
+}
+.btn:active{transform:translate(1px,1px) scale(.97);box-shadow:none}
+.card3:active .art{border-color:var(--acc)}
+.card3:active .nm{color:var(--acc)}
+.tab:active{transform:scale(.94)}
+.dd-opt:active{background:var(--ink);color:var(--bg)}
+
+@media (prefers-reduced-motion:reduce){
+  .card3,.fchip,.btn,.tab,.dd-btn,.rows .r,.gen a,.sq,.nav a,.fclear,.tctl button,.cont .in,
+  .lbl .chip,.authtabs button,.upctl label{
+    transition:border-color 90ms ease,color 90ms ease,background-color 90ms ease
+  }
+  .card3:active,.fchip:active,.btn:active,.tab:active,.dd-btn:active,.rows .r:active,
+  .gen a:active,.sq:active,.nav a:active,.fclear:active,.tctl button:active,.cont .in:active,
+  .lbl .chip:active,.authtabs button:active,.upctl label:active{
+    transform:none;border-color:var(--acc);color:var(--acc)
+  }
+  .btn:active{box-shadow:none}
+  .card3:active .nm{color:var(--acc)}
+}
+
+/* ============================================================
+   native surfaces, replaced
+   ============================================================ */
+html,body{overscroll-behavior-y:none}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+::-webkit-scrollbar-corner{background:transparent}
+.dd-menu,.strip,.sheet .res{-webkit-overflow-scrolling:touch}
+
+:focus-visible{outline:2px solid var(--acc) !important;outline-offset:2px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:1px}
+
+/* autofill: the browser's yellow surface is replaced with the site's own */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,
+input:-webkit-autofill:active,textarea:-webkit-autofill{
+  -webkit-box-shadow:0 0 0 1000px var(--panel2) inset;
+  -webkit-text-fill-color:var(--ink);caret-color:var(--ink);
+  transition:background-color 99999s ease-out 0s
+}
+
+/* ---------- checkbox ---------- */
+.ckgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 10px;margin-top:4px}
+@media (min-width:620px){.ckgrid{grid-template-columns:repeat(3,1fr)}}
+.ck{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;min-height:34px;
+  font-family:var(--sans);font-weight:800;font-size:11.5px;color:var(--body);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ck-in{position:absolute;width:1px;height:1px;opacity:0;margin:0;pointer-events:none}
+.ck-box{flex:0 0 auto;width:17px;height:17px;border:2px solid var(--line);background:var(--panel2);
+  position:relative;transition:border-color 140ms ease,background-color 140ms ease}
+.ck-in:checked+.ck-box{background:var(--ink);border-color:var(--ink)}
+.ck-in:checked+.ck-box::after{content:"";position:absolute;inset:3px;background:var(--acc)}
+.ck-in:focus-visible+.ck-box{outline:2px solid var(--acc);outline-offset:2px}
+.ck-in:disabled+.ck-box{opacity:.4}
+.ck:active .ck-box{border-color:var(--acc)}
+.ck-in:checked+.ck-box+.ck-t{color:var(--ink)}
+.ck-t{line-height:1.4}
+
+/* ---------- radio (same language, ready for the next form) ---------- */
+.rd{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;font-family:var(--sans);
+  font-weight:800;font-size:11.5px;color:var(--body);-webkit-user-select:none;user-select:none}
+.rd-in{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.rd-box{flex:0 0 auto;width:17px;height:17px;border:2px solid var(--line);background:var(--panel2);position:relative}
+.rd-in:checked+.rd-box{border-color:var(--ink)}
+.rd-in:checked+.rd-box::after{content:"";position:absolute;inset:3px;background:var(--ink)}
+.rd-in:focus-visible+.rd-box{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---------- switch ---------- */
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:34px;
+  font-family:var(--sans);font-weight:800;font-size:11.5px;color:var(--body);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sw-in{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.sw-tr{flex:0 0 auto;width:42px;height:22px;border:2px solid var(--line);background:var(--panel2);
+  position:relative;transition:border-color 140ms ease,background-color 140ms ease}
+.sw-tr i{position:absolute;top:2px;inset-inline-start:2px;width:14px;height:14px;background:var(--dim);
+  transition:transform 140ms cubic-bezier(.2,.7,.3,1),background-color 140ms ease}
+.sw-in:checked+.sw-tr{border-color:var(--ink)}
+.sw-in:checked+.sw-tr i{background:var(--acc);transform:translateX(20px)}
+html[dir="rtl"] .sw-in:checked+.sw-tr i{transform:translateX(-20px)}
+.sw-in:focus-visible+.sw-tr{outline:2px solid var(--acc);outline-offset:2px}
+.sw-in:disabled+.sw-tr{opacity:.4}
+.sw-t{line-height:1.4}
+
+/* ---------- number stepper ---------- */
+.num{display:flex;align-items:stretch;border:2px solid var(--ink);background:var(--panel);height:40px}
+.num button{width:38px;border:0;background:var(--panel2);color:var(--ink);font-family:var(--mono);
+  font-size:15px;line-height:1;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}
+.num button:active{background:var(--acc);color:var(--acc-ink)}
+.num button:disabled{color:var(--dim);cursor:default}
+.num input{flex:1;min-width:0;border:0;border-inline:2px solid var(--line);background:var(--panel);
+  color:var(--ink);font-family:var(--mono);font-weight:600;font-size:13px;text-align:center;padding:0}
+.num input:focus{outline:none;background:var(--panel2)}
+
+/* ---------- skeleton ---------- */
+.skelgrid{margin-top:12px}
+.skel{aspect-ratio:2/3;border:2px dashed var(--line);background:var(--panel2);position:relative;overflow:hidden}
+.skel i{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,var(--sh) 50%,transparent 70%);
+  transform:translateX(-100%);animation:sk 1.5s linear infinite}
+@keyframes sk{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.skel i{animation:none;opacity:.4;transform:none}}
+
+/* ---------- confirm dialog ---------- */
+#modal{z-index:80}
+#modal .box{max-width:420px}
+#modal .res{padding:16px 14px 4px}
+.mtext{margin:0;font-family:var(--sans);font-size:13px;line-height:1.8;color:var(--body)}
+.mdetail{margin:8px 0 0;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--dim);word-break:break-word}
+.mact{display:flex;gap:8px;padding:14px}
+.mact .btn{flex:1;justify-content:center}
+.btn.danger{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.danger:active{background:var(--acc);color:var(--acc-ink)}
+
+/* the form labels above are display:block; these two are flex rows */
+label.ck,label.sw{display:flex;align-items:center}
+.ck-box{display:block;width:18px;min-width:18px;height:18px}
+.sw-tr{display:block}
+.ck-t,.sw-t{display:block;min-width:0}
