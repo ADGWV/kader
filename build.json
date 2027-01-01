@@ -1,4 +1,0 @@
-{
-  "build": 18,
-  "note": "the one place the build number lives: tools/build-stamp.mjs writes it into index.html (meta + asset query) and assets/js/app.js, and --check fails when they disagree"
-}
