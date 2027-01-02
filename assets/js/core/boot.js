@@ -18,7 +18,7 @@ import { migratePhoto } from '../views/settings.js';
 import { BASE } from './config.js';
 import { T, name } from './i18n.js';
 import { pathRoute, route } from './router.js';
-import { AUTO, BOOTERR, BUILD, DOC, ME, SHELL_NEEDS, STATIC_DOC, applyTheme, isArr, lsGet, lsJSON, lsSet, setBOOTERR, setDOC, setSTATIC_DOC, state } from './state.js';
+import { AUTO, BOOTERR, BUILD, DOC, ENTRY_BUILD, ME, SHELL_NEEDS, STATIC_DOC, applyTheme, isArr, lsGet, lsJSON, lsSet, setBOOTERR, setDOC, setSTATIC_DOC, state } from './state.js';
 
 
 /* ---------- boot ---------- */
@@ -35,6 +35,10 @@ function staleShell() {
 function shellMismatch() {
   var m = document.querySelector('meta[name="kader-build"]');
   var v = m ? String(m.getAttribute('content') || '') : '';
+  /* the entry is fetched by a per-build URL, so ENTRY_BUILD is always the newest
+     number on the page; the modules are stable URLs and may come from cache */
+  if (v && ENTRY_BUILD && v !== ENTRY_BUILD) return 'shell ' + v + ' / entry ' + ENTRY_BUILD;
+  if (ENTRY_BUILD && BUILD !== ENTRY_BUILD) return 'cached module ' + BUILD + ' / entry ' + ENTRY_BUILD;
   if (v && v !== BUILD) return 'shell ' + v + ' / script ' + BUILD;
   for (var i = 0; i < SHELL_NEEDS.length; i++) {
     if (!document.getElementById(SHELL_NEEDS[i])) return 'shell missing #' + SHELL_NEEDS[i];
