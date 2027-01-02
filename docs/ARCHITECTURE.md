@@ -1,6 +1,6 @@
 # ARCHITECTURE — كادر (KADER)
 
-الإصدار: build 37 · يناير 2027
+الإصدار: build 38 · يناير 2027
 هذا المستند يوصف المشروع كما هو منشور فعلًا، مش كما يُفترض أن يكون. كل رقم وكل مسار وكل اسم دالة هنا مقروء من المستودع نفسه.
 
 ---
@@ -11,7 +11,7 @@
 
 | الطبقة | ما هي | أين |
 |---|---|---|
-| الواجهة | `index.html` (القشرة) + ملف سكربت واحد `assets/js/app-<N>.js` (حوالي 370 KB) + ملف تنسيق واحد `assets/css/main-<N>.css` (حوالي 89 KB) | المستودع، تُخدم من GitHub Pages |
+| الواجهة | `index.html` (القشرة) + دخول واحد `assets/js/app-<N>.js` (1.3 KB) يستورد 36 وحدة تحت `assets/js/core|data|ui|views` (حوالي 407 KB إجمالًا) + ملف تنسيق واحد `assets/css/main-<N>.css` (حوالي 89 KB) | المستودع، تُخدم من GitHub Pages |
 | البيانات والهوية | Firestore + Firebase Auth عبر REST مباشرة | مشروع `vanitas-manga` |
 | الصور | ملفات داخل المستودع نفسه تحت `assets/uploads/` | تُرفع بـ GitHub Contents API |
 
@@ -19,13 +19,20 @@
 
 ### من build 37: السكربت وحدة ES
 
-- القشرة بتحمّل السكربت بـ `<script type="module" src="assets/js/app-<N>.js?v=<N>">`. الملف واحد زي ما هو، لكن المتصفح بيشغّله كوحدة: مؤجّل بعد تحليل الصفحة، وصارم، ومحلي النطاق.
+- القشرة بتحمّل السكربت بـ `<script type="module" src="assets/js/app-<N>.js?v=<N>">`. وقتها كان الملف واحدًا زي ما هو، لكن المتصفح بقى بيشغّله كوحدة: مؤجّل بعد تحليل الصفحة، وصارم، ومحلي النطاق. (من build 38 بقى جراف وحدات — البند اللي بعده.)
 - جذر الموقع `BASE` بقى بيتحسب من `import.meta.url` بدل `document.currentScript`، لأن الأخير بيبقى `null` جوه الوحدة. ده نفس الخطأ اللي كسر بناء 24 لما اتغير اسم السكربت.
 - صفحاﺕ العناوين في `ar/title/` و`en/title/` بتتولد من `index.html` كقالب، فبتحمل نفس الوسم مع مسار `../../../assets/js/`. والوحدة بتحل استيراداتها بالنسبة لمكان الملف نفسه، فعمق الصفحة مش مهم.
 - بوابة البناء `tools/check-module.mjs` بقت شرط قبل أي نشر: بتنسخ الملف لنسخة `.mjs` وتشغّل عليه `node --check` (تحليل حقيقي كوحدة ES)، وبعدها بتستورد الملف فعلًا في jsdom بقشرة `index.html` الحقيقية وشبكة موقوفة، وبتتأكد إنه وصل لأول رسم، وإن الثيم واللغة اتطبقوا، وإن التحميل وصل للشبكة، وإن مفيش خطأ ولا rejection. كود الخروج لازم يكون 0.
 - الهارنس (`site-check.mjs`) لسه بيستبدل تعبير `import.meta.url` بعنوان ثابت للاختبارات المسوقة جوه vm، لكنه بقى بيشغّل البوابة الأول: هارنس أخضر بلا بوابة مش أخضر. لو jsdom مش مثبّت البوابة بتطبع SKIP، والهارنس بيفشل وقتها - التخطي مش نجاح.
 - أول نشر للوحدة فشل على الموقع الحقيقي: `fsCreate` و`fsDelete` كانوا معرّفين مرتين على المستوى الأعلى. السكربت الكلاسيكي بيسمح بالتكرار (التعريف الأخير بيكسب)، لكن نطاق الوحدة معجمي، فالتكرار بقى خطأ صياغة والصفحة بقت فاضية. اتشال التعريف الأول من الاتنين، والتاني - اللي كان شغّال فعلًا - اتساب زي ما هو، فالسلوك ما اتغيرش.
 - التقسيم لملفات (core/data/ui/views + تنسيق مقسّم) هو الخطوة الجاية، ولسه **مش** منشور. المستند ده لازم يتحدّث في نفس البناء اللي بيتقسم فيه، مش قبله.
+
+### من build 38: الوحدات
+
+- المنطق انقسم على 36 وحدة تحت `assets/js/`، والدخول `app-38.js` بقى 31 سطرًا: استيرادات، ومستمعا الخطأ، ونداء `boot()`.
+- مافيش bundler ولا خطوة بناء: المتصفح بيحل الاستيرادات النسبية بنفسه. كل ملف تحت 46 KB، فالحد اللي كان بيوجع في محرّر GitHub (262,145 بايت للملف) بقى مش موجود.
+- الكود نفسه ما اتغيرش: 538 تعريفًا على المستوى الأعلى اتأكد إنها موجودة حرفيًا في `app-37.js` بعد عكس التعديلين الميكانيكيين الوحيدين (بادئة `export`، ونداء الـ setter). الأرقام في القسم 3.4.
+- تنسيق الصفحة لسه ملف واحد `main-<N>.css` زي ما هو؛ تقسيمه مش في هذا البناء.
 
 ---
 
@@ -42,7 +49,14 @@
 ├── README.md                       وصف المشروع والتشغيل والمسارات. حيّ.
 ├── assets/
 │   ├── css/main.css                كل التصميم: توكنز الثيمين، المكوّنات، نظام الأزرار والحقول (stage 26)، الإيقاع (stage 27).
-│   ├── js/app.js                   كل المنطق. التفصيل في القسم 3.
+│   ├── js/app-<N>.js               الدخول: استيرادات + آخر أربع سطور فقط. التفصيل في القسم 3.
+│   ├── js/core/                    config · i18n · genres · state · router · boot
+│   ├── js/data/                    firestore · auth · slugs · handles · roles · follow · moderation ·
+│   │                               notifications · comments · reports · reader · birth · github · archive · library
+│   ├── js/ui/                      dom · components · events · pull-refresh
+│   ├── js/views/                   home · explore · search · title · reader · profile · account · settings ·
+│   │                               admin · admin-upload · notifications  (شاشة لكل وحدة)
+│   └── js/app-<N-1>.js…            ملفات البناءات السابقة (ملف واحد لكل بناء) باقية زي ما هي، ماتحذفتش.
 │   ├── fonts/                      Kufam-900 (خط العرض) + Kufam-OFL.txt + Cairo-900 (بديل) + Almarai 400/800 + PlexMono 400/600.
 │   ├── og.png                      صورة المشاركة الافتراضية.
 │   └── uploads/                    الصور المرفوعة من لوحة الإدارة: avatars/، titles/<id>/chapters/<n>/، titles/_new/.
@@ -71,33 +85,76 @@
 
 ---
 
-## 3. خريطة `assets/js/app.js`
+## 3. خريطة الوحدات (build 38)
 
-ملف واحد بـ 6,848 سطرًا. الترتيب داخله ثابت، والكتل الكبيرة معلّمة بتعليقات `/* ==== */`:
+المنطق مش ملف واحد من build 38. الدخول `assets/js/app-38.js` (31 سطرًا، 1.3 KB) وفيه استيرادات وأربع سطور تنفيذ فقط، والباقي 36 وحدة تحت `assets/js/`. المتصفح هو اللي بيحل الاستيرادات: مافيش npm، ولا bundler، ولا خطوة بناء، ولا حتى `import maps`.
 
-| # | القسم | السطور (تقريبًا) | أهم ما فيه |
-|---|---|---|---|
-| 1 | التهيئة والثوابت | 1–60 | `BASE` (جذر الموقع، يُشتق من مسار `/assets/js/` لا من اسم الملف)، `FIREBASE`، `BUILD` |
-| 2 | قاموس النصوص `I18N` | 26–1050 | 457 مفتاحًا لكل لغة، `T()` يرجّع القاموس الحالي |
-| 3 | الحالة والتخزين المحلي | 1054–1200 | `state` (lang/theme/titles/loaded…)، `lsGet/lsSet/lsJSON`، `byId`، `show` |
-| 4 | أدوات | 1200–1600 | `esc`, `num`, `fmtDate`, `normAr`, `fieldVal`, `mapDoc`, `mapUser`, `mapComment` |
-| 5 | قراءة Firestore | 1600–2060 | `fsDocs`, `fsGet`, `fsWrite`, `fsPatch`, `fsCreate`, `fsCreateId`, `fsErr`, `loadLive`, `getTitle`, `getChapters`, `getUser` |
-| 6 | الراوتر | 1900–2160 | `parseRoute`, `pathFor`, `canon`, `go`, `moveToSlug`, `titleHref`, `U` |
-| 7 | الصفحة الرئيسية | 2060–2290 | `viewHome`, `cardHtml`, `renderContinue`, `lastRead` |
-| 8 | الحسابات | 2290–2690 | `IDP`، `signIn/signUp/signOut`، `token`، `loadDoc`، `syncDoc`، `mergeLocal`، `accountHtml` |
-| 9 | الأعضاء والمتابعة | 2690–3000 | `loadFollowing`، `follow`، `userHtml`، `viewUser`، `viewFollowers`، `profileListsHtml`، `loadProfileComments` |
-| 10 | الإعدادات | 3677–3900 | `settingsHtml`، `bindSettings`، `saveName`، `savePhoto`، `saveHandle`، `checkHandle`، `saveBirth`، `quotaLine` |
-| 11 | صفحة العنوان | 3900–4400 | `titlePageHtml`، `loadComments`، `commentHtml`، `postComment`، `postReply`، `toggleLike` |
-| 12 | القارئ | 4400–5140 | `viewReader`، `openReader`، `RDS` (اتجاه/حجم/وضع)، شريط التقدم، scroll-snap |
-| 13 | الأسطح الأصلية | 5138–5290 | `modal`، `toast`، `confirmBox`، منع قائمة المتصفح على عناصر الموقع |
-| 14 | القائمة المنسدلة | 5287–5450 | `ddHtml`، `ddOpen` — بديل كامل لـ `<select>` |
-| 15 | لوحة الإدارة | 5446–6330 | `viewAdmin`، `adTitleHtml`، `adSaveTitle`، `adSaveChapter`، `uploadFile`، `ghPut`، `ghTest`، `adDeleteTitle`، `sweepTitleFromLists`، `claimSlug` |
-| 16 | شاشة الأعضاء والبلاغات | 6332–6700 | `loadUsers`، `auList`، `repRowsHtml`، `loadReportPeople`، `resetQuota`، `showMemberBirth` |
-| 17 | الإقلاع | 6690–6848 | `boot`، `refreshTitles`، `pruneStale`، `staleShell`، ربط الأحداث العامة |
+### 3.1 قواعد الوحدات
 
-قواعد التنقل لملف بهذا الحجم: ابحث عن اسم الدالة (كل الدوال top-level، بلا namespaces)، وكل شاشة لها `view<Name>()` + `<name>Html()`، وكل `bind<Name>()` يربط أحداثها.
+- كل وحدة ملف ES module عادي. استيراداتها نسبية وبامتداد `.js` صريح (`import { state } from '../core/state.js';`) — المتصفح مش بيخمّن الامتداد.
+- كل استيراد بالاسم. مافيش `export default` ولا `import *`.
+- **وحدة واحدة تملك كل قيمة متغيرة على مستوى الوحدة.** الربط المستورد في ES modules للقراءة فقط، فالوحدة التانية اللي عايزة تغيّر القيمة بتنادي الـ setter اللي الوحدة المالكة بتصدّره: `setDOC`, `setME`, `setBOOTERR`, `setRD`, … الـ setters في آخر الملف اللي بيصدّرها، ومكتوب فوقها إن ده مكان الكتابة الوحيد من بره. القيمة نفسها في مكانها؛ اللي بيتغير إن الكتابة بتمر بدالة.
+- الدوائر مسموحة ومقصودة (الراوتر بيستورد الواجهات، والواجهات بتستورد الراوتر). ده آمن هنا لأن كل الوحدات بتعرّف دوال و`var` بس، ومفيش كود بيشتغل وقت التقييم غير `boot()` في آخر الدخول — بعد ما كل الوحدات اتقيّمت.
+- `var BUILD` في `core/state.js` وبس. `tools/build-stamp.mjs` بيلاقيه بالبحث في الوحدات ومش بيفترض اسم ملف، و`--check` بيفشل لو لقاه في أكتر من وحدة أو في ولا واحدة.
+- القشرة بتحمّل الدخول فقط: `<script type="module" src="assets/js/app-<N>.js?v=<N>">`. أي وحدة تانية بتوصل عن طريق الاستيراد، مش عن طريق وسم سكربت.
 
----
+### 3.2 الوحدات
+
+| الوحدة | السطور | إيه فيها |
+|---|---|---|
+| `app-38.js` (الدخول) | 31 | استيرادات، مستمعا `error` و`unhandledrejection`، ونداء `boot()` |
+| `core/config.js` | 32 | `FIREBASE`, `FS_TITLES`, `BASE` (من `import.meta.url`) |
+| `core/i18n.js` | 1105 | قاموس `I18N` بكل مفتاح في اللغتين، `T()`, `name/desc/gname`, `applyLang`, `switchLang` |
+| `core/genres.js` | 102 | جدول التصنيفات، الإملاءات البديلة، `normStr/normGenre` |
+| `core/state.js` | 291 | كل المتغيرات الحيّة: `state`, `ME`, `DOC`, `SESS`, `TCACHE`, `RDS`, `AD`, `BOOTERR`, `BUILD`, … + `lsGet/lsSet/lsJSON`, `applyTheme` |
+| `core/router.js` | 275 | `L`, `parseRoute`, `pathFor`, `canon`, `route`, `setView`, `setMeta`, `go`, `openReader`, `U`, `profilePath` |
+| `core/boot.js` | 109 | `boot`, `step`, `showBootError`, `staleShell`, `shellMismatch`, `selfHeal` |
+| `data/firestore.js` | 381 | REST: `fsGet`, `fsWrite`, `fsCommit`, `fsSend`, `fsCreate/fsPatch/fsDelete`, `fieldVal`, `mapDoc`, `mapUser`, `deniedSay`, `loadDoc/putDoc/syncDoc` |
+| `data/auth.js` | 272 | `doGoogle`, `loadFb`, `token`, `loadSession/clearSession`, `doSignIn/doSignUp/doReset`, `addEmail`, `ensurePrivateAccount` |
+| `data/slugs.js` | 106 | `slugifyTitle`, `titleSlug`, `resolveTitleKey`, `claimSlug`, `moveToSlug`, `allTitles` |
+| `data/handles.js` | 197 | `suggestHandle`, `validHandle`, `claimHandle`, `handleQuota`, `resolveProfile`, `checkHandle` |
+| `data/roles.js` | 111 | `ROLE_DEFS`, `effRole`, `myRole`, `canPanel/canModerate/canPublish`, `isAdmin` |
+| `data/follow.js` | 118 | `loadFollowing`, `followUser`, `followCount`, `paintFollow` |
+| `data/moderation.js` | 225 | `setBanned`, `purgeMember`, `countAll`, `recountMine`, `pruneStale`, `sweepTitleFromLists` |
+| `data/notifications.js` | 133 | `notifyUser`, `notifyListOwners`, `loadNotifs`, `notifRows`, `markAllRead` |
+| `data/comments.js` | 95 | `mapComment`, `loadComments`, `fetchCommentsFor`, `paintProfileComments` |
+| `data/reports.js` | 193 | `submitReport`, `loadReports`, `repRowsHtml`, `resolveReport`, `deleteReport` |
+| `data/reader.js` | 158 | `readState`, `isRead/setRead`, `bm*` (العلامات), `saveProgress`, `restorePage`, `applyReaderSet` |
+| `data/birth.js` | 75 | `birthAge`, `checkBirth`, `loadBirth`, `birthLine` |
+| `data/github.js` | 221 | `ghToken`, `ghApi`, `ghPut`, `uploadFile`, `webpBlob`, `imgFallback` |
+| `data/archive.js` | 97 | قراءة zip في المتصفح: `zipList`, `zipRead`, `unzipPages` |
+| `data/library.js` | 51 | `loadLive`, `load` — تحميل قائمة العناوين |
+| `ui/dom.js` | 92 | `$`, `esc`, `num`, `nnum`, `byId`, `show`, `toast`, `copyText`, `readForm` |
+| `ui/components.js` | 401 | `renderNav`, `rowHtml`, `card3Html`, `gridHtml`, `segHtml`, `dd*` (القائمة المنسدلة), `confirmBox`, `bindModal`, `skelHtml` |
+| `ui/events.js` | 447 | `bind()` (كل المستمعين) و`bindAdmin()` |
+| `ui/pull-refresh.js` | 142 | `ptr*` — السحب للتحديث |
+| `views/home.js` | 252 | `render`, `renderHero`, `renderContinue`, `renderLatest`, `renderLibrary`, `renderRanked`, `renderGenres`, `renderEmpty` |
+| `views/explore.js` | 116 | `exploreHtml`, `viewExplore`, `setExplore`, `clearFilters` |
+| `views/search.js` | 72 | `searchHtml`, `viewSearch`, `goSearch`, `onSearchInput` |
+| `views/title.js` | 469 | `titlePageHtml`, `viewTitle`, `renderComments`, `toggleTitleLike`, `toggleCommentLike`, `postComment`, `postReply` |
+| `views/reader.js` | 228 | `viewReader`, `rdScroll`, `rdTurn`, `autoTick`, `rdSheetHtml`, `renderChSheet`, `setChrome` |
+| `views/profile.js` | 286 | `userHtml`, `viewUser`, `viewFollowers`, `viewFollowing`, `bioBlockHtml`, `profileListsHtml` |
+| `views/account.js` | 155 | `authFormHtml`, `accountHtml`, `viewAccount`, `listsHtml`, `viewLists`, `updateAuthUI` |
+| `views/settings.js` | 477 | `settingsHtml`, `viewSettings`, `bindSettings`, `saveName`, `savePhoto`, `saveBio`, `saveBirth`, `migrateEmails` |
+| `views/admin.js` | 644 | `viewAdmin`, `adminDash`, `viewAdminTitle`, `viewAdminChapter`, `viewAdminUsers`, `viewAdminSettings`, `adSaveTitle`, `adSaveChapter`, `loadUsers` |
+| `views/admin-upload.js` | 342 | `adUpload`, `pumpUp`, `addPicked`, `movePage`, `refreshTitles`, `applyImageLink` |
+| `views/notifications.js` | 27 | `viewNotifications` |
+
+### 3.3 سلسلة الإقلاع
+
+1. القشرة بتحمّل `app-<N>.js` كـ `type="module"` — يعني مؤجّل بعد تحليل الصفحة، وصارم، ومحلي النطاق.
+2. الاستيرادات بتتحل من الشبكة وتُقيَّم بالترتيب (التبعيات الأول). كل الوحدات بتعرّف دوال و`var` بس، فمافيش أثر جانبي وقت التقييم.
+3. آخر سطور الدخول: مستمع `error` ومستمع `unhandledrejection`، وبعدين `boot()` على `DOMContentLoaded` أو فورًا لو الصفحة خلصت.
+4. `boot()` بالترتيب: `staleShell` → `shellMismatch/selfHeal` → storage → session → theme → bind → auth → render → route → load. كل خطوة جوه `step(name, fn)` بتمسك أي throw وبيتسجل في `BOOTERR` بدل ما يوقّف الباقي.
+5. لو حاجة وقعت قبل أول رسم، `showBootError()` بيعرض كارت `BOOT` فيه اسم الخطوة ونص الخطأ وزر إعادة محاولة — الصفحة ما بتفضلش على skeletons.
+
+### 3.4 الحماية من الصفحة الفاضية، والكاش، والقشرة القديمة
+
+- **الصفحة الفاضية**: سببها التاريخي إن السكربت ماكانش بيتحلّل (بناء 37: تعريف مكرر) أو إن القشرة من بناء والسكربت من بناء تاني. الاتنين ليهم حماية دلوقتي: بوابة `tools/check-module.mjs` بتمنع الأول قبل النشر، و`shellMismatch` بيمسك التاني في المتصفح.
+- **الكاش**: كل بناء بيفتح ملفات بأسماء جديدة (`app-38.js`, `main-38.css`) وكل وسم بيحمل `?v=<N>`. المتصفح اللي لسه محتفظ بقشرة قديمة بيجيله `meta kader-build` مختلف عن `BUILD` اللي في الوحدة.
+- **القشرة القديمة**: `shellMismatch()` بيقارن الميتا بالـ BUILD، وبيتأكد كمان إن حاويات `main`, `tabbar`, `view-account`, `view-settings` موجودة. لو فيه اختلاف، `selfHeal()` بيعمل reload واحد بطلب من الشبكة (`?b=<N>`) — ومحمي بـ `sessionStorage` لمدة دقيقة، لأن حلقة reload أسوأ من صفحة قديمة.
+- **`staleShell()`**: لو الصفحة اتفتحت على مسار عنوان حقيقي (`/ar/title/<id>/`) والقشرة مفيهاش حاوية `view-explore`، بيحوّل لهاش راوت بدل ما يفضل شاشة فاضية.
+- **الدليل على إن التقسيم ما غيّر الكود**: 538 تعريفًا على المستوى الأعلى في الوحدات اتطابق حرفيًا مع `app-37.js` بعد عكس التعديلين الميكانيكيين الوحيدين (بادئة `export`، ونداء الـ setter بدل الإسناد المباشر). والهارنس بيشغّل نفس السيناريوهات اللي كان بيشغّلها على الملف الواحد: 111 فحصًا، كلها خضراء.
 
 ## 4. نموذج البيانات (Firestore)
 
@@ -225,7 +282,7 @@
 1. المطوّر يبني zip من الشجرة بعد `build.json` → `tools/build-stamp.mjs` (يكتب الرقم في meta وفي استعلامَي CSS وJS وفي `var BUILD`).
 2. `tools/build-stamp.mjs --check` يجب أن ينجح: كل قشور الموقع (index + صفحات العناوين) تحمل نفس الرقم، والملف الذي تسمّيه القشرة موجود.
 2ب. `node tools/check-module.mjs assets/js/app-<N>.js` يجب أن ينجح: الملف بيتحلل كوحدة ES وبيقلع في jsdom لحد أول رسم. من غير الخطوة دي البناء مش جاهز للنشر، حتى لو كل الاختبارات التانية خضراء.
-3. الـ zip يُرفع إلى المستودع بملفين جديدين كل بناء: `assets/js/app-<N>.js` و`assets/css/main-<N>.css`، ثم `index.html` يُعدَّل ليشير إليهما. من build 37 وسم السكربت بيحمل `type="module"` (بلا `defer`، لأن الموديولات مؤجّلة بطبيعتها)، وأداة `build-stamp` بتتعامل مع الوسم زي ما هو وبتحدّث `?v=` بس.
+3. الـ zip يُرفع إلى المستودع: من build 38 بقى فيه `assets/js/app-<N>.js` (الدخول) و36 وحدة تحت `assets/js/core|data|ui|views`، و`assets/css/main-<N>.css`. كل الوحدات صغيرة (أكبر واحدة 644 سطرًا / 46 KB)، فمحرّر GitHub بيقبلها في مكانها بدون حذف وإعادة رفع. من build 37 وسم السكربت بيحمل `type="module"` (بلا `defer`، لأن الموديولات مؤجّلة بطبيعتها)، وأداة `build-stamp` بتتعامل مع الوسم زي ما هو وبتحدّث `?v=` بس.
    السبب: محرر GitHub يرفض لصق ملف أكبر من 262,145 بايت، فالسكربت (328 KB) لا يُلصق فوق نفسه؛ اسم جديد يتجاوز المشكلة.
 4. GitHub Pages ينشر من `main`. صفحات العناوين الثابتة تُحدَّث بمولّد يعمل في CI كل 30 دقيقة، أو يدويًا بـ `node tools/gen-title-pages.mjs`.
 5. التراجع: الملفات القديمة تبقى في المستودع؛ إعادة `index.html` لتشير إليها ترجّع البناء السابق.
@@ -247,9 +304,11 @@
 
 ## 10. الحدود الفنية والدين التقني (بصراحة)
 
-1. **ملف واحد 328 KB بلا وحدات.** لا import/export، لا تقسيم لملفات. أي تعديل يلمس ملفًا واحدًا ضخمًا، وأدوات مثل tree-shaking أو type-checking غير ممكنة.
-2. **لا TypeScript ولا اختبارات داخل المستودع.** الاختبارات الحالية هارنس متصفح يعيش خارج المستودع (6 مجموعات، 230 تأكيدًا)، وليس جزءًا من CI. لا يوجد اختبار end-to-end على الموقع الحقيقي.
-3. **حد محرر GitHub (262,145 بايت)** هو سبب أسماء الملفات المتجددة. أي بناء يجب أن يرفع اسمًا جديدًا، وإلا فشل الرفع.
+1. **الوحدات من غير أدوات.** مافيش bundler ولا minifier ولا type-checker، فمافيش tree-shaking ولا دمج ولا تصغير: المتصفح بيحمّل 37 ملفًا صغيرًا. ده مقبول الآن (الملفات صغيرة والكاش بيغطيها)، لكنه مش مجاني على شبكة بطيئة.
+1ب. **التنسيق لسه ملف واحد** `main-<N>.css` بحوالي 89 KB و106 محدّد مكرر. تقسيمه هو الخطوة الجاية بعد التصميم.
+1ج. **الهارنس بيشغّل حزمة من الوحدات** (نفس النص، من غير سطور import/export) جوه vm، لأن vm مش بيفهم ES modules. البوابة `tools/check-module.mjs` هي اللي بتستورد الجراف الحقيقي فعلًا وتقلعه، فالاتنين لازم يعدّوا.
+2. **لا TypeScript ولا اختبارات داخل المستودع.** الاختبارات الحالية هارنس يعيش خارج المستودع (7 مجموعات، 111 تأكيدًا)، وليس جزءًا من CI؛ اللي في CI هو بوابة التحليل بس. لا يوجد اختبار end-to-end على الموقع الحقيقي.
+3. **حد محرر GitHub (262,145 بايت)** كان سبب أسماء الملفات المتجددة، وبقى مش مؤثر بعد التقسيم: أكبر وحدة 46 KB، فتعديلها في مكانها ممكن من غير حذف وإعادة رفع.
 4. **صفحات العناوين الثابتة** تُولّد بجدولة (كل 30 دقيقة) لا لحظيًا، فبين إضافة عنوان وبين ظهور صفحته القابلة للمشاركة تأخير حتى نصف ساعة.
 5. **النسخ الاحتياطي ناقص بطبيعته**: كل ما يحتاج تسجيل دخول غير مشمول، ولا يوجد مفتاح خدمة.
 6. **لا سيرفر ولا worker**: كل المنطق في المتصفح، والعدّادات تُحدَّث من العميل، وقواعد Firestore هي خط الدفاع الوحيد.
