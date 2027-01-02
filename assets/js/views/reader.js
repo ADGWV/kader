@@ -6,7 +6,7 @@
    and turned a write from another module into a setter call. */
 import { T, name } from '../core/i18n.js';
 import { L } from '../core/router.js';
-import { AUTO, RD, RDS, TCACHE, VIEW_SEQ, setRD, state, titleKeyReady } from '../core/state.js';
+import { AUTO, RD, RDS, TCACHE, VIEW_SEQ, setRD, setVIEW_SEQ, state, titleKeyReady } from '../core/state.js';
 import { findChapter, getChapters, getTitle } from '../data/firestore.js';
 import { applyReaderSet, bmGet, chLabel, rdModeFor, rdPageAt, readState, restorePage, saveProgress, setRead } from '../data/reader.js';
 import { moveToSlug, titleHref } from '../data/slugs.js';
@@ -152,7 +152,7 @@ export function viewReader(addr, chKey, keepScroll) {
     /* changed (build 34): this is the cold shared-link case. The key is resolved
        against the title list, which has not arrived yet on a fresh tab, so the view
        waits for it instead of painting the 404 card over data still on its way. */
-    var seq = ++VIEW_SEQ;
+    var seq = setVIEW_SEQ(VIEW_SEQ + 1);
     if (!keepScroll) box.innerHTML = '<div class="frame state" style="margin:70px 16px 0"><span class="kick">' + esc(T().loading) + '</span></div>';
     titleKeyReady(addr).then(function (id) {
       if (seq !== VIEW_SEQ) return;
@@ -162,7 +162,7 @@ export function viewReader(addr, chKey, keepScroll) {
     return;
   }
   var id = addr;
-  var mine = ++VIEW_SEQ;
+  var mine = setVIEW_SEQ(VIEW_SEQ + 1);
   if (!keepScroll) box.innerHTML = '';
   Promise.all([getTitle(id), getChapters(id)]).then(function (res) {
     if (mine !== VIEW_SEQ) return;
