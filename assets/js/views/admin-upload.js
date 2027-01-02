@@ -6,7 +6,7 @@
    and turned a write from another module into a setter call. */
 import { T, desc, name } from '../core/i18n.js';
 import { L, go, renderActive } from '../core/router.js';
-import { AD, ADX, CCACHE, GH, TCACHE, UPKEY, UPMAX, UPQ, UPRUN, setAD, setTCACHE, setUPRUN, state } from '../core/state.js';
+import { AD, ADX, CCACHE, GH, TCACHE, UPKEY, UPMAX, UPQ, UPRUN, setAD, setTCACHE, setUPKEY, setUPRUN, state } from '../core/state.js';
 import { isArchive, unzipPages } from '../data/archive.js';
 import { fArr, fBool, fInt, fStr, fsCreate, fsDelete, fsPatch, getChapters, nowIso } from '../data/firestore.js';
 import { fileSize, pctText, uploadFile } from '../data/github.js';
@@ -68,12 +68,12 @@ function pumpUp() {
   while (UPRUN < UPMAX && UPQ.length) {
     /* one closure per job: a shared var would hand every result to the last file */
     (function (job) {
-      setUPRUN(UPRUN + 1)++;
+      setUPRUN(UPRUN + 1);
       uploadFile(job.file, job.dir, function (p) { setPagePct(job.key, p); },
                  function (info) { setPageInfo(job.key, info); })
         .then(function (url) { setPageDone(job.key, url); })
         .catch(function (e) { setPageErr(job.key, String((e && e.message) || e)); })
-        .then(function () { setUPRUN(UPRUN - 1)--; pumpUp(); });
+        .then(function () { setUPRUN(UPRUN - 1); pumpUp(); });
     })(UPQ.shift());
   }
 }
@@ -102,7 +102,7 @@ function addPages(files) {
   var t = T();
   var num0 = parseInt(AD.num, 10) || 0;
   for (var i = 0; i < files.length; i++) {
-    var f = files[i], key = 'p' + (++UPKEY);
+    var f = files[i], key = 'p' + (setUPKEY(UPKEY + 1));
     /* too big is refused here, before anything is queued, with the reason on the tile */
     var bad = !f.size ? t.upRead : (f.size > GH.max ? t.upTooBig : '');
     AD.pages.push({ key: key, name: f.name, url: '', pct: bad ? 0 : 0, err: bad, sz: '' });
@@ -335,7 +335,7 @@ export function addPageLink() {
     if (msg) { msg.className = 'upmsg bad'; msg.textContent = t.upLinkBad; }
     return;
   }
-  AD.pages.push({ key: 'p' + (++UPKEY), name: 'link', url: v, pct: 100, err: '' });
+  AD.pages.push({ key: 'p' + (setUPKEY(UPKEY + 1)), name: 'link', url: v, pct: 100, err: '' });
   if (el) el.value = '';
   repaintStrip();
   if (msg) { msg.className = 'upmsg ok'; msg.textContent = t.chLinkOk; }
