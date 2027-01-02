@@ -25,21 +25,38 @@ import { BASE } from './config.js';
 import { T, applyLang, desc, name } from './i18n.js';
 import { META0, RD, STATIC_DOC, TCACHE, setRD, state } from './state.js';
 
-/* every URL is #/<lang>/... so a copied link carries the language it was read in */
-export function L(p) { return BASE + '#/' + state.lang + (p || ''); }
+/* every URL is a real path: <base><lang>/<route>/ - a link anyone can read, and
+   the language is in it so a copied address keeps the language it was read in.
+   The hash form still resolves (build 39 moved the app to history routing), and
+   canon() rewrites a legacy address to the path form in place. */
+export function L(p) {
+  var s = String(p || '');
+  var qi = s.indexOf('?');
+  var path = qi > -1 ? s.slice(0, qi) : s;
+  var qs = qi > -1 ? s.slice(qi) : '';
+  if (!path) path = '/';
+  if (path.charAt(0) !== '/') path = '/' + path;
+  if (path.charAt(path.length - 1) !== '/') path += '/';
+  return BASE + state.lang + path + qs;
+}
 function TP(id) { return titlePath(state.lang, id); }
-/* a real path: <base><lang>/title/<id>/ (what the generated pages live at) */
+/* the site root as it appears in a path: '/kader/' -> '/kader/' */
+function basePath() { return BASE.replace(/^https?:\/\/[^\/]+/, ''); }
+/* the address this document is on, with the site base taken off */
+function pathOf() {
+  var p = String(location.pathname || '/');
+  var b = basePath();
+  if (b && p.indexOf(b) === 0) p = p.slice(b.length);
+  return p.replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
+}
+/* a real path: <base><lang>/title/<key>/ - the generated pages live at exactly this
+   shape, so a cold open of a shared link is a real file, not a fallback */
 export function pathRoute() {
-  var p = String(location.pathname || '');
-  if (BASE && p.indexOf(BASE.replace(/^https?:\/\/[^\/]+/, '')) === 0) {
-    p = p.slice(BASE.replace(/^https?:\/\/[^\/]+/, '').length);
-  }
-  p = p.replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
-  var m = p.match(/^(ar|en)\/title\/([^\/]+)$/);
+  var m = pathOf().match(/^(ar|en)\/title\/([^\/]+)$/);
   if (m) return { view: 'title', lang: m[1], id: decodeURIComponent(m[2]), real: true };
   return null;
 }
-export function titlePath(lang, id) { return BASE + lang + '/title/' + encodeURIComponent(id) + '/'; }
+export function titlePath(lang, key) { return BASE + lang + '/title/' + encodeURIComponent(key) + '/'; }
 function qsParse(str) {
   var out = {}, parts = String(str || '').split('&'), i, kv;
   for (i = 0; i < parts.length; i++) {
@@ -59,9 +76,14 @@ export function exQuery(ex) {
 }
 export function searchQuery(q) { return q ? '?q=' + encodeURIComponent(q) : ''; }
 export function parseRoute() {
+  /* the hash wins when it carries a route: those are the links already shared.
+     Otherwise the path decides, and the query string comes from the real search. */
   var h = String(location.hash || '').replace(/^#/, '');
+  var fromHash = !!(h && h !== '/');
+  if (!fromHash) h = '/' + pathOf();
   var lang = null, m, qs = '', qi = h.indexOf('?');
   if (qi > -1) { qs = h.slice(qi + 1); h = h.slice(0, qi); }
+  if (!fromHash && !qs) qs = String(location.search || '').replace(/^\?/, '');
   var Q = qsParse(qs);
   if ((m = h.match(/^\/(ar|en)(?=\/|$)/))) { lang = m[1]; h = h.slice(m[0].length); }
   if (!h) h = '/';
@@ -94,53 +116,46 @@ export function parseRoute() {
 }
 function pathFor(r) {
   var lg = r.lang || state.lang;
-  if (r.view === 'title') return '#/' + lg + '/title/' + encodeURI(r.id);
-  if (r.view === 'read') return '#/' + lg + '/read/' + encodeURI(r.id) + '/' + encodeURIComponent(r.ch);
-  if (r.view === 'lists') return '#/' + lg + '/lists';
-  if (r.view === 'account') return '#/' + lg + '/account';
-  if (r.view === 'user') return '#/' + lg + '/u/' + encodeURI(r.id);
-  if (r.view === 'following') return '#/' + lg + '/following';
-  if (r.view === 'notifications') return '#/' + lg + '/notifications';
-  if (r.view === 'followers') return '#/' + lg + '/followers';
-  if (r.view === 'settings') return '#/' + lg + '/settings';
-  if (r.view === 'explore') return '#/' + lg + '/explore' + exQuery(r.ex || state.ex);
-  if (r.view === 'search') return '#/' + lg + '/search' + searchQuery(r.sq == null ? state.sq : r.sq);
+  var root = BASE + lg;
+  if (r.view === 'title') return root + '/title/' + encodeURI(r.id) + '/';
+  if (r.view === 'read') return root + '/read/' + encodeURI(r.id) + '/' + encodeURIComponent(r.ch) + '/';
+  if (r.view === 'lists') return root + '/lists/';
+  if (r.view === 'account') return root + '/account/';
+  if (r.view === 'user') return root + '/u/' + encodeURI(r.id) + '/';
+  if (r.view === 'following') return root + '/following/';
+  if (r.view === 'notifications') return root + '/notifications/';
+  if (r.view === 'followers') return root + '/followers/';
+  if (r.view === 'settings') return root + '/settings/';
+  if (r.view === 'explore') return root + '/explore/' + exQuery(r.ex || state.ex);
+  if (r.view === 'search') return root + '/search/' + searchQuery(r.sq == null ? state.sq : r.sq);
   if (r.view === 'admin') {
-    if (r.aview === 'settings') return '#/' + lg + '/admin/settings';
-    if (r.aview === 'users') return '#/' + lg + '/admin/users';
-    if (r.aview === 'reports') return '#/' + lg + '/admin/reports';
-    if (r.aview === 'chapter') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id) + '/chapter/' + encodeURIComponent(r.cid);
-    if (r.aview === 'title') return '#/' + lg + '/admin/title/' + encodeURIComponent(r.id);
-    return '#/' + lg + '/admin';
+    if (r.aview === 'settings') return root + '/admin/settings/';
+    if (r.aview === 'users') return root + '/admin/users/';
+    if (r.aview === 'reports') return root + '/admin/reports/';
+    if (r.aview === 'chapter') return root + '/admin/title/' + encodeURIComponent(r.id) + '/chapter/' + encodeURIComponent(r.cid) + '/';
+    if (r.aview === 'title') return root + '/admin/title/' + encodeURIComponent(r.id) + '/';
+    return root + '/admin/';
   }
-  if (r.view === 'home' && r.genre) return '#/' + lg + '/genre/' + encodeURIComponent(r.genre);
-  return '#/' + lg;
+  if (r.view === 'home' && r.genre) return root + '/genre/' + encodeURIComponent(r.genre) + '/';
+  return root + '/';
 }
-/* write the canonical URL (language included) without adding a history entry */
+/* write the canonical URL (language and readable key included) without adding a
+   history entry. Every legacy shape lands here: a hash link, a raw id, a missing
+   language - the address is corrected in place and the page does not reload. */
 export function canon(r) {
+  var want;
   if ((r.view === 'title' || r.view === 'read') && r.id) {
-    /* the readable address is the canonical one now; the generated static page
-       under /<lang>/title/<id>/ stays where it is and keeps serving share cards */
     var tt = byId(r.id) || TCACHE[r.id] || null;
     var key = (tt && titleSlug(tt)) || r.id;
-    var want = '#/' + (r.lang || state.lang) + '/title/' + encodeURI(key) +
-      (r.view === 'read' ? '/' + encodeURI(String(r.ch || '')) : '');
-    if (location.hash !== want) { try { history.replaceState(null, '', want); } catch (e) {} }
-    return;
+    want = BASE + (r.lang || state.lang) + '/title/' + encodeURI(key) + '/' +
+      (r.view === 'read' ? encodeURI(String(r.ch || '')) + '/' : '');
+  } else {
+    want = pathFor(r);
   }
-  var p = pathFor(r);
-  if (STATIC_DOC) {
-    /* we are standing on a generated title page. Its shell is the same app, so
-       the address can move back to the root without reloading the document;
-       only if that is refused do we navigate for real. */
-    try { history.replaceState(null, '', BASE + p); return; } catch (e) {}
-    try { location.replace(BASE + p); } catch (e2) { location.href = BASE + p; }
-    return;
-  }
-  if (String(location.hash) === p) return;
-  try { history.replaceState(null, '', p); } catch (e) { location.hash = p; }
+  if (String(location.pathname) + String(location.search) === want) return;
+  try { history.replaceState(null, '', want); } catch (e) {}
 }
-function absLink(path) { return String(location.href).split('#')[0] + '#' + path; }
+function absLink(path) { return String(location.origin) + path; }
 /* a profile is addressed by @handle when there is one, and the raw uid keeps
    working so nothing shared before handles existed breaks */
 /* the address carries a literal @: #/ar/u/@Omar_Shadow */
@@ -180,9 +195,8 @@ function setView(name) {
   if (name !== 'read' && RD) { setRD(null); $('rd-pages').innerHTML = ''; }
 }
 export function route() {
-  /* a real title path wins only on a cold open; once there is a hash, the hash is the route */
-  var hh = String(location.hash || '');
-  var r = (!hh || hh === '#' || hh === '#/') ? (pathRoute() || parseRoute()) : parseRoute();
+  /* parseRoute reads the hash first (the links already shared) and the path after */
+  var r = parseRoute();
   if (r.lang) state.lang = r.lang;
   applyLang();
   renderNav();
@@ -265,11 +279,15 @@ export function openReader(id) {
     go(L('/read/' + encodeURIComponent(id) + '/' + encodeURIComponent(num)));
   }).catch(function () { toast(T().noChapters); });
 }
-export function go(hash) {
-  /* callers pass L('/...'), which is a full url: keep only the fragment */
-  var h = String(hash || '');
+export function go(url) {
+  /* callers pass L('/...'), which is already a full path on this site */
+  var h = String(url || '');
   var i = h.indexOf('#');
-  if (i > -1) h = h.slice(i);
+  if (i > -1) h = h.slice(i + 1);
   if (!h) return;
-  if (String(location.hash) === h) route(); else location.hash = h;
+  if (h.charAt(0) === '/') h = String(location.origin) + h;
+  var now = String(location.pathname) + String(location.search) + String(location.hash);
+  var next = h.replace(String(location.origin), '');
+  if (now === next) { route(); return; }
+  try { history.pushState(null, '', h); route(); } catch (e) { location.href = h; }
 }
