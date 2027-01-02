@@ -19,12 +19,14 @@
 
 - `index.html` — هيكل الصفحة: الهيدر، الأقسام، شريط التبويبات، نافذة البحث.
 - `assets/css/main.css` — ستايل واحد، فيه كل التوكنز للثيمين (فاتح وغامق).
-- `assets/js/app.js` — سكربت واحد: قاموس الترجمة، قراءة Firestore، وكل الرسم.
+- `assets/js/app-<N>.js` — الدخول: استيرادات وأربع سطور تنفيذ بس. من build 38 المنطق مقسوم على وحدات:
+  `core/` (config · i18n · genres · state · router · boot)، `data/` (firestore · auth · slugs · handles · roles · follow · moderation · notifications · comments · reports · reader · birth · github · archive · library)، `ui/` (dom · components · events · pull-refresh)، و`views/` (شاشة لكل وحدة). المتصفح بيحل الاستيرادات بنفسه، مافيش bundler.
 - `assets/fonts/` — Kufam 900 لخط العرض (الشعار وأسماء العناوين والعناوين الكبيرة)، Cairo 900 كبديل، Almarai 400/800 للنصوص، IBM Plex Mono 400/600 للأرقام واللاتيني.
   Kufam مرخّص SIL OFL 1.1 — نص الترخيص في `assets/fonts/Kufam-OFL.txt`، مرفق مع الملف نفسه.
 - `build.json` — رقم البناء الوحيد في المشروع.
-- `tools/build-stamp.mjs` — يكتب رقم `build.json` في ميتا `kader-build` وفي `?v=` على ملف الستايل والسكربت وفي `BUILD` جوه app.js، و`--check` بيفشل لو أي واحد منهم اختلف.
-- `build.js` — يبني نسخة ملف واحد `dist/kader-preview.html` للفتح أوفلاين، وبيقف بالغلط لو ختم البناء مش متطابق.
+- `tools/build-stamp.mjs` — يكتب رقم `build.json` في ميتا `kader-build` وفي `?v=` على ملف الستايل والسكربت وفي `BUILD` جوه الوحدة اللي بتعرّفه (`core/state.js`)، و`--check` بيفشل لو أي واحد منهم اختلف.
+- `build.js` — يبني نسخة ملف واحد `dist/kader-preview.html` للفتح أوفلاين: بيضم الوحدات بالترتيب في سكربت واحد وبيحسب هاش الـ CSP بتاعه، وبيقف بالغلط لو ختم البناء مش متطابق.
+- `tools/check-module.mjs` — بوابة النشر: بتمشي على الجراف من الدخول، تتأكد إن كل استيراد ليه ملف، وتُحلّل كل وحدة كـ ES module، وبعدين تقلع الجراف في jsdom على القشرة الحقيقية وتتأكد من أول رسم.
 
 ## التشغيل محليًا
 
@@ -40,7 +42,7 @@ python3 -m http.server 8080
 
 ## Firebase
 
-الصفحة بتقرأ `titles` من مشروع `vanitas-manga` عن طريق Firestore REST API — من غير SDK ومن غير تسجيل دخول، لأن القراءة عامة. الإعداد في أول `app.js`:
+الصفحة بتقرأ `titles` من مشروع `vanitas-manga` عن طريق Firestore REST API — من غير SDK ومن غير تسجيل دخول، لأن القراءة عامة. الإعداد في `assets/js/core/config.js`:
 
 ```
 var FIREBASE = { projectId: 'vanitas-manga', apiKey: '...' };
@@ -140,7 +142,7 @@ node tools/gen-title-pages.mjs
 
 ## التصنيفات
 
-`GENRES` في `assets/js/app.js` هي القائمة الوحيدة، و`GENRE_GROUPS` بتقسّمها لعرضها. دلوقتي ٥١ تصنيف في ٦ مجموعات، وكل تصنيف ليه مفتاح ثابت (`fantasy`, `wuxia`, `hentai`, …) واسم عربي وإنجليزي. المفتاح هو اللي بيتحفظ في Firestore، فالاسم العربي ينفع يتغيّر من غير ما عنوان قديم يفقد تصنيفه — ده اللي حصل مع `fantasy`: كان «خيالي» وبقى «فانتازيا» والمفتاح زي ما هو.
+`GENRES` في `assets/js/core/genres.js` هي القائمة الوحيدة، و`GENRE_GROUPS` بتقسّمها لعرضها. دلوقتي ٥١ تصنيف في ٦ مجموعات، وكل تصنيف ليه مفتاح ثابت (`fantasy`, `wuxia`, `hentai`, …) واسم عربي وإنجليزي. المفتاح هو اللي بيتحفظ في Firestore، فالاسم العربي ينفع يتغيّر من غير ما عنوان قديم يفقد تصنيفه — ده اللي حصل مع `fantasy`: كان «خيالي» وبقى «فانتازيا» والمفتاح زي ما هو.
 
 `normGenre` بتقبل الاسم العربي أو الإنجليزي أو المفتاح، و`ALIAS` فيها الإملاءات البديلة (`خيالي`، `خيال علمى`، `رومنسي`، …)، فالعناوين المحفوظة بأسماء عربية قديمة بتتقرأ صح.
 
@@ -241,7 +243,7 @@ users/{uid}   name, email, createdAt, lists: [titleId, ...],
 
 ## اللغة والثيم
 
-الاتنين بيتحفظوا في `localStorage` (`kader.lang`, `kader.theme`). تغيير اللغة بيقلب `dir` و`lang` على `<html>` فالتخطيط كله بيتقلب، مش النص بس. كل نصوص الواجهة في `I18N` أول `app.js`. تغيير اللغة بقى من صفحة الإعدادات؛ الثيم من الإعدادات أو من زرار الهيدر.
+الاتنين بيتحفظوا في `localStorage` (`kader.lang`, `kader.theme`). تغيير اللغة بيقلب `dir` و`lang` على `<html>` فالتخطيط كله بيتقلب، مش النص بس. كل نصوص الواجهة في `I18N` في `assets/js/core/i18n.js`. تغيير اللغة بقى من صفحة الإعدادات؛ الثيم من الإعدادات أو من زرار الهيدر.
 
 ## بناء ملف واحد
 
@@ -249,7 +251,7 @@ users/{uid}   name, email, createdAt, lists: [titleId, ...],
 node build.js
 ```
 
-بيكتب `dist/kader-preview.html`: نفس الصفحة بالـCSS والـJS والخطوط مدمجة جواها.
+بيكتب `dist/kader-preview.html`: نفس الصفحة بالـCSS والوحدات كلها (مضمومة بالترتيب في سكربت واحد) والخطوط مدمجة جواها.
 
 ## القرارات المحسومة
 
