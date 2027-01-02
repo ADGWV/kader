@@ -1,27 +1,30 @@
 #!/usr/bin/env node
 /* check-module.mjs - the gate every build passes before it is called green.
 
-   Why this exists: build 37 shipped a file that a browser refused to parse
+   Why this exists: build 37 shipped a file a browser refused to parse
    ("Identifier 'fsCreate' has already been declared"). A classic script tolerates
-   two top-level declarations of the same name - the last one wins - so the file
-   ran for months. A module's top-level scope is lexical, so the duplicate became a
-   syntax error and the whole site went blank. The harness at the time never parsed
-   the artifact; it swapped one expression and ran the rest in a vm, so a file that
+   two top-level declarations of one name - the last wins - so the file ran for
+   months. A module's top-level scope is lexical, so the duplicate became a syntax
+   error and the whole site went blank. The harness at the time never parsed the
+   artifact; it swapped one expression and ran the rest in a vm, so a file that
    cannot load still passed every assertion.
 
-   Two steps, both cheap:
-     1. parse it as a real ES module   (node --check on a .mjs copy)
-     2. boot it in a browser context   (jsdom, real shell, stubbed network) and
-        assert the app reached its first paint and reported no error
+   From build 38 the app is a graph of modules, so the gate walks the graph from
+   the entry:
+     1. every import specifier resolves to a file that exists
+     2. every file in the graph parses as a real ES module (node --check on .mjs)
+     3. the graph boots in a browser context (jsdom, the real shell, stubbed
+        network) and reaches first paint with no error
 
    Usage:
      node tools/check-module.mjs [assets/js/app-<N>.js] [--shell index.html]
    Exit codes: 0 pass, 1 fail, 2 bad usage.
-   jsdom is a dev dependency only; when it is missing the parse step still runs and
-   the boot step is reported as SKIP, never as a pass. */
-import { readFileSync, copyFileSync, unlinkSync, existsSync } from 'node:fs';
+   jsdom is a dev dependency: when it is missing the parse steps still run and the
+   boot step is reported as SKIP, never as a pass. */
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import os from 'node:os';
 import path from 'node:path';
 
 const repo = process.cwd();
@@ -36,39 +39,77 @@ if (!target) {
   console.error('usage: node tools/check-module.mjs assets/js/app-<N>.js [--shell index.html]');
   process.exit(2);
 }
-const abs = path.resolve(repo, target);
+const entryAbs = path.resolve(repo, target);
 const shellAbs = path.resolve(repo, shellArg);
-if (!existsSync(abs)) { console.error('FAIL missing script ' + target); process.exit(1); }
+if (!existsSync(entryAbs)) { console.error('FAIL missing script ' + target); process.exit(1); }
 
-const src = readFileSync(abs, 'utf8');
-const build = (src.match(/var BUILD = '([^']*)';/) || [])[1] || '';
+const entrySrc = readFileSync(entryAbs, 'utf8');
 let failed = 0;
 const say = (good, name, extra) => {
   console.log((good ? 'ok   ' : 'FAIL ') + name + (extra ? ' :: ' + extra : ''));
   if (!good) failed++;
 };
 
-/* ---------- 1. parse as a real ES module ----------
-   The extension decides: a .mjs copy is always parsed as a module, whatever
-   package.json in the repository says. A duplicate top-level declaration, a stray
-   await, a bad import - all of it fails here, before a browser sees the file. */
-const tmp = path.join(path.dirname(abs), '.gate-' + process.pid + '-' + Date.now() + '.mjs');
-copyFileSync(abs, tmp);
-let parseErr = '';
-try {
-  execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' });
-} catch (e) {
-  parseErr = String((e.stderr && e.stderr.toString()) || e.message || '').trim();
+/* ---------- 1. the graph ---------- */
+const IMPORT_RE = /^\s*import\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
+const order = [];
+const seen = new Set();
+const bad = [];
+function walk(abs) {
+  if (seen.has(abs)) return;
+  seen.add(abs);
+  let text;
+  try { text = readFileSync(abs, 'utf8'); } catch (e) { bad.push(abs + ' unreadable'); return; }
+  let m;
+  IMPORT_RE.lastIndex = 0;
+  while ((m = IMPORT_RE.exec(text))) {
+    const spec = m[1];
+    if (!spec.startsWith('.')) { bad.push(abs + ' imports ' + spec + ' (not a relative path)'); continue; }
+    const to = path.resolve(path.dirname(abs), spec);
+    if (!existsSync(to)) { bad.push(path.relative(repo, abs) + ' imports ' + spec + ' - no such file'); continue; }
+    walk(to);
+  }
+  order.push(abs);            /* dependencies first */
 }
-say(!parseErr, 'parses as an ES module (node --check on a .mjs copy)',
-  parseErr ? parseErr.split('\n').slice(0, 5).join(' | ') : target);
+walk(entryAbs);
+say(bad.length === 0, 'every import in the graph resolves to a file', bad.slice(0, 4).join(' | '));
+say(order.length > 1, 'the entry is a graph, not a single file', order.length + ' modules');
+
+/* the build number lives in exactly one place in the graph */
+let build = '', buildIn = [], buildCount = 0;
+for (const abs of order) {
+  const m = readFileSync(abs, 'utf8').match(/^(?:export\s+)?var BUILD = '([^']*)';/m);
+  if (m) { buildCount++; build = m[1]; buildIn.push(path.relative(repo, abs)); }
+}
+say(buildCount === 1, 'the graph declares BUILD exactly once', buildCount + ' place(s): ' + buildIn.join(', '));
+
+/* ---------- 2. every file parses as an ES module ---------- */
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'kader-gate-'));
+const base = path.dirname(entryAbs);
+const toTmp = (abs) => path.join(tmp, path.relative(base, abs)).replace(/\.js$/, '.mjs');
+let parseErr = '';
+for (const abs of order) {
+  const out = toTmp(abs);
+  mkdirSync(path.dirname(out), { recursive: true });
+  const text = readFileSync(abs, 'utf8').replace(IMPORT_RE, (all, spec) =>
+    all.replace(spec, spec.replace(/\.js$/, '.mjs')));
+  writeFileSync(out, text);
+  try {
+    execFileSync(process.execPath, ['--check', out], { stdio: 'pipe' });
+  } catch (e) {
+    if (!parseErr) parseErr = path.relative(repo, abs) + ' :: ' +
+      String((e.stderr && e.stderr.toString()) || e.message || '').trim().split('\n').slice(0, 4).join(' | ');
+  }
+}
+say(!parseErr, 'every module parses as an ES module (node --check on .mjs copies)',
+  parseErr || order.length + ' files');
 if (parseErr) {
-  try { unlinkSync(tmp); } catch (e) {}
-  console.log('\nGATE FAILED: the file cannot be parsed as a module. A browser would load nothing.');
+  try { rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  console.log('\nGATE FAILED: a module cannot be parsed. A browser would load nothing.');
   process.exit(1);
 }
 
-/* ---------- 2. boot it in a browser context ---------- */
+/* ---------- 3. boot the graph in a browser context ---------- */
 async function loadJsdom() {
   const tries = [
     'jsdom',
@@ -84,7 +125,7 @@ async function loadJsdom() {
 const jsdomMod = await loadJsdom();
 if (!jsdomMod) {
   console.log('SKIP boot step: jsdom is not installed (npm i jsdom to enable it)');
-  try { unlinkSync(tmp); } catch (e) {}
+  try { rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
   console.log('\nGATE PASSED (parse only) for ' + target + ' build ' + build);
   process.exit(0);
 }
@@ -94,7 +135,6 @@ const html = readFileSync(shellAbs, 'utf8');
 const dom = new JSDOM(html, { url: 'https://adgwv.github.io/kader/', pretendToBeVisual: true });
 const win = dom.window;
 
-/* the network: an empty library is enough to prove the boot chain ran end to end */
 const calls = [];
 win.fetch = async (u) => {
   calls.push(String(u));
@@ -112,12 +152,10 @@ if (!win.matchMedia) {
 win.scrollTo = () => {};
 win.requestAnimationFrame = win.requestAnimationFrame || ((fn) => setTimeout(fn, 0));
 
-/* the module expects a browser global scope, not node's.
-   Some of these exist on node's own globalThis as getter-only (navigator), so a
-   plain assignment throws: define the property instead. */
+/* the module expects a browser global scope, not node's. Some of these exist on
+   node's globalThis as getter-only (navigator), so define the property. */
 const put = (k, v) => {
-  try { Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); }
-  catch (e) {}
+  try { Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); } catch (e) {}
 };
 put('window', win);
 for (const k of Object.getOwnPropertyNames(win)) {
@@ -136,13 +174,12 @@ put('getComputedStyle', win.getComputedStyle.bind(win));
 
 let importErr = '';
 try {
-  await import(pathToFileURL(tmp).href);
+  await import(pathToFileURL(toTmp(entryAbs)).href);
 } catch (e) {
   importErr = String((e && e.stack) || e);
 }
-say(!importErr, 'the module evaluates without throwing', importErr ? importErr.split('\n').slice(0, 4).join(' | ') : '');
+say(!importErr, 'the graph evaluates without throwing', importErr ? importErr.split('\n').slice(0, 5).join(' | ') : '');
 
-/* boot() may finish on a microtask; give the first paint a moment */
 await new Promise((r) => setTimeout(r, 400));
 
 const doc = win.document;
@@ -154,25 +191,22 @@ say(metaBuild === build, 'shell meta build matches the script BUILD (' + build +
 const main = doc.getElementById('main');
 const painted = main ? String(main.innerHTML || '').length : 0;
 say(painted > 200, 'the app painted into #main', painted + ' chars');
-
-const bootErr = painted && /class="kick">BOOT</.test(String(main.innerHTML));
-say(!bootErr, 'the boot chain finished without falling back to the BOOT error card', '');
+say(!(painted && /class="kick">BOOT</.test(String(main.innerHTML))),
+  'the boot chain finished without falling back to the BOOT error card', '');
 
 const theme = doc.documentElement.getAttribute('data-theme');
 say(theme === 'light' || theme === 'dark', 'theme applied to <html>', String(theme));
-
 const lang = doc.documentElement.getAttribute('lang');
 say(lang === 'ar' || lang === 'en', 'language applied to <html>', String(lang));
-
 say(calls.length > 0, 'the data load reached the network stub', calls.length + ' request(s)');
 say(errs.length === 0, 'no window error or unhandled rejection during boot', errs.slice(0, 3).join(' | '));
 
-try { unlinkSync(tmp); } catch (e) {}
+try { rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
 try { win.close(); } catch (e) {}
 
 if (failed) {
   console.log('\nGATE FAILED: ' + failed + ' check(s) above. Do not publish this build.');
   process.exit(1);
 }
-console.log('\nGATE PASSED for ' + target + ' (build ' + build + '): it parses as a module and boots to first paint.');
+console.log('\nGATE PASSED for ' + target + ' (build ' + build + '): the graph parses and boots to first paint.');
 process.exit(0);
