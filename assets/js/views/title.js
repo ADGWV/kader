@@ -6,7 +6,7 @@
    and turned a write from another module into a setter call. */
 import { T, desc, gname, name, statusLabel, typeLabel } from '../core/i18n.js';
 import { L, U, go, setMeta, titlePath } from '../core/router.js';
-import { CMT, DOC, FOLLOWING, ME, META0, RD, TCACHE, VIEW_SEQ, isArr, state, titleKeyReady } from '../core/state.js';
+import { CMT, DOC, FOLLOWING, ME, META0, RD, TCACHE, VIEW_SEQ, isArr, setVIEW_SEQ, state, titleKeyReady } from '../core/state.js';
 import { loadComments, mapComment } from '../data/comments.js';
 import { fBool, farr, findChapter, fsCommit, fsCommitAll, fsCreate, fsDelete, fsLikeTransforms, fsPatch, fsWArray, fstr, getChapters, getTitle, getTitleLikes } from '../data/firestore.js';
 import { loadFollowing } from '../data/follow.js';
@@ -399,7 +399,7 @@ export function viewTitle(addr, keepScroll) {
     /* changed (build 34): the address may be a slug, and on a cold open the list it
        is resolved against has not arrived yet. Wait for it before calling the key
        missing, and let only the newest view answer. */
-    var seq = ++VIEW_SEQ;
+    var seq = setVIEW_SEQ(VIEW_SEQ + 1);
     if (!keepScroll) box.innerHTML = '<div class="frame state"><span class="kick">' + esc(T().loading) + '</span></div>';
     titleKeyReady(addr).then(function (id) {
       if (seq !== VIEW_SEQ) return;
@@ -409,7 +409,7 @@ export function viewTitle(addr, keepScroll) {
     return;
   }
   var id = addr;
-  var mine = ++VIEW_SEQ;
+  var mine = setVIEW_SEQ(VIEW_SEQ + 1);
   if (!keepScroll) box.innerHTML = '<div class="frame state"><span class="kick">' + esc(T().loading) + '</span></div>';
   /* changed (build 36): the like fields are read whenever the object about to be
      painted does not carry them yet, whatever keepScroll says. A cold load paints
