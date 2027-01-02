@@ -258,7 +258,15 @@ export var PTR = { on: false, y0: 0, x0: 0, d: 0, axis: '', busy: false, seq: 0,
    does not expect; that used to abort the boot and leave skeletons up forever.
    Now it reloads once from the network, and if the reload cannot help, it draws
    what it can and says what broke. */
-export var BUILD = '38';
+export var BUILD = '39';
+/* The entry file is the one URL that changes on every build: the shell loads it
+   as app-<build>.js?v=<build>, so a new build always fetches a new entry. Its
+   imports are stable URLs, which means a browser may hand it a module from the
+   previous build for up to the cache lifetime. The entry records the build it
+   was compiled with here; if any module reports a different BUILD, the boot
+   knows it is running a mixed graph instead of guessing. */
+export var ENTRY_BUILD = '';
+export function setENTRY_BUILD(v) { ENTRY_BUILD = v; return v; }
 export var SHELL_NEEDS = ['main', 'tabbar', 'view-account', 'view-settings'];
 export var BOOTERR = null;
 /* ---------- setters ----------
