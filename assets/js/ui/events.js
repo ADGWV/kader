@@ -43,7 +43,7 @@ export function bind() {
   bindSettings();
   bindProfile();
   var sbtn = $('search-btn');
-  if (sbtn) sbtn.addEventListener('click', function () { location.hash = '#/' + state.lang + '/search'; });
+  if (sbtn) sbtn.addEventListener('click', function () { go(L('/search')); });
   $('user-btn').addEventListener('click', function () { go(L('/account')); });
   document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('#auth-go,#auth-google,#auth-reset,#auth-out,[data-auth-tab]') : null;
@@ -182,6 +182,7 @@ export function bind() {
     if ($('chsheet').getAttribute('data-open') === '1') closeChSheet();
   });
   window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
   window.addEventListener('scroll', rdScroll, { passive: true });
   window.addEventListener('resize', rdScroll);
   $('rd-pages').addEventListener('click', function (e) {
@@ -332,7 +333,7 @@ export function bind() {
       if (state.genre && lib && !lib.hasAttribute('hidden')) lib.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    if (el.hasAttribute('data-search')) { e.preventDefault(); location.hash = '#/' + state.lang + '/search'; return; }
+    if (el.hasAttribute('data-search')) { e.preventDefault(); go(L('/search')); return; }
     if (el.id === 'cmt-send') { e.preventDefault(); postComment(); return; }
     if (el.hasAttribute('data-clike')) { e.preventDefault(); toggleCommentLike(el.getAttribute('data-clike')); return; }
     if (el.hasAttribute('data-cdel')) { e.preventDefault(); deleteComment(el.getAttribute('data-cdel')); return; }
