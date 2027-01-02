@@ -8,7 +8,7 @@ import { FIREBASE } from '../core/config.js';
 import { GENRES, GENRE_GROUPS, normStr } from '../core/genres.js';
 import { T, gname, name } from '../core/i18n.js';
 import { L, U, parseRoute } from '../core/router.js';
-import { AD, ADU, ADX, GH, ME, TCACHE, UPKEY, setAD, state } from '../core/state.js';
+import { AD, ADU, ADX, GH, ME, TCACHE, UPKEY, setAD, setUPKEY, state } from '../core/state.js';
 import { token } from '../data/auth.js';
 import { birthAge } from '../data/birth.js';
 import { fInt, findChapter, fsDocs, fsErr, fsWrite, getChapters, getTitle, getTitleLikes, mapUser } from '../data/firestore.js';
@@ -409,7 +409,7 @@ function viewAdminChapter(id, cid) {
         name: found ? (found.name || '') : '',
         at: found ? found.at : '',
         pages: found ? found.pages.map(function (u, i) {
-          return { key: 'p' + (++UPKEY), name: 'p' + (i + 1), url: u, pct: 100, err: '' };
+          return { key: 'p' + (setUPKEY(UPKEY + 1)), name: 'p' + (i + 1), url: u, pct: 100, err: '' };
         }) : []
       });
       box.innerHTML = chapterFormHtml();
