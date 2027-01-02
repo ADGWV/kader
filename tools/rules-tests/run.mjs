@@ -21,7 +21,8 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteField, Timestamp
+  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, increment,
+  arrayUnion, arrayRemove, deleteField, Timestamp
 } from 'firebase/firestore';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -67,9 +68,11 @@ async function pushRules() {
 }
 
 const results = [];
-async function check(name, fn) {
-  try { await fn(); results.push(['PASS', name]); }
-  catch (e) { results.push(['FAIL', name + ' :: ' + String(e && e.message).slice(0, 160)]); }
+/* kind is 'allow' or 'refuse': every build-32 attack case is paired with the
+   legitimate write it must not block, and the counts are reported separately. */
+async function check(name, fn, kind) {
+  try { await fn(); results.push(['PASS', name, kind]); }
+  catch (e) { results.push(['FAIL', name + ' :: ' + String(e && e.message).slice(0, 160), kind]); }
 }
 /* a behaviour the rules still allow, recorded here so a later build can see it
    change. It is not a pass and not a failure: the note says why it is open. */
@@ -80,7 +83,7 @@ async function known(name, note, fn) {
 
 const ADMIN_UID = 'bvcUlBbNDKbNQ7QGC72LGoqAxpy2';
 const ADMIN_EMAIL = 'remysan102030@gmail.com';
-const U = { ali: 'uid-ali', sara: 'uid-sara', banned: 'uid-banned', publisher: 'uid-pub' };
+const U = { ali: 'uid-ali', sara: 'uid-sara', banned: 'uid-banned', publisher: 'uid-pub', ned: 'uid-ned' };
 
 function ctx(env) {
   return {
@@ -115,7 +118,12 @@ async function main() {
     await setDoc(doc(db, 'users', U.publisher), userDoc({ uid: U.publisher, name: 'Pub', role: 'publisher' }));
     await setDoc(doc(db, 'users', U.ali, 'private', 'account'), { email: 'ali@example.com' });
     await setDoc(doc(db, 'users', U.sara, 'private', 'account'), { email: 'sara@example.com' });
+    await setDoc(doc(db, 'users', U.ned), userDoc({ uid: U.ned, name: 'Ned', handle: 'ned_1', followersCount: 3 }));
     await setDoc(doc(db, 'titles', 'T1'), { nameAr: 'همس', likedBy: [], likesCount: 0, chaptersCount: 1 });
+    await setDoc(doc(db, 'titles', 'T1', 'chapters', 'CH1'),
+      { number: 1, nameAr: 'أول', pages: ['p1.jpg'], publishedAt: '2026-01-01T00:00:00Z' });
+    await setDoc(doc(db, 'titles', 'T1', 'comments', 'C1'),
+      { uid: U.sara, name: 'Sara', text: 'hello', at: '2026-01-01T00:00:00Z', likes: [] });
     await setDoc(doc(db, 'usernames', 'ali_1'), { uid: U.ali, handle: 'ali_1' });
     await setDoc(doc(db, 'slugs', 'همس'), { titleId: 'T1', slug: 'همس' });
   });
@@ -150,8 +158,8 @@ async function main() {
     assertFails(updateDoc(doc(c.ali, 'users', U.ali), { role: 'admin' })));
   await check('a member cannot set another member follower counter', () =>
     assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: 99 })));
-  await check('a follower may move another member counter by exactly one', () =>
-    assertSucceeds(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: 1 })));
+  // changed (build 32): the bare counter write this case used to accept is now the
+  // attack. The follow, unfollow and counter cases live together below.
   // the ban note the site shows a blocked member promises exactly this: no
   // comments, no likes, no follows. Writing their own profile document is still
   // allowed, because the page syncs that document on every sign-in.
@@ -167,14 +175,14 @@ async function main() {
     assertSucceeds(updateDoc(doc(c.admin, 'users', U.sara), { banned: true })));
 
   /* ---- likes on a title ---- */
-  // open by decision: like counters are a later build (the owner asked for them
-  // to wait). Until then the rule checks which fields move, not the arithmetic,
-  // so a member can send a count that does not match their own like.
-  await known('a member can still send a likes count that does not match their like',
-    'like-counter arithmetic is deferred to a later build',
-    () => assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T1'), { likedBy: [U.ali], likesCount: 55 })));
+  // changed (build 32): this was recorded as a known open behaviour, but the
+  // build-31 like rule (likeMovedOnce) already refuses it - the counter may only
+  // move by the one like that caused it. It is a refused case now, with the
+  // legitimate like directly below it.
+  await check('a member cannot send a likes count that does not match their like', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1'), { likedBy: [U.ali], likesCount: 55 })), 'refuse');
   await check('a member can add their own like', () =>
-    assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T1'), { likedBy: [U.ali], likesCount: 1 })));
+    assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T1'), { likedBy: [U.ali], likesCount: 1 })), 'allow');
   await check('a member cannot change any other title field through the like path', () =>
     assertFails(updateDoc(doc(c.ali, 'titles', 'T1'), { likedBy: [U.ali], likesCount: 2, nameAr: 'x' })));
 
@@ -207,6 +215,117 @@ async function main() {
   await check('a member cannot take a username for someone else', () =>
     assertFails(setDoc(doc(c.ali, 'usernames', 'sara_1'), { uid: U.sara, handle: 'sara_1' })));
 
+  /* ======================================================================
+     build 32: the four writes the security review named.
+     Each attack case sits next to the legitimate write it must not block.
+     ====================================================================== */
+
+  /* ---- followersCount: the counter moves only with the link ---- */
+  const follow = (db, from, to) => {
+    const b = writeBatch(db);
+    b.set(doc(db, 'users', from, 'following', to), { uid: to, at: '2026-01-01T00:00:00Z' });
+    b.set(doc(db, 'users', to, 'followers', from), { uid: from, at: '2026-01-01T00:00:00Z' });
+    b.update(doc(db, 'users', to), { followersCount: increment(1) });
+    return b.commit();
+  };
+  const unfollow = (db, from, to) => {
+    const b = writeBatch(db);
+    b.delete(doc(db, 'users', from, 'following', to));
+    b.delete(doc(db, 'users', to, 'followers', from));
+    b.update(doc(db, 'users', to), { followersCount: increment(-1) });
+    return b.commit();
+  };
+
+  await check('a member cannot bump a counter without the follow link', () =>
+    assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: increment(1) })), 'refuse');
+  await check('a member cannot take a follower away without following', () =>
+    assertFails(updateDoc(doc(c.ali, 'users', U.ned), { followersCount: increment(-1) })), 'refuse');
+  await check('a member follows: both links and the counter in one commit', () =>
+    assertSucceeds(follow(c.ali, U.ali, U.sara)), 'allow');
+  await check('a member who already follows cannot bump the counter again', () =>
+    assertFails(follow(c.ali, U.ali, U.sara)), 'refuse');
+  await check('a member cannot decrement while the link stays', () =>
+    assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: increment(-1) })), 'refuse');
+  await check('a member cannot jump the counter by two', () =>
+    assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: increment(2) })), 'refuse');
+  await check('a member unfollows: both links and the counter in one commit', () =>
+    assertSucceeds(unfollow(c.ali, U.ali, U.sara)), 'allow');
+  await check('a banned member cannot follow', () =>
+    assertFails(follow(c.banned, U.banned, U.sara)), 'refuse');
+
+  /* ---- chaptersCount: the publisher and the panel only ---- */
+  await check('a member cannot write the chapter count', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1'), { chaptersCount: 9 })), 'refuse');
+  await check('a member cannot write the chapter count beside another field', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1'), { chaptersCount: 9, nameAr: 'x' })), 'refuse');
+  await check('a signed-out visitor cannot write the chapter count', () =>
+    assertFails(updateDoc(doc(c.out, 'titles', 'T1'), { chaptersCount: 9 })), 'refuse');
+  await check('the publisher publishes a chapter', () =>
+    assertSucceeds(setDoc(doc(c.pub, 'titles', 'T1', 'chapters', 'CH2'),
+      { number: 2, nameAr: 'تاني', pages: ['p1.jpg'], publishedAt: '2026-01-02T00:00:00Z' })), 'allow');
+  await check('the publisher writes the chapter count when it publishes', () =>
+    assertSucceeds(updateDoc(doc(c.pub, 'titles', 'T1'), { chaptersCount: 2 })), 'allow');
+  await check('a member cannot delete a chapter', () =>
+    assertFails(deleteDoc(doc(c.ali, 'titles', 'T1', 'chapters', 'CH2'))), 'refuse');
+  await check('the publisher deletes a chapter', () =>
+    assertSucceeds(deleteDoc(doc(c.pub, 'titles', 'T1', 'chapters', 'CH2'))), 'allow');
+  await check('the publisher writes the chapter count when it deletes', () =>
+    assertSucceeds(updateDoc(doc(c.pub, 'titles', 'T1'), { chaptersCount: 1 })), 'allow');
+
+  /* ---- likes on a comment ---- */
+  await check('a member likes a comment (their own entry only)', () =>
+    assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: arrayUnion(U.ali) })), 'allow');
+  await check('a member cannot like the same comment twice', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: arrayUnion(U.ali) })), 'refuse');
+  await check('a member cannot add a like for someone else', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: arrayUnion(U.sara) })), 'refuse');
+  await check('a member cannot add a second entry beside their own', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: [U.ali, U.sara] })), 'refuse');
+  await check('a member cannot rewrite the likes beside the comment text', () =>
+    assertFails(updateDoc(doc(c.sara, 'titles', 'T1', 'comments', 'C1'), { likes: arrayUnion(U.sara), text: 'x' })), 'refuse');
+  await check('a member removes their own like', () =>
+    assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: arrayRemove(U.ali) })), 'allow');
+  await check('a member cannot remove a like they do not have', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: arrayRemove(U.ali) })), 'refuse');
+  await check('a blocked member cannot like a comment', () =>
+    assertFails(updateDoc(doc(c.banned, 'titles', 'T1', 'comments', 'C1'), { likes: arrayUnion(U.banned) })), 'refuse');
+
+  /* ---- notifications: closed shape, bounded text, id is the event ---- */
+  const notif = (over = {}) => ({
+    type: 'follow', from: U.ali, fromName: 'Ali', fromPhoto: '', at: '2026-01-01T00:00:00Z', read: false, ...over
+  });
+  await check('a follow notice is accepted under its event id', () =>
+    assertSucceeds(setDoc(doc(c.ali, 'users', U.sara, 'notifications', 'follow_' + U.ali), notif())), 'allow');
+  await check('the same follow notice cannot be written twice', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.sara, 'notifications', 'follow_' + U.ali), notif())), 'refuse');
+  await check('a notice with an invented id is refused', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'n_1'), notif())), 'refuse');
+  await check('a notice cannot name someone else as the sender', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'follow_' + U.sara), notif({ from: U.sara }))), 'refuse');
+  await check('a notice cannot carry an extra field', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'follow_' + U.ali), notif({ extra: 1 }))), 'refuse');
+  await check('a notice cannot carry an over-long sender name', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'follow_' + U.ali), notif({ fromName: 'x'.repeat(121) }))), 'refuse');
+  await check('a reply notice is accepted under its event id', () =>
+    assertSucceeds(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C1_' + U.ali),
+      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C1', commentText: 'hi' }))), 'allow');
+  await check('a reply notice cannot carry an over-long text', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C2_' + U.ali),
+      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C2', commentText: 'x'.repeat(201) }))), 'refuse');
+  await check('a reply notice whose id does not match its comment is refused', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C9_' + U.ali),
+      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C2', commentText: 'hi' }))), 'refuse');
+  await check('a comment-like notice is accepted under its event id', () =>
+    assertSucceeds(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'like_C1_' + U.ali),
+      notif({ type: 'comment_like', titleId: 'T1', titleName: 'همس', commentId: 'C1', commentText: 'hi' }))), 'allow');
+  await check('a publisher chapter notice is accepted under its event id', () =>
+    assertSucceeds(setDoc(doc(c.pub, 'users', U.sara, 'notifications', 'chapter_T1_CH1'),
+      notif({ type: 'chapter', from: U.publisher, fromName: 'Pub', titleId: 'T1', titleName: 'همس',
+        chapterId: 'CH1', chapterName: 'أول' }))), 'allow');
+  await check('a member cannot send a chapter notice', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.sara, 'notifications', 'chapter_T1_CH3'),
+      notif({ type: 'chapter', titleId: 'T1', titleName: 'همس', chapterId: 'CH3', chapterName: 'x' }))), 'refuse');
+
   await env.cleanup();
   if (emu) emu.kill();
 
@@ -214,8 +333,13 @@ async function main() {
   results.forEach((r) => console.log(r[0] + '  ' + r[1]));
   console.log('');
   const knownCount = results.filter((r) => r[0] === 'KNOWN').length;
+  const passed = (k) => results.filter((r) => r[0] === 'PASS' && r[2] === k).length;
+  const failedKind = (k) => failed.filter((r) => r[2] === k).length;
   console.log(`${results.length - failed.length - knownCount}/${results.length - knownCount} rules cases passed` +
     (knownCount ? `, ${knownCount} known open behaviour(s) recorded` : ''));
+  console.log(`build 32: ${passed('allow')} legitimate write(s) proven allowed, ` +
+    `${passed('refuse')} attack(s) proven refused` +
+    (failedKind('allow') + failedKind('refuse') ? ` — FAILED: ${failedKind('allow')} allowed-case, ${failedKind('refuse')} refused-case` : ''));
   process.exit(failed.length ? 1 : 0);
 }
 
