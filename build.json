@@ -1,4 +1,4 @@
 {
-  "build": 38,
+  "build": 39,
   "note": "the one place the build number lives: tools/build-stamp.mjs writes it into every page shell (meta + asset query) and into the one module that declares var BUILD, and --check fails when they disagree"
 }
