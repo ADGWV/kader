@@ -7,7 +7,7 @@
 import { FIREBASE } from '../core/config.js';
 import { T, name } from '../core/i18n.js';
 import { L, U, parseRoute } from '../core/router.js';
-import { DOC, FOLLOWING, ME, PROF, SOC, VIEW_SEQ, loadWait, state } from '../core/state.js';
+import { DOC, FOLLOWING, ME, PROF, SOC, VIEW_SEQ, loadWait, setVIEW_SEQ, state } from '../core/state.js';
 import { BIRTH, birthLine, loadBirth } from '../data/birth.js';
 import { loadProfileComments, paintProfileComments } from '../data/comments.js';
 import { fsDocs, fsGet } from '../data/firestore.js';
@@ -122,7 +122,7 @@ export function viewUser(addr) {
     /* changed (build 34): the same rule as the title routes. A handle that does not
        resolve while the first load is still running is not a missing member: wait,
        ask once more, and only then show the empty state. */
-    var pseq = ++VIEW_SEQ;
+    var pseq = setVIEW_SEQ(VIEW_SEQ + 1);
     box.innerHTML = '<div class="prof"><span class="av big"></span><span class="skel-line"><i></i><i></i></span></div>';
     resolveProfile(addr).then(function (uid) {
       if (pseq !== VIEW_SEQ) return;
