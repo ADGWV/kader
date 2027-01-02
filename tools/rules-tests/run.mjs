@@ -199,6 +199,14 @@ async function main() {
   await check('a member cannot change any other title field through the like path', () =>
     assertFails(updateDoc(doc(c.ali, 'titles', 'T1'), { likedBy: [U.ali], likesCount: 2, nameAr: 'x' })));
 
+  /* build 36: the panel's recount writes the counter alone, to the array length.
+     No rules change was needed for it: the panel identity is isAdmin(), and that
+     branch already accepts any field on a title. These two cases prove both halves. */
+  await check('a member cannot set a like counter without a like', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1'), { likesCount: 0 })), 'refuse');
+  await check('the panel identity can recount a title like counter on its own', () =>
+    assertSucceeds(updateDoc(doc(c.admin, 'titles', 'T1'), { likesCount: 1 })), 'allow');
+
   /* ---- the handle allowance ---- */
   const month = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
   // periodEnd must be a Firestore timestamp, not an ISO string: the client SDK
@@ -362,6 +370,18 @@ async function main() {
   await check('a member cannot send a chapter notice', () =>
     assertFails(setDoc(doc(c.ali, 'users', U.sara, 'notifications', 'chapter_T1_CH3'),
       notif({ type: 'chapter', titleId: 'T1', titleName: 'همس', chapterId: 'CH3', chapterName: 'x' }))), 'refuse');
+
+  /* ---- build 36 audit: one open hole in the rules, recorded not fixed ----
+     The owner branch of the user update rule guards uid, role, handle,
+     handleChanges and email - but not banned. A blocked member can clear their own
+     ban with one write, and every "a banned member cannot ..." case above then
+     flips. This case is last on purpose: it changes that member's state, so it runs
+     after everything that depends on the ban, and the panel puts the ban back. */
+  await known('a banned member can clear their own ban through the owner branch',
+    'the owner branch does not guard the banned field; needs a rule change in a later build',
+    () => assertSucceeds(updateDoc(doc(c.banned, 'users', U.banned), { banned: false })));
+  await check('the panel puts the ban back after that test', () =>
+    assertSucceeds(updateDoc(doc(c.admin, 'users', U.banned), { banned: true })), 'allow');
 
   await env.cleanup();
   if (emu) emu.kill();
