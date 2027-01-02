@@ -70,5 +70,6 @@ export function fmtDay(d) {
 /* ---------- setters ----------
    An imported binding is read-only, so a module that changes one of these
    values calls the setter that owns it instead of assigning it directly.
-   Same value, same place; only the write goes through a function. */
-export function setBIRTH(v) { BIRTH = v; }
+   The setter returns the value it stored, so `var seq = ++VIEW_SEQ` became
+   `var seq = setVIEW_SEQ(VIEW_SEQ + 1)` and keeps the same meaning. */
+export function setBIRTH(v) { BIRTH = v; return v; }
