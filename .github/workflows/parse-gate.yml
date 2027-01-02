@@ -1,0 +1,27 @@
+name: parse gate
+
+# Why: build 37 reached main with a duplicate top-level function declaration.
+# A classic script tolerates that; a module's lexical top-level scope does not, so
+# the browser parsed nothing and the site went blank. This runs the same gate the
+# build machine runs, on every push, so a file that cannot be parsed never sits on
+# main unnoticed. The boot step of the gate needs jsdom, which is not installed
+# here: the gate reports that step as SKIP and still enforces the parse.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: the shipped script must parse as an ES module
+        run: |
+          N=$(node -p "require('./build.json').build")
+          echo "build.json says $N"
+          node tools/check-module.mjs "assets/js/app-$N.js"
