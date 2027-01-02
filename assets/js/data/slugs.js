@@ -103,8 +103,13 @@ export function moveToSlug(t) {
   var r = parseRoute();
   if (r.view !== 'title' && r.view !== 'read') return;
   var cur = decodeURIComponent(String(r.id || ''));
-  if (cur === t.slug) return;
   var base = BASE + (r.lang || state.lang) + '/title/' + encodeURI(t.slug) + '/' +
     (r.view === 'read' ? encodeURI(String(r.ch || '')) + '/' : '');
-  if (String(location.pathname) !== base) { try { history.replaceState(null, '', base); } catch (e) {} }
+  /* the slug is known only now, which is exactly when a legacy hash route from the
+     link that was opened has to go: the path moves to the slug and the hash is
+     dropped in the same replace, so the two never disagree. */
+  var have = String(location.pathname) + String(location.search);
+  var hash = String(location.hash || '');
+  if (cur === t.slug && have === base && !hash) return;
+  if (have !== base || hash) { try { history.replaceState(null, '', base); } catch (e) {} }
 }
