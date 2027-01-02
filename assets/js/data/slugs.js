@@ -4,7 +4,7 @@
    Split out of the single assets/js/app-37.js in build 38. The code is the
    same code: the split added the import and export lines, the setters at the end,
    and turned a write from another module into a setter call. */
-import { FIREBASE } from '../core/config.js';
+import { BASE, FIREBASE } from '../core/config.js';
 import { name } from '../core/i18n.js';
 import { L, parseRoute } from '../core/router.js';
 import { TCACHE, state } from '../core/state.js';
@@ -41,6 +41,10 @@ export function titleHref(x) { return L('/title/' + encodeURI(titleKeyOf(x))); }
 export function resolveTitleKey(k) {
   var key = String(k || '');
   if (byId(key) || TCACHE[key]) return Promise.resolve(key);
+  /* a Firestore document id is 20 characters of letters and digits, and a title id
+     is never a slug. Asking Firestore for slugs/<id> on every static title page
+     load produced a 4xx that had no answer to give: skip the round trip. */
+  if (/^[A-Za-z0-9]{15,}$/.test(key)) return Promise.resolve(key);
   return fsGet(fsDocs('slugs/' + encodeURIComponent(key)) + '?key=' + encodeURIComponent(FIREBASE.apiKey))
     .then(function (j) {
       var id = j && j.fields && j.fields.titleId ? fieldVal(j.fields.titleId) : '';
@@ -100,7 +104,7 @@ export function moveToSlug(t) {
   if (r.view !== 'title' && r.view !== 'read') return;
   var cur = decodeURIComponent(String(r.id || ''));
   if (cur === t.slug) return;
-  var base = '#/' + (r.lang || state.lang) + '/title/' + encodeURI(t.slug) +
-    (r.view === 'read' ? '/' + encodeURI(String(r.ch || '')) : '');
-  if (location.hash !== base) { try { history.replaceState(null, '', base); } catch (e) {} }
+  var base = BASE + (r.lang || state.lang) + '/title/' + encodeURI(t.slug) + '/' +
+    (r.view === 'read' ? encodeURI(String(r.ch || '')) + '/' : '');
+  if (String(location.pathname) !== base) { try { history.replaceState(null, '', base); } catch (e) {} }
 }
