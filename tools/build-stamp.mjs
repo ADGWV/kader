@@ -74,6 +74,30 @@ function read1(text, re) {
   const m = text.match(re);
   return m ? m[2] : null;
 }
+/* from build 38 the app is a graph of modules and BUILD lives in one of them.
+   Find it by scanning the modules the entry can reach: exactly one may declare it. */
+async function buildConstFile(root = ROOT) {
+  const entry = await appFile(root);
+  const files = [entry];
+  for (const dir of ['core', 'data', 'ui', 'views']) {
+    const d = join(root, 'assets/js', dir);
+    if (!existsSync(d)) continue;
+    for (const name of await readdir(d)) {
+      if (name.endsWith('.js')) files.push(join(d, name));
+    }
+  }
+  const hits = [];
+  for (const f of files) {
+    const text = await readFile(f, 'utf8');
+    if (BUILD_CONST.test(text)) hits.push(f);
+  }
+  if (hits.length !== 1) {
+    throw new Error(`exactly one module must declare "var BUILD = 'N';" - found ${hits.length}` +
+      (hits.length ? ': ' + hits.map((h) => h.slice(root.length + 1)).join(', ') : ''));
+  }
+  return hits[0];
+}
+
 /* the app file is the one index.html names; that is the single source of truth */
 async function appFile(root = ROOT) {
   const html = await readFile(join(root, 'index.html'), 'utf8');
@@ -93,9 +117,8 @@ export async function stamp(root = ROOT) {
     html = setScriptQuery(html, v);
     if (html !== before) { await writeFile(p, html, 'utf8'); touched.push(p); }
   }
-  const appPath = await appFile(root);
+  const appPath = await buildConstFile(root);
   const app = await readFile(appPath, 'utf8');
-  if (!BUILD_CONST.test(app)) throw new Error(appPath.slice(root.length + 1) + ' has no "var BUILD = \'N\';" line to stamp');
   const nextApp = app.replace(BUILD_CONST, (m, a, _old, c) => a + v + c);
   if (nextApp !== app) { await writeFile(appPath, nextApp, 'utf8'); touched.push(appPath); }
   return { build: n, touched, app: appPath };
@@ -134,7 +157,7 @@ export async function check(root = ROOT) {
       problems.push(`${rel}: names assets/css/${cssTagged.name}, which does not exist`);
     }
   }
-  const appPath = await appFile(root);
+  const appPath = await buildConstFile(root);
   const app = await readFile(appPath, 'utf8');
   const constN = read1(app, BUILD_CONST);
   const appRel = appPath.slice(root.length + 1);
@@ -142,7 +165,8 @@ export async function check(root = ROOT) {
   if (constN !== v) problems.push(`${appRel}: BUILD ${constN === null ? 'is missing' : constN} but build.json says ${v}`);
   /* the file name is a variable, but the code that derives the site root from
      it must not be: a hard-coded app.js there breaks every link on the site */
-  if (/replace\(\/assets\\\/js\\\/app\\\.js/.test(app)) {
+  const entryText = await readFile(await appFile(root), 'utf8');
+  if (/replace\(\/assets\\\/js\\\/app\\\.js/.test(entryText)) {
     problems.push(`${appRel}: BASE still derives the site root from a hard-coded "app.js" file name`);
   }
   return { build: n, ok: problems.length === 0, problems, lines };
