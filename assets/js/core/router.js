@@ -152,7 +152,14 @@ export function canon(r) {
   } else {
     want = pathFor(r);
   }
-  if (String(location.pathname) + String(location.search) === want) return;
+  /* the path being right is not the whole address: a legacy hash route left over
+     from a shared link, or written back by a page from an older build, has to go
+     once the path is canonical, or the address carries two routes at once
+     (/kader/ar/title/<id>/#/ar/title/<slug>). replaceState with a URL that has no
+     fragment clears it. */
+  var have = String(location.pathname) + String(location.search);
+  var hash = String(location.hash || '');
+  if (have === want && !hash) return;
   try { history.replaceState(null, '', want); } catch (e) {}
 }
 function absLink(path) { return String(location.origin) + path; }
