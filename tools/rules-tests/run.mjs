@@ -124,6 +124,19 @@ async function main() {
       { number: 1, nameAr: 'أول', pages: ['p1.jpg'], publishedAt: '2026-01-01T00:00:00Z' });
     await setDoc(doc(db, 'titles', 'T1', 'comments', 'C1'),
       { uid: U.sara, name: 'Sara', text: 'hello', at: '2026-01-01T00:00:00Z', likes: [] });
+    // build 33: a real reply by Ali to Ned, a comment of Ned's that Ali likes, and a
+    // comment and a title whose like arrays carry three entries, so the duplicate
+    // attack has the state it needs
+    await setDoc(doc(db, 'titles', 'T1', 'comments', 'C2'),
+      { uid: U.ali, name: 'Ali', text: 'a reply', at: '2026-01-02T00:00:00Z',
+        likes: [], replyTo: 'C1', replyToUid: U.ned, replyToName: 'Ned' });
+    await setDoc(doc(db, 'titles', 'T1', 'comments', 'C3'),
+      { uid: U.ned, name: 'Ned', text: 'nice', at: '2026-01-02T00:00:00Z', likes: [U.ali] });
+    await setDoc(doc(db, 'titles', 'T1', 'comments', 'C4'),
+      { uid: U.sara, name: 'Sara', text: 'three likes', at: '2026-01-02T00:00:00Z',
+        likes: [U.sara, U.publisher, U.ali] });
+    await setDoc(doc(db, 'titles', 'T2'),
+      { nameAr: 'تاني', likedBy: [U.sara, U.publisher, U.ali], likesCount: 3, chaptersCount: 1 });
     await setDoc(doc(db, 'usernames', 'ali_1'), { uid: U.ali, handle: 'ali_1' });
     await setDoc(doc(db, 'slugs', 'همس'), { titleId: 'T1', slug: 'همس' });
   });
@@ -240,12 +253,17 @@ async function main() {
     assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: increment(1) })), 'refuse');
   await check('a member cannot take a follower away without following', () =>
     assertFails(updateDoc(doc(c.ali, 'users', U.ned), { followersCount: increment(-1) })), 'refuse');
+  await check('a member cannot create a follow link without the counter', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.sara, 'followers', U.ali),
+      { uid: U.ali, at: '2026-01-01T00:00:00Z' })), 'refuse');
   await check('a member follows: both links and the counter in one commit', () =>
     assertSucceeds(follow(c.ali, U.ali, U.sara)), 'allow');
   await check('a member who already follows cannot bump the counter again', () =>
     assertFails(follow(c.ali, U.ali, U.sara)), 'refuse');
   await check('a member cannot decrement while the link stays', () =>
     assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: increment(-1) })), 'refuse');
+  await check('a member cannot delete the follow link without the counter', () =>
+    assertFails(deleteDoc(doc(c.ali, 'users', U.sara, 'followers', U.ali))), 'refuse');
   await check('a member cannot jump the counter by two', () =>
     assertFails(updateDoc(doc(c.ali, 'users', U.sara), { followersCount: increment(2) })), 'refuse');
   await check('a member unfollows: both links and the counter in one commit', () =>
@@ -289,6 +307,16 @@ async function main() {
     assertFails(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C1'), { likes: arrayRemove(U.ali) })), 'refuse');
   await check('a blocked member cannot like a comment', () =>
     assertFails(updateDoc(doc(c.banned, 'titles', 'T1', 'comments', 'C1'), { likes: arrayUnion(U.banned) })), 'refuse');
+  // build 33: the array was compared by size and hasAll, so [a, b, me] -> [a, a]
+  // dropped b's like and passed. The comparison is exact now.
+  await check('a member cannot drop another like with a duplicate entry', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C4'), { likes: [U.sara, U.sara] })), 'refuse');
+  await check('a member removes their own like from a full array', () =>
+    assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T1', 'comments', 'C4'), { likes: [U.sara, U.publisher] })), 'allow');
+  await check('a member cannot drop another like on a title with a duplicate entry', () =>
+    assertFails(updateDoc(doc(c.ali, 'titles', 'T2'), { likedBy: [U.sara, U.sara], likesCount: 2 })), 'refuse');
+  await check('a member removes their own like from a full title array', () =>
+    assertSucceeds(updateDoc(doc(c.ali, 'titles', 'T2'), { likedBy: [U.sara, U.publisher], likesCount: 2 })), 'allow');
 
   /* ---- notifications: closed shape, bounded text, id is the event ---- */
   const notif = (over = {}) => ({
@@ -307,8 +335,14 @@ async function main() {
   await check('a notice cannot carry an over-long sender name', () =>
     assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'follow_' + U.ali), notif({ fromName: 'x'.repeat(121) }))), 'refuse');
   await check('a reply notice is accepted under its event id', () =>
-    assertSucceeds(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C1_' + U.ali),
-      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C1', commentText: 'hi' }))), 'allow');
+    assertSucceeds(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C2_' + U.ali),
+      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C2', commentText: 'hi' }))), 'allow');
+  await check('a reply notice cannot point at someone else reply', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C1_' + U.ali),
+      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C1', commentText: 'hi' }))), 'refuse');
+  await check('a notice cannot point at a comment that does not exist', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_CZZ_' + U.ali),
+      notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'CZZ', commentText: 'hi' }))), 'refuse');
   await check('a reply notice cannot carry an over-long text', () =>
     assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C2_' + U.ali),
       notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C2', commentText: 'x'.repeat(201) }))), 'refuse');
@@ -316,8 +350,11 @@ async function main() {
     assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'reply_C9_' + U.ali),
       notif({ type: 'reply', titleId: 'T1', titleName: 'همس', commentId: 'C2', commentText: 'hi' }))), 'refuse');
   await check('a comment-like notice is accepted under its event id', () =>
-    assertSucceeds(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'like_C1_' + U.ali),
-      notif({ type: 'comment_like', titleId: 'T1', titleName: 'همس', commentId: 'C1', commentText: 'hi' }))), 'allow');
+    assertSucceeds(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'like_C3_' + U.ali),
+      notif({ type: 'comment_like', titleId: 'T1', titleName: 'همس', commentId: 'C3', commentText: 'hi' }))), 'allow');
+  await check('a like notice cannot point at a comment the sender did not like', () =>
+    assertFails(setDoc(doc(c.ali, 'users', U.ned, 'notifications', 'like_C1_' + U.ali),
+      notif({ type: 'comment_like', titleId: 'T1', titleName: 'همس', commentId: 'C1', commentText: 'hi' }))), 'refuse');
   await check('a publisher chapter notice is accepted under its event id', () =>
     assertSucceeds(setDoc(doc(c.pub, 'users', U.sara, 'notifications', 'chapter_T1_CH1'),
       notif({ type: 'chapter', from: U.publisher, fromName: 'Pub', titleId: 'T1', titleName: 'همس',
@@ -337,7 +374,7 @@ async function main() {
   const failedKind = (k) => failed.filter((r) => r[2] === k).length;
   console.log(`${results.length - failed.length - knownCount}/${results.length - knownCount} rules cases passed` +
     (knownCount ? `, ${knownCount} known open behaviour(s) recorded` : ''));
-  console.log(`build 32: ${passed('allow')} legitimate write(s) proven allowed, ` +
+  console.log(`tagged pairs: ${passed('allow')} legitimate write(s) proven allowed, ` +
     `${passed('refuse')} attack(s) proven refused` +
     (failedKind('allow') + failedKind('refuse') ? ` — FAILED: ${failedKind('allow')} allowed-case, ${failedKind('refuse')} refused-case` : ''));
   process.exit(failed.length ? 1 : 0);
